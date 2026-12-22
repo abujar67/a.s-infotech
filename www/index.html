@@ -240,6 +240,26 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   fill:#fff!important; stroke:#fff!important;
 }
 </style>
+<style id="compact-admin-staff-form">
+/* Compact Add Staff form: keep the complete form inside the Admin viewport. */
+@media (max-width:700px){
+  html body #adminPanelModal #staffAddPanel{height:100%!important;min-height:0!important;overflow:hidden!important;padding:0!important}
+  html body #adminPanelModal #adminStaffForm{box-sizing:border-box!important;height:auto!important;min-height:0!important;max-height:calc(100dvh - 128px)!important;overflow:hidden!important;padding:8px!important;margin:0!important;gap:5px!important;border-radius:16px!important}
+  html body #adminPanelModal #adminStaffForm h4{font-size:15px!important;line-height:1.1!important;margin:0 0 2px!important}
+  html body #adminPanelModal #adminStaffForm .form-row-2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;margin:0!important}
+  html body #adminPanelModal #adminStaffForm .form-group{min-width:0!important;gap:2px!important;margin:0!important}
+  html body #adminPanelModal #adminStaffForm label{font-size:10px!important;line-height:1.05!important;margin:0!important}
+  html body #adminPanelModal #adminStaffForm input,
+  html body #adminPanelModal #adminStaffForm select{box-sizing:border-box!important;width:100%!important;min-height:32px!important;height:32px!important;padding:5px 7px!important;font-size:11px!important;border-radius:9px!important}
+  html body #adminPanelModal #adminStaffForm #staffPinFields,
+  html body #adminPanelModal #adminStaffForm #staffSalaryRateInput{margin-top:0!important}
+  html body #adminPanelModal #adminStaffForm .form-actions-row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important;margin:2px 0 0!important}
+  html body #adminPanelModal #adminStaffForm .form-actions-row .btn{min-height:32px!important;height:32px!important;padding:5px 8px!important;font-size:11px!important}
+  html body #adminPanelModal #adminStaffForm .staff-photo-preview,
+  html body #adminPanelModal #adminStaffForm .hint,
+  html body #adminPanelModal #adminStaffForm #adminStaffError{font-size:10px!important;margin:0!important}
+}
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -1059,7 +1079,7 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
 </div>
       <!-- Admin Tab 3: Associate Rates (Admin Only) -->
       <div id="adminTabRates" class="admin-tab-content hidden">
-        <div class="admin-form-box"><h4>Associate Management</h4><p class="hint">Select an Associate to edit all details. Default rate ₹300; discount is calculated automatically.</p></div>
+        <div class="admin-form-box"><h4>Associate Management</h4></div>
         <div id="adminAgentRatesList" class="admin-list"></div>
       </div>
 
