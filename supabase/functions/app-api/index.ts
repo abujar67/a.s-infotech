@@ -190,9 +190,8 @@ async function main(req:Request){
       const id=String(body.data?.staffId||""),pin=String(body.data?.pin||"");
       if(!id||!/^\d{4}$/.test(pin))return json({success:false,message:"Invalid Staff ID or PIN."},400);
       const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
-      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"","AS-DESK-PIN:"+pin);
-      await db.from("app_auth_credentials").delete().eq("account_id",id);
-      const {error}=await db.from("app_auth_credentials").insert({account_id:id,role:"STAFF",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
+      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(authSecret(),"AS-DESK-PIN:"+pin);
+      const {error}=await db.from("app_auth_credentials").upsert({account_id:id,role:"STAFF",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations},{onConflict:"role,account_id"});
       if(error)throw error;
       await db.from("app_sessions").delete().eq("account_id",id);
       return json({success:true});
