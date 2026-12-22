@@ -1,0 +1,241 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
+const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
+const MAX_BATCH = 2500;
+const SESSION_HOURS = 12;
+
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" }
+});
+const norm = (v: unknown) => String(v ?? "").trim().replace(/\s+/g," ").toLowerCase();
+const mobile = (v: unknown) => String(v ?? "").replace(/\D/g,"").slice(-10);
+const branchNorm = (v: unknown) => norm(v).replace(/[._-]+/g," ").replace(/\s+branch$/i,"").replace(/\s+/g," ").trim();
+const enc = new TextEncoder();
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromB64 = (s: string) => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function sha(value:string){return hex(await crypto.subtle.digest("SHA-256",enc.encode(value)));}
+async function hmac(secret:string,value:string){
+  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  return hex(await crypto.subtle.sign("HMAC",key,enc.encode(value)));
+}
+async function pinHash(pin:string,salt:string,iterations:number){
+  const key=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveBits"]);
+  return b64(new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:fromB64(salt),iterations,hash:"SHA-256"},key,256)));
+}
+function safeProfile(p:any){const x={...(p||{})};for(const k of ["pin","password","passcode","pinHash","passwordHash"])delete x[k];return x;}
+function sameBranch(record:any,user:any,staff:any[]){
+  let bank=record.bankName||record.bank||"", branch=record.branchName||record.branch||"";
+  if(!bank||!branch){
+    const owner=staff.find(m=>String(m.id||"").toLowerCase()===String(record.staffId||"").toLowerCase() ||
+      mobile(m.mobileNumber||m.id)===mobile(record.staffMobileNumber||record.staffId) ||
+      (!!record.staffName&&norm(m.name)===norm(record.staffName)));
+    if(owner){bank=bank||owner.bankName||owner.bank||"";branch=branch||owner.branchName||owner.branch||"";}
+  }
+  return !!norm(user.bankName)&&!!norm(user.branchName)&&norm(bank)===norm(user.bankName)&&branchNorm(branch)===branchNorm(user.branchName);
+}
+function belongs(record:any,user:any){
+  return String(record.staffId||"")===String(user.id||"") ||
+    mobile(record.staffMobileNumber||"")===mobile(user.mobileNumber||"");
+}
+function recordId(r:any){return String(r?.id||"").trim();}
+function rowsFor(data:any,name:string){
+  if(name==="agents")return Object.keys(data.agents||{}).map(k=>({id:k,...(data.agents[k]||{})}));
+  return Array.isArray(data[name])?data[name]:[];
+}
+async function main(req:Request){
+  if(req.method==="OPTIONS")return new Response("ok",{headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"}});
+  const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  if(!url||!service)return json({success:false,message:"Supabase server configuration is missing."},503);
+  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  let body:any;try{body=await req.json();}catch{return json({success:false,message:"Invalid JSON request."},400);}
+  const action=String(body?.action||"");
+  const fail=(e:any)=>json({success:false,message:String(e?.message||e||"Request failed").slice(0,500)},500);
+  try{
+    if(action==="bootstrapAdmin"){
+      const secret=Deno.env.get("ADMIN_BOOTSTRAP_SECRET")||"";
+      if(!secret||body.bootstrapSecret!==secret)return json({success:false,message:"Unauthorized."},401);
+      const pin=String(body.pin||"");const phone=mobile(Deno.env.get("ADMIN_MOBILE_NUMBER")||body.mobileNumber);
+      if(!/^\d{4}$/.test(pin)||phone.length!==10)return json({success:false,message:"Configure a 10-digit ADMIN_MOBILE_NUMBER and a 4-digit PIN."},400);
+      const {data:existing}=await db.from("app_auth_credentials").select("credential_id").eq("role","ADMIN").eq("is_active",true).limit(1);
+      if(existing?.length)return json({success:false,message:"Admin is already configured."},409);
+      const account=phone,salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
+      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"", "AS-DESK-PIN:"+pin);
+      const {error:e1}=await db.from("app_profiles").upsert({account_id:account,role:"ADMIN",mobile_number:phone,profile_json:{id:account,name:"ADMIN",mobileNumber:phone,role:"ADMIN",status:"Active"}});
+      if(e1)throw e1;
+      const {error:e2}=await db.from("app_auth_credentials").insert({account_id:account,role:"ADMIN",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
+      if(e2)throw e2;
+      return json({success:true,message:"Admin configured. Remove ADMIN_BOOTSTRAP_SECRET after first setup."});
+    }
+    if(action==="login"){
+      const pin=String(body.pin||"");
+      if(!/^\d{4}$/.test(pin))return json({success:false,message:"Enter your 4-digit PIN."},400);
+      const digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"", "AS-DESK-PIN:"+pin);
+      const {data:cred,error}=await db.from("app_auth_credentials").select("*").eq("lookup_digest",digest).eq("is_active",true).maybeSingle();
+      if(error||!cred)return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
+      const candidate=await pinHash(pin,cred.pin_salt,Number(cred.kdf_iterations));
+      if(candidate!==cred.pin_verifier)return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
+      const {data:profileRow}=await db.from("app_profiles").select("*").eq("account_id",cred.account_id).eq("is_active",true).maybeSingle();
+      if(!profileRow)return json({success:false,message:"Account is inactive."},401);
+      let profile=safeProfile(profileRow.profile_json);
+      if(cred.role==="STAFF"){
+        const {data:staff}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",cred.account_id).maybeSingle();
+        if(!staff)return json({success:false,message:"Staff account is not active."},401);
+        profile=safeProfile(staff.payload_json);
+      }
+      profile={...profile,id:profile.id||cred.account_id,role:cred.role,mobileNumber:profile.mobileNumber||profileRow.mobile_number};
+      const token=b64(crypto.getRandomValues(new Uint8Array(48))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
+      const {error:se}=await db.from("app_sessions").insert({token_hash:await sha(token),account_id:cred.account_id,role:cred.role,expires_at:new Date(Date.now()+SESSION_HOURS*3600000).toISOString()});
+      if(se)throw se;
+      await db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}});
+      return json({success:true,sessionToken:token,profile,expiresAt:new Date(Date.now()+SESSION_HOURS*3600000).toISOString()});
+    }
+    const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
+    if(action==="logout"){
+      if(token)await db.from("app_sessions").delete().eq("token_hash",await sha(token));
+      return json({success:true});
+    }
+    const {data:session}=await db.from("app_sessions").select("*").eq("token_hash",await sha(token)).gt("expires_at",new Date().toISOString()).maybeSingle();
+    if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
+    const {data:profileRow}=await db.from("app_profiles").select("*").eq("account_id",session.account_id).maybeSingle();
+    let user=safeProfile(profileRow?.profile_json);
+    if(session.role==="STAFF"){
+      const {data:staff}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",session.account_id).maybeSingle();
+      user=safeProfile(staff?.payload_json);
+    }
+    user={...user,id:user.id||session.account_id,role:session.role,mobileNumber:user.mobileNumber||profileRow?.mobile_number};
+    const admin=user.role==="ADMIN";
+    const requireAdmin=()=>admin?null:json({success:false,message:"Admin access required."},403);
+    const loadCollection=async(name:string)=>{
+      const {data,error}=await db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name").eq("collection",name).order("record_id").limit(10000);
+      if(error)throw error;
+      const staffRows=name==="staff"?[]:await getStaffRows(db);
+      return (data||[]).filter(row=>{
+        if(admin)return true;
+        if(ADMIN_ONLY.has(name))return false;
+        if(name==="staff"||name==="agents")return true;
+        const value=row.payload_json||{};
+        if(name==="payments"&&!belongs(value,user)&&!sameBranch(value,user,staffRows))return true; // admin-created settlements remain visible
+        return belongs(value,user)||sameBranch(value,user,staffRows);
+      }).map(row=>({id:row.record_id,value:name==="staff"?safeProfile(row.payload_json):row.payload_json}));
+    };
+    if(action==="me")return json({success:true,profile:user});
+    if(action==="dataRevision"){
+      const {data}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
+      return json({success:true,revision:String(data?.id||0)});
+    }
+    if(action==="loadPagePlan")return json({success:true,ranges:[""]});
+    if(action==="loadPage"){
+      const name=String(body.data?.collection||"");
+      if(!COLLECTIONS.includes(name))return json({success:false,message:"Invalid collection."},400);
+      const after=String(body.data?.after||"");
+      const all=await loadCollection(name);
+      const page=all.filter(r=>String(r.id)>after).slice(0,50);
+      return json({success:true,rows:page,next:page.length===50?page[page.length-1].id:null});
+    }
+    if(action==="deleteEntry"){
+      if(!admin)return requireAdmin();
+      const id=String(body.data?.id||"");
+      const {error}=await db.from("app_records").delete().eq("collection","entries").eq("record_id",id);
+      if(error)throw error;
+      await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:"ENTRY_DELETED",collection:"entries",record_id:id});
+      return json({success:true,sheetSync:{pending:true}});
+    }
+    if(action==="createStaff"){
+      if(!admin)return requireAdmin();
+      const d=body.data||{},name=String(d.name||"").trim(),phone=mobile(d.mobileNumber),pin=String(d.pin||"");
+      const bankName=String(d.bankName||"").trim(),branchName=String(d.branchName||"").trim(),salary=Number(d.salaryDailyRate);
+      if(!name||phone.length!==10||!/^\d{4}$/.test(pin)||!bankName||!branchName||!Number.isFinite(salary)||salary<0)return json({success:false,message:"Enter valid Staff details, Bank, Branch, salary and 4-digit PIN."},400);
+      const {data:dupe}=await db.from("app_records").select("record_id,payload_json").eq("collection","staff");
+      if((dupe||[]).some(r=>mobile(r.payload_json?.mobileNumber)===phone&&norm(r.payload_json?.status||"Active")==="active"))return json({success:false,message:"Mobile already assigned to an active staff."},409);
+      const id=crypto.randomUUID(),staff={id,customId:id,name,mobileNumber:phone,salaryDailyRate:salary,role:"STAFF",status:"Active",bankName,branchName,createdAt:new Date().toISOString()};
+      const {error:e1}=await db.from("app_records").insert({collection:"staff",record_id:id,staff_id:id,bank_name:bankName,branch_name:branchName,payload_json:staff});
+      if(e1)throw e1;
+      const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
+      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"","AS-DESK-PIN:"+pin);
+      const {error:e2}=await db.from("app_profiles").upsert({account_id:id,role:"STAFF",mobile_number:phone,profile_json:staff});
+      if(e2)throw e2;
+      const {error:e3}=await db.from("app_auth_credentials").insert({account_id:id,role:"STAFF",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
+      if(e3)throw e3;
+      return json({success:true,staff});
+    }
+    if(action==="setStaffPin"){
+      if(!admin)return requireAdmin();
+      const id=String(body.data?.staffId||""),pin=String(body.data?.pin||"");
+      if(!id||!/^\d{4}$/.test(pin))return json({success:false,message:"Invalid Staff ID or PIN."},400);
+      const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
+      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"","AS-DESK-PIN:"+pin);
+      await db.from("app_auth_credentials").delete().eq("account_id",id);
+      const {error}=await db.from("app_auth_credentials").insert({account_id:id,role:"STAFF",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
+      if(error)throw error;
+      await db.from("app_sessions").delete().eq("account_id",id);
+      return json({success:true});
+    }
+    if(action==="sync"||action==="adminSync"){
+      const incoming=body.data||{};
+      const names=admin?COLLECTIONS:["entries","payments"];
+      const totals:any={};
+      for(const name of names){
+        const rows=rowsFor(incoming,name);
+        if(!Array.isArray(rows)||rows.length>MAX_BATCH)throw new Error("Invalid or oversized collection: "+name);
+        let upserted=0,skipped=0;
+        for(const item of rows){
+          if(!item||typeof item!=="object")continue;
+          const id=recordId(item);if(!id||id.length>200){skipped++;continue;}
+          let value={...item};
+          if(!admin){
+            if(!["entries","payments"].includes(name)){skipped++;continue;}
+            if(!user.bankName||!user.branchName)throw new Error("Staff Bank and Branch are not assigned. Contact Admin.");
+            value={...value,staffId:user.id,staffMobileNumber:user.mobileNumber,bankName:user.bankName,branchName:user.branchName,bank:user.bankName,branch:user.branchName};
+          }
+          if(name==="staff")value=safeProfile(value);
+          const row={collection:name,record_id:id,staff_id:String(value.staffId||value.staffMobileNumber||"")||null,bank_name:String(value.bankName||value.bank||"")||null,branch_name:String(value.branchName||value.branch||"")||null,record_type:String(value.type||value.kind||name),payload_json:value,updated_at:new Date().toISOString()};
+          const {error}=await db.from("app_records").upsert(row,{onConflict:"collection,record_id"});
+          if(error)throw error;
+          upserted++;
+        }
+        totals[name]={upserted,skipped};
+      }
+      await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
+      return json({success:true,totals});
+    }
+    if(action==="adminReportsLoad"){
+      if(!admin)return requireAdmin();
+      const {data:audit}=await db.from("app_audit_log").select("*").order("id",{ascending:false}).limit(500);
+      const loginActivity:any[]=[],auditHistory:any[]=[];
+      for(const row of audit||[]){
+        const details=row.details_json||{};
+        if(String(row.action).startsWith("LOGIN_"))loginActivity.push({timestamp:row.created_at,status:row.action==="LOGIN_SUCCESS"?"SUCCESS":"FAILED",staffId:details.staffId||row.actor_account_id||"",staffName:details.staffName||"",mobileNumber:details.mobileNumber||"",role:row.actor_role||"",device:details.userAgent||"",reason:details.reason||""});
+        else auditHistory.push({timestamp:row.created_at,action:row.action,recordType:row.collection||"",recordId:row.record_id||"",staffName:row.actor_account_id||"",role:row.actor_role||"",summary:details.summary||""});
+      }
+      const daily=await loadCollection("dailyClosings"),fund=await loadCollection("weeklyFundEvents");
+      return json({success:true,data:{loginActivity,auditHistory,dailyClosings:daily.map(x=>x.value),weeklyFundEvents:fund.map(x=>x.value)}});
+    }
+    if(action==="weeklyFundAddEvent"){
+      if(!admin)return requireAdmin();
+      const d=body.data||{},kind=String(d.kind||"").toUpperCase(),amount=Number(d.amount),dateKey=String(d.dateKey||"");
+      if(!["OPENING","WITHDRAWAL"].includes(kind)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dateKey)||!Number.isFinite(amount)||amount<=0)return json({success:false,message:"Enter a valid fund transaction type, date and amount."},400);
+      const id=crypto.randomUUID(),item={id,dateKey,kind,amount,createdBy:user.name||"Admin",role:user.role,timestamp:new Date().toISOString()};
+      const {error}=await db.from("app_records").insert({collection:"weeklyFundEvents",record_id:id,payload_json:item});
+      if(error)throw error;
+      return json({success:true,data:item});
+    }
+    if(action==="saveDailyClosing"){
+      if(!admin)return requireAdmin();
+      const item=body.data||{};const id=String(item.id||crypto.randomUUID());const value={...item,id};
+      const {error}=await db.from("app_records").upsert({collection:"dailyClosings",record_id:id,payload_json:value},{onConflict:"collection,record_id"});
+      if(error)throw error;return json({success:true,data:value});
+    }
+    if(action==="adminD1PrimaryReadiness")return admin?json({success:true,data:{readyForCutoverReview:false,note:"Supabase is the new primary store. Legacy D1 cutover checks do not apply.",collectionChecks:{},safetyChecks:{}}}):requireAdmin();
+    if(action==="adminSheetSyncStatus")return admin?json({success:true,data:{d1Entries:0,outbox:{},pending:0,lastError:"Google Sheets delivery adapter not configured yet."}}):requireAdmin();
+    if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
+    if(action==="telegramTest")return admin?json({success:false,message:"Telegram integration is not configured yet."},503):requireAdmin();
+    return json({success:false,message:"Unsupported action: "+action},501);
+  }catch(e){return fail(e);}
+}
+async function getStaffRows(db:any){
+  const {data}=await db.from("app_records").select("payload_json").eq("collection","staff").limit(5000);
+  return (data||[]).map((r:any)=>r.payload_json||{});
+}
+Deno.serve(main);
