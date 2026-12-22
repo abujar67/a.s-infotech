@@ -1,0 +1,41 @@
+name: Deploy Supabase Backend
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Link Supabase project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase link --project-ref fnscrxtgnwaclemzceyl --password "$SUPABASE_DB_PASSWORD"
+      - name: Apply database migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase db push --linked
+      - name: Set server-only function secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          AUTH_LOOKUP_SECRET: ${{ secrets.AUTH_LOOKUP_SECRET }}
+          ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
+        run: |
+          supabase secrets set --project-ref fnscrxtgnwaclemzceyl \
+            AUTH_LOOKUP_SECRET="$AUTH_LOOKUP_SECRET" \
+            ADMIN_BOOTSTRAP_SECRET="$ADMIN_BOOTSTRAP_SECRET"
+      - name: Deploy app API
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy app-api --project-ref fnscrxtgnwaclemzceyl --no-verify-jwt
