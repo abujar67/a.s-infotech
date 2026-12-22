@@ -275,6 +275,20 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   html body #adminPanelModal #adminStaffForm .form-actions-row .btn{display:block!important;width:100%!important;height:46px!important;min-height:46px!important;font-size:13px!important;font-weight:850!important}
 }
 </style>
+<style id="staff-form-pin-salary-inline-fix">
+@media (max-width:700px){
+  html body #adminPanelModal #adminStaffForm #staffPinFields,
+  html body #adminPanelModal #adminStaffForm #staffPinFields + .form-group{
+    display:inline-flex!important;
+    vertical-align:top!important;
+    width:calc(50% - 4px)!important;
+    box-sizing:border-box!important;
+    margin:0 6px 0 0!important;
+  }
+  html body #adminPanelModal #adminStaffForm #staffPinFields + .form-group{margin-right:0!important}
+  html body #adminPanelModal #adminStaffForm .form-actions-row{clear:both!important}
+}
+</style>
 </head>
 <body>
   <div class="app-container">
