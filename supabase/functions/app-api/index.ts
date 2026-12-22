@@ -4,6 +4,7 @@ const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","att
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
 const MAX_BATCH = 2500;
 const SESSION_HOURS = 12;
+const authSecret = () => { const value=Deno.env.get("AUTH_LOOKUP_SECRET")||""; if(value.length<32) throw new Error("AUTH_LOOKUP_SECRET must contain at least 32 characters."); return value; };
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" }
@@ -61,7 +62,7 @@ async function main(req:Request){
       const {data:existing}=await db.from("app_auth_credentials").select("credential_id").eq("role","ADMIN").eq("is_active",true).limit(1);
       if(existing?.length)return json({success:false,message:"Admin is already configured."},409);
       const account=phone,salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
-      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"", "AS-DESK-PIN:"+pin);
+      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(authSecret(), "AS-DESK-PIN:"+pin);
       const {error:e1}=await db.from("app_profiles").upsert({account_id:account,role:"ADMIN",mobile_number:phone,profile_json:{id:account,name:"ADMIN",mobileNumber:phone,role:"ADMIN",status:"Active"}});
       if(e1)throw e1;
       const {error:e2}=await db.from("app_auth_credentials").insert({account_id:account,role:"ADMIN",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
@@ -121,7 +122,7 @@ async function main(req:Request){
     }
     user={...user,id:user.id||session.account_id,role:session.role,mobileNumber:user.mobileNumber||profileRow?.mobile_number};
     const admin=user.role==="ADMIN";
-    const requireAdmin=()=>admin?null:json({success:false,message:"Admin access required."},403);
+    const requireAdmin=()=>json({success:false,message:"Admin access required."},403);
     const loadCollection=async(name:string)=>{
       const {data,error}=await db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name").eq("collection",name).order("record_id").limit(10000);
       if(error)throw error;
@@ -177,7 +178,7 @@ async function main(req:Request){
       const {error:e1}=await db.from("app_records").insert({collection:"staff",record_id:id,staff_id:id,bank_name:bankName,branch_name:branchName,payload_json:staff});
       if(e1)throw e1;
       const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
-      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"","AS-DESK-PIN:"+pin);
+      const verifier=await pinHash(pin,salt,iterations),digest=await hmac(authSecret(),"AS-DESK-PIN:"+pin);
       const {error:e2}=await db.from("app_profiles").upsert({account_id:id,role:"STAFF",mobile_number:phone,profile_json:staff});
       if(e2)throw e2;
       const {error:e3}=await db.from("app_auth_credentials").insert({account_id:id,role:"STAFF",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
