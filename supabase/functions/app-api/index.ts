@@ -116,7 +116,16 @@ async function main(req:Request){
         if(ADMIN_ONLY.has(name))return false;
         if(name==="staff"||name==="agents")return true;
         const value=row.payload_json||{};
-        if(name==="payments"&&!belongs(value,user)&&!sameBranch(value,user,staffRows))return true; // admin-created settlements remain visible
+        if(name==="payments"){
+          const ownerIsStaff=staffRows.some(member=>
+            (!!value.staffId&&String(member.id||"").toLowerCase()===String(value.staffId).toLowerCase()) ||
+            (!!(value.staffMobileNumber||value.staffId)&&mobile(member.mobileNumber||member.id)===mobile(value.staffMobileNumber||value.staffId)) ||
+            (!!value.staffName&&norm(member.name)===norm(value.staffName))
+          );
+          // Admin-entered Associate settlements have no Staff owner and are global;
+          // Staff-entered payments remain restricted to the Staff branch.
+          if(!ownerIsStaff)return true;
+        }
         return belongs(value,user)||sameBranch(value,user,staffRows);
       }).map(row=>({id:row.record_id,value:name==="staff"?safeProfile(row.payload_json):row.payload_json}));
     };
