@@ -2786,7 +2786,12 @@ function handleAgentEntrySubmit(e) {
     const entryDate = String(e.dateKey || e.date || e.createdAt || "").slice(0, 10);
     const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(entryDate) ? entryDate.split("-").reverse().join("/") : "Date unavailable";
     const detail=e.type==="agent"?[work,e.agentName]:e.type==="bank"?[work]:e.type==="bgl"?["Amount "+formatMoney(e.bglAmount),"Deposit "+formatMoney(e.bglDeposit)]:["Total "+formatMoney(e.total)];
-    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Open actions for '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><strong style="font-size:18px;font-weight:850;line-height:1.2">'+escapeHtml(title)+'</strong><span class="crystal-entry-date" style="font-size:12px;font-weight:750;color:#f4ce73">Date: '+escapeHtml(dateLabel)+'</span>'+ (e.type==="agent"?'<span style="font-size:12px;line-height:1.25;overflow-wrap:anywhere">'+escapeHtml(detail.filter(Boolean).join(" • "))+'</span>':detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join(""))+'<div class="crystal-record-actions"'+(admin?' style="display:none!important"':'')+'>'+(admin && !importedLegacy?'<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button>':'')+(admin && !importedLegacy?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(importedLegacy?'<span class="helper-note">Imported history · read-only</span>':'')+((e.slipData||e.bglPhotoLink)?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
+    const statusLabel = rejected ? "REJ" : "EXE";
+    const statusClass = rejected ? "record-rejected" : "record-executed";
+    const actionButtons = admin && !importedLegacy
+      ? '<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button><button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>'
+      : (importedLegacy ? '<span class="helper-note">Imported history · read-only</span>' : '');
+    return '<article class="crystal-record admin-mini-capsule '+statusClass+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Open actions for '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><span class="admin-status-bar" aria-hidden="true"></span><div class="admin-capsule-body"><div class="admin-capsule-top"><strong>'+escapeHtml(title)+'</strong><span class="crystal-entry-date">'+escapeHtml(dateLabel)+'</span></div><div class="admin-capsule-bottom"><span>'+escapeHtml(e.type==="agent" ? (e.agentName || "Associate") : (e.type==="bank" ? "Bank Entry" : e.type.toUpperCase()))+'</span><span>'+escapeHtml(e.type==="agent" ? (work || "Work") : detail.filter(Boolean).join(" • "))+'</span></div><div class="crystal-record-actions"'+(admin?' style="display:none!important"':'')+'>'+actionButtons+((e.slipData||e.bglPhotoLink)?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></div></article>';
   }
   document.addEventListener("click", event=>{
     const target=event.target instanceof Element?event.target:null;
@@ -2820,7 +2825,21 @@ function handleAgentEntrySubmit(e) {
     html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record>span {font-size:11px!important;line-height:1.2!important;margin:0!important}
     html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record-actions {gap:5px!important;margin:2px 0 0!important;min-height:0!important}
     html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record-actions button {min-height:25px!important;padding:3px 8px!important;font-size:11px!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost #totalEntriesContainer {gap:6px!important;grid-auto-rows:auto!important;align-items:start!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost #totalEntriesContainer {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;grid-auto-rows:auto!important;align-items:start!important;overflow:hidden!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule {position:relative!important;display:block!important;min-width:0!important;height:auto!important;min-height:0!important;padding:0!important;overflow:hidden!important;border-radius:18px!important;border:1px solid rgba(255,255,255,.82)!important;background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.12) 42%,rgba(20,25,35,.46))!important;box-shadow:0 10px 20px rgba(0,0,0,.34),0 3px 7px rgba(0,0,0,.28),inset 0 2px 3px rgba(255,255,255,.72),inset 0 -3px 6px rgba(0,0,0,.3)!important;-webkit-backdrop-filter:blur(15px) saturate(145%)!important;backdrop-filter:blur(15px) saturate(145%)!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .admin-status-bar {position:absolute!important;inset:0 auto 0 0!important;width:5px!important;background:linear-gradient(180deg,#61ffad,#0ca85e)!important;box-shadow:0 0 10px rgba(24,225,125,.8)!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule.record-rejected .admin-status-bar {background:linear-gradient(180deg,#ff7b8d,#e31c3d)!important;box-shadow:0 0 10px rgba(255,45,76,.78)!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-body {padding:6px 7px 6px 11px!important;min-width:0!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-top,.admin-capsule-bottom {display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-top strong {flex:1!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:11px!important;line-height:1.15!important;color:#ffe7a6!important;text-shadow:0 1px 2px #000,0 0 7px rgba(255,220,130,.38)!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-top .crystal-entry-date {font-size:9px!important;color:#fff0c4!important;white-space:nowrap!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom {margin-top:3px!important;font-size:9px!important;line-height:1.1!important;color:#f5f5f5!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom span {min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom span:first-child {color:#d5b5ff!important;max-width:48%!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom span:last-child {color:#f0f0f0!important;flex:1!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .crystal-record-actions {display:none!important;position:absolute!important;z-index:4!important;left:8px!important;right:8px!important;bottom:7px!important;padding:5px!important;border-radius:14px!important;background:rgba(18,18,24,.92)!important;box-shadow:0 8px 18px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.35)!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .crystal-record-actions button {min-height:24px!important;padding:3px 8px!important;border-radius:999px!important;font-size:10px!important}
+    @media(max-width:520px){html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .admin-capsule-body{padding-left:10px!important}html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom{gap:3px!important}}
   `;
   document.head.appendChild(compactAdminRecordsStyle);
   function getFilteredTotalEntries() {
@@ -3216,6 +3235,11 @@ function handleAgentEntrySubmit(e) {
     });
     const filterKey = [document.getElementById("filterEntryDate").value, document.getElementById("filterEntrySearch").value, crystalRecordType].join("|");
     if (filterKey !== totalViewFilterKey) { totalViewFilterKey = filterKey; totalViewLimit = 50; }
+    const hasSearch = document.getElementById("filterEntrySearch").value.trim().length > 0;
+    if (!hasSearch) {
+      const availableHeight = Math.max(220, window.innerHeight - 230);
+      totalViewLimit = Math.max(2, Math.min(20, Math.floor(availableHeight / 52) * 2));
+    }
     const container = document.getElementById("totalEntriesContainer");
     if (filtered.length === 0) {
       container.innerHTML = `<div class="empty-state">No entries found for the selected filter.</div>`;
