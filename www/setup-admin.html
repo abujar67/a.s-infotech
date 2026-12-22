@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A.S. Aadhaar Desk — First Admin Setup</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef2f8;font:16px system-ui;color:#172033;padding:20px}
+main{width:min(100%,440px);background:white;border:1px solid #dbe2ee;border-radius:18px;padding:26px;box-shadow:0 12px 36px #17203312}
+h1{font-size:22px;margin:0 0 8px}p{color:#536078;line-height:1.5;font-size:14px}
+label{display:block;font-weight:600;margin:16px 0 6px;font-size:14px}input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}
+button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:9px;background:#174ea6;color:white;font-weight:700;font-size:15px;cursor:pointer}
+#msg{margin-top:14px;white-space:pre-wrap;font-size:14px}
+.warning{background:#fff7e6;border:1px solid #f5d28a;padding:12px;border-radius:9px}
+</style></head>
+<body><main>
+<h1>A.S. Aadhaar Desk</h1><p>One-time setup for the new, empty Supabase database.</p>
+<p class="warning"><b>Security:</b> Enter the temporary bootstrap secret only on this page after setting it in Supabase Function Secrets. Never put that secret or your Admin PIN in GitHub.</p>
+<form id="setup">
+<label>Admin mobile number</label><input name="mobile" inputmode="numeric" maxlength="10" required placeholder="10-digit mobile number">
+<label>New Admin 4-digit PIN</label><input name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required type="password">
+<label>Temporary bootstrap secret</label><input name="secret" required type="password" autocomplete="off">
+<button type="submit">Create Admin Account</button>
+</form><div id="msg" role="status"></div>
+</main>
+<script>
+const endpoint="https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
+const publishableKey="sb_publishable_b9YLHw8mtMsks_2RMGtTZQ_dRTCZKuY";
+document.getElementById("setup").addEventListener("submit",async e=>{
+ e.preventDefault();const f=new FormData(e.currentTarget),msg=document.getElementById("msg");
+ const mobile=String(f.get("mobile")||"").replace(/\D/g,""),pin=String(f.get("pin")||""),secret=String(f.get("secret")||"");
+ if(mobile.length!==10||!/^\d{4}$/.test(pin)){msg.textContent="Enter a valid 10-digit mobile number and 4-digit PIN.";return;}
+ msg.textContent="Creating Admin account…";
+ try{
+  const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":publishableKey},body:JSON.stringify({action:"bootstrapAdmin",mobileNumber:mobile,pin,bootstrapSecret:secret})});
+  const data=await res.json();if(!res.ok||!data.success)throw new Error(data.message||"Setup failed.");
+  e.currentTarget.reset();msg.textContent="Admin account created. Now remove ADMIN_BOOTSTRAP_SECRET from Supabase Edge Function Secrets. You can then sign in from the main app.";
+ }catch(err){msg.textContent="Setup failed: "+(err.message||String(err));}
+});
+</script></body></html>
