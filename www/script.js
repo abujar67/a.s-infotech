@@ -29,7 +29,8 @@
     SYNCED_ENTRY_IDS: "as_synced_entry_ids"
   };
 
-  const D1_API_URL = "/api/app-api";
+  const D1_API_URL = "https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_b9YLHw8mtMsks_2RMGtTZQ_dRTCZKuY";
   const CLOUD_SESSION_KEY = "as_cloud_session";
 
   // ---------- Storage Helpers ----------
