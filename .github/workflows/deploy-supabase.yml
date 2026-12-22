@@ -23,7 +23,7 @@ jobs:
           AUTH_LOOKUP_SECRET: ${{ secrets.AUTH_LOOKUP_SECRET }}
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
         run: |
-          supabase secrets set --project-ref fnscrxtgnwaclemzceyl \
+          supabase secrets set --yes --project-ref fnscrxtgnwaclemzceyl \
             AUTH_LOOKUP_SECRET="$AUTH_LOOKUP_SECRET" \
             ADMIN_BOOTSTRAP_SECRET="$ADMIN_BOOTSTRAP_SECRET"
       - name: Deploy app API
