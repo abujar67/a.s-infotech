@@ -376,6 +376,20 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   }
 }
 </style>
+<style id="salary-label-one-line">
+@media (max-width:700px){
+  html body #adminPanelModal #adminStaffForm .staff-salary-field label{
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    white-space:nowrap!important;
+    word-break:keep-all!important;
+    overflow:visible!important;
+    font-size:9px!important;
+    letter-spacing:-.15px!important;
+  }
+}
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -973,7 +987,7 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
           <div class="form-row-2 staff-pin-salary-row">
             <div class="form-group" id="staffPinFields"><label for="staffAppPin">App PIN *</label><input id="staffAppPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required /></div>
             <div class="form-group staff-salary-field" style="width:100%;min-width:0;max-width:none;">
-              <label for="staffSalaryRateInput" style="white-space:nowrap;font-size:10px;">Salary / Day (₹) *</label>
+              <label for="staffSalaryRateInput" style="white-space:nowrap;font-size:10px;">Salary/Day ₹ *</label>
               <input type="number" id="staffSalaryRateInput" min="0" step="0.01" placeholder="Daily Salary" required style="display:block;width:100%;min-width:0;max-width:none;box-sizing:border-box;" />
             </div>
           </div>
