@@ -1,0 +1,244 @@
+/* A.S. Desk — final deep crystal surface system. Scoped to the test UI. */
+:root{
+ --dc-ink:#12345b;--dc-muted:#526c88;--dc-line:#c5dcf4;
+ --dc-surface:linear-gradient(142deg,#fff 0%,#fff 25%,#ebf6ff 49%,#d4e9ff 51%,#f8fcff 68%,#fff 91%);
+ --dc-depth:0 18px 27px -17px #285992a8,0 7px 12px -6px #315d9350,inset 0 2px 2px #fff,inset 0 -4px 7px #81b4df3a;
+ --dc-blue:linear-gradient(148deg,#d1f1ff 0%,#83bff8 14%,#2a78d0 44%,#1e529e 48%,#2674cc 69%,#18427e 100%);
+}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form,
+html body #mainApp#mainApp :is(#tabView,#tabPayment,#tabDue) :is(.card,.view-records-panel,.payment-section-panel .card,.associate-slip-card,.snapshot-box,.filter-card),
+html body #mainApp#mainApp .staff-welcome-content,
+html body .app-container.app-container>.app-header,
+html body #loginSection#loginSection .login-card,
+html body #staffProfile#staffProfile{
+ background:var(--dc-surface)!important;color:var(--dc-ink)!important;border:1px solid var(--dc-line)!important;
+ border-radius:19px!important;box-shadow:var(--dc-depth)!important;text-shadow:none!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi{
+ background:linear-gradient(142deg,#fff 0%,#fff 28%,color-mix(in srgb,var(--light) 38%,white) 48%,color-mix(in srgb,var(--light) 57%,white) 50%,#f8fcff 71%,#fff 96%)!important;
+ border:1px solid color-mix(in srgb,var(--light) 75%,#a0c5e7)!important;
+ box-shadow:0 15px 19px -11px color-mix(in srgb,var(--deep) 65%,transparent),0 4px 6px #4b739c20,inset 0 2px 2px #fff,inset 0 -4px 6px color-mix(in srgb,var(--light) 60%,transparent)!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-icon{
+ background:linear-gradient(142deg,#fff 0%,var(--light) 20%,var(--mid) 45%,var(--deep) 49%,var(--mid) 72%,var(--deep) 100%)!important;
+ box-shadow:0 8px 11px -5px var(--deep),inset 0 2px 2px #ffffffe0,inset 0 -3px 4px #0004!important;
+}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card:not(.is-selected),
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab:not(.is-active),
+html body #mainApp#mainApp :is(.crystal-report-tabs,.payment-section-tabs) button:not(.active),
+html body #mainApp#mainApp .crystal-record-filters button:not([aria-pressed=true]){
+ background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;box-shadow:var(--dc-depth)!important;color:var(--dc-ink)!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab.is-active,
+html body #mainApp#mainApp :is(.crystal-report-tabs,.payment-section-tabs) button.active,
+html body #mainApp#mainApp .crystal-record-filters button[aria-pressed=true],
+html body #bottomNav#bottomNav .nav-item.active{
+ background:var(--dc-blue)!important;color:white!important;border:1px solid #8bbdf2!important;
+ box-shadow:0 9px 16px -5px #1c59a48c,inset 0 2px 2px #fff9,inset 0 -3px 5px #0d347c4d!important;
+}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card.is-selected,
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form button[type=submit]{
+ background:linear-gradient(152deg,#ffffffc9 0%,var(--a) 16%,var(--b) 46%,var(--c) 49%,var(--b) 78%,var(--c) 100%)!important;
+ box-shadow:0 12px 17px -8px var(--c),inset 0 2px 2px #fffd,inset 0 -3px 4px #0003!important;
+}
+html body #mainApp#mainApp .crystal-record,
+html body #adminPanelModal#adminPanelModal .crystal-record{
+ background:var(--dc-surface)!important;border-top:1px solid var(--dc-line)!important;border-right:1px solid var(--dc-line)!important;border-bottom:1px solid var(--dc-line)!important;box-shadow:var(--dc-depth)!important;border-radius:15px!important;
+}
+html body #bottomNav#bottomNav{
+ background:linear-gradient(145deg,#ffffffed 0%,#d0e7fdf5 51%,#fff 100%)!important;box-shadow:0 -6px 23px #3a73ad27,0 11px 18px #1d4c8440,inset 0 2px 2px #fff!important;border:1px solid #c3def7!important;
+}
+html body #mainApp#mainApp :is(input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea),
+html body #adminPanelModal#adminPanelModal :is(input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=button]):not([type=submit]),select,textarea){
+ background:linear-gradient(156deg,#ddecfa 1%,#f2f9ff 33%,#fff 66%,#f2f9ff 100%)!important;
+ border:1px solid #c1d8ed!important;color:var(--dc-ink)!important;box-shadow:inset 2px 3px 6px #1e549b21,inset -1px -2px 2px #fff,0 1px 0 #fff!important;border-radius:11px!important;min-width:0;max-width:100%;
+}
+html body #mainApp#mainApp :is(input,select,textarea):focus,
+html body #adminPanelModal#adminPanelModal :is(input,select,textarea):focus{
+ outline:2px solid #5a9be1!important;outline-offset:1px!important;
+}
+/* Admin shell: one white scrolling workspace with a clearly elevated dock. */
+html body #adminPanelModal#adminPanelModal:not(.hidden){background:#fff!important;padding:0!important}
+html body #adminPanelModal#adminPanelModal>.modal-card.modal-lg{
+ --adm-bg:#fff;background:#fff!important;background-image:none!important;color:var(--dc-ink)!important;
+ width:100%!important;max-width:900px!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ margin:0 auto!important;padding:0 0 105px!important;border:0!important;border-radius:0!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;box-shadow:none!important;
+}
+html body #adminPanelModal#adminPanelModal .modal-header{
+ display:flex!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;
+ position:relative!important;top:auto!important;min-height:66px!important;height:auto!important;margin:8px 8px 0!important;padding:10px 14px!important;
+ background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;border-radius:18px!important;box-shadow:var(--dc-depth)!important;color:var(--dc-ink)!important;
+}
+html body #adminPanelModal#adminPanelModal .modal-header h3{font-size:21px!important;letter-spacing:0!important;color:var(--dc-ink)!important;text-shadow:none!important;margin:0!important}
+html body #adminPanelModal#adminPanelModal .modal-header h3:before{display:block!important;content:"AS AADHAAR DESK"!important;font-size:10px!important;letter-spacing:1.4px!important;color:#476b92!important;margin:0 0 4px!important}
+.admin-crystal-logo{height:43px;width:43px;object-fit:contain;border-radius:12px;border:1px solid #bed7f1;box-shadow:0 5px 9px #3b6d9640,inset 0 1px 1px white}
+html body #adminPanelModal#adminPanelModal #adminSectionTop{
+ position:relative!important;top:auto!important;display:flex!important;justify-content:space-between!important;align-items:center!important;
+ margin:10px 10px 9px!important;padding:7px 12px!important;height:auto!important;min-height:43px!important;
+ background:linear-gradient(145deg,#e5f5ff 0%,#fafdff 55%,#d8ebff 100%)!important;border:1px solid #c9e1f8!important;
+ box-shadow:0 7px 12px -8px #2c5c95b0,inset 0 2px 1px #fff!important;border-radius:12px!important;color:var(--dc-ink)!important;
+}
+html body #adminPanelModal#adminPanelModal #adminSectionTitle{color:var(--dc-ink)!important;font-size:13px!important;letter-spacing:.6px!important;font-weight:850!important}
+html body #adminPanelModal#adminPanelModal #closeAdminPanelBtn{background:var(--dc-surface)!important;color:#1e5292!important;border:1px solid var(--dc-line)!important;box-shadow:var(--dc-depth)!important;min-height:29px!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav{
+ position:fixed!important;top:auto!important;bottom:8px!important;left:8px!important;right:8px!important;width:auto!important;max-width:884px!important;
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;margin:auto!important;padding:7px!important;min-height:72px!important;
+ border:1px solid #bbd6f2!important;border-radius:20px!important;background:linear-gradient(145deg,#fffffff5,#d9ecfff5 50%,#f8fcfff5)!important;
+ box-shadow:0 -7px 27px #2c619b24,0 10px 20px #1d4d8e38,inset 0 2px 2px #fff!important;backdrop-filter:blur(18px)!important;z-index:110!important;
+}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ min-width:0!important;min-height:59px!important;height:auto!important;gap:5px!important;padding:5px 1px!important;margin:0!important;
+ background:var(--dc-surface)!important;border:1px solid #c6ddf4!important;border-radius:13px!important;color:#174880!important;box-shadow:var(--dc-depth)!important;
+}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item.active{
+ background:var(--dc-blue)!important;border-color:#84b6ee!important;color:#fff!important;box-shadow:0 8px 12px -3px #2a69b994,inset 0 2px 1px #ffffffad!important;
+}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item strong{font-size:clamp(8px,2.4vw,11px)!important;letter-spacing:0!important;line-height:1.1!important;color:inherit!important;white-space:nowrap!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon{
+ color:inherit!important;background:linear-gradient(145deg,#fff8,#6da9ec38)!important;border:1px solid #ffffffa0!important;
+ border-radius:9px!important;width:31px!important;height:31px!important;flex:0 0 31px!important;box-shadow:inset 0 2px 1px #fff9,0 3px 5px #316ca42c!important;
+}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon svg{width:23px!important;height:23px!important;stroke-width:3.6!important;stroke-linejoin:round!important}
+html body #adminPanelModal#adminPanelModal .admin-tab-content{
+ background:#fff!important;background-image:none!important;color:var(--dc-ink)!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;padding:6px 11px 22px!important;margin:0!important;box-sizing:border-box!important;overflow:visible!important;
+}
+html body #adminPanelModal#adminPanelModal .admin-sub-nav:not(.hidden){
+ position:relative!important;top:auto!important;display:flex!important;flex-wrap:wrap!important;gap:7px!important;
+ width:auto!important;max-width:none!important;margin:4px 10px 10px!important;padding:5px!important;background:#f3f9ff!important;border:1px solid var(--dc-line)!important;border-radius:14px!important;box-shadow:var(--dc-depth)!important;
+}
+html body #adminPanelModal#adminPanelModal .admin-sub-nav-item{
+ flex:1 1 0!important;min-width:0!important;min-height:43px!important;padding:7px 4px!important;color:var(--dc-ink)!important;background:var(--dc-surface)!important;
+ border:1px solid var(--dc-line)!important;border-radius:10px!important;box-shadow:var(--dc-depth)!important;font-size:11px!important;line-height:1.2!important;white-space:normal!important;
+}
+html body #adminPanelModal#adminPanelModal .admin-sub-nav-item.active{background:var(--dc-blue)!important;color:white!important;box-shadow:0 6px 10px #285b9e38,inset 0 2px 1px #fff8!important}
+html body #adminPanelModal#adminPanelModal :is(.admin-item,.admin-form-box,.card,.settings-detail-panel,.settings-history-box,.performance-detail-card,.investment-stat,.investment-history-item,.salary-overview-item,.snapshot-box,.view-records-panel,.settings-launch-btn,.admin-home-welcome-card,.management-choice-btn,.finance-page-heading){
+ color:var(--dc-ink)!important;background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;border-radius:17px!important;box-shadow:var(--dc-depth)!important;text-shadow:none!important;min-width:0!important;
+}
+html body #adminPanelModal#adminPanelModal :is(.admin-item,.admin-form-box,.settings-detail-panel,.settings-history-box,.performance-detail-card,.investment-stat,.investment-history-item,.view-records-panel){padding:13px!important}
+html body #adminPanelModal#adminPanelModal :is(.admin-tab-content,.admin-home-welcome-card) :is(h1,h2,h3,h4,h5,label,.form-title,.section-subtitle){color:var(--dc-ink)!important;text-shadow:none!important}
+html body #adminPanelModal#adminPanelModal :is(.admin-tab-content,.admin-home-welcome-card) :is(.hint,.entry-meta,.performance-subnote,.description,p,small){color:var(--dc-muted)!important}
+html body #adminPanelModal#adminPanelModal :is(.btn-primary,.admin-add-master-btn){background:var(--dc-blue)!important;border:1px solid #77ace9!important;color:#fff!important;box-shadow:0 9px 15px -7px #1d4b8aab,inset 0 2px 1px #fffa!important}
+html body #adminPanelModal#adminPanelModal :is(.btn-outline,.staff-view-back,.settings-back-btn){background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;color:var(--dc-ink)!important;box-shadow:var(--dc-depth)!important}
+html body #adminPanelModal#adminPanelModal .btn-success{background:linear-gradient(145deg,#a1f0cd,#23a46b 46%,#0d8050)!important;color:#fff!important}
+html body #adminPanelModal#adminPanelModal .btn-danger{background:linear-gradient(145deg,#ffb5c3,#dc4c61 46%,#a92641)!important;color:#fff!important}
+html body #adminPanelModal#adminPanelModal .btn-warning{background:linear-gradient(145deg,#ffe0aa,#ed9a38 46%,#b76a15)!important;color:#fff!important}
+html body #adminPanelModal#adminPanelModal :is(.btn,.staff-view-back,.settings-back-btn){border-radius:11px!important}
+html body #adminPanelModal#adminPanelModal .settings-control-header{background:var(--dc-blue)!important;color:white!important;border:1px solid #9cc9f1!important;border-radius:17px!important;box-shadow:var(--dc-depth)!important;padding:15px!important}
+html body #adminPanelModal#adminPanelModal .settings-control-header :is(h3,p,span){color:white!important;background:transparent!important}
+html body #adminPanelModal#adminPanelModal .settings-launch-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:5px 0!important}
+html body #adminPanelModal#adminPanelModal .settings-launch-btn{display:flex!important;flex-direction:column!important;align-items:flex-start!important;text-align:left!important;gap:8px!important;min-height:126px!important;padding:11px!important}
+html body #adminPanelModal#adminPanelModal .settings-launch-btn .settings-launch-icon{background:var(--dc-blue)!important;color:white!important;width:39px!important;height:39px!important;border:1px solid #a4d1f6!important;border-radius:12px!important;box-shadow:0 6px 9px #1b4b873d,inset 0 2px 1px #fff9!important}
+html body #adminPanelModal#adminPanelModal .settings-launch-btn .settings-launch-icon svg{stroke:white!important;fill:none!important;width:24px!important;height:24px!important}
+html body #adminPanelModal#adminPanelModal .settings-launch-btn strong{color:var(--dc-ink)!important;font-size:12px!important;line-height:1.25!important}
+html body #adminPanelModal#adminPanelModal .settings-launch-btn small{font-size:10px!important;line-height:1.3!important;display:block!important}
+html body #adminPanelModal#adminPanelModal .settings-launch-arrow{display:none!important}
+html body #adminPanelModal#adminPanelModal #adminHomeWelcome{background:#fff!important;padding:12px!important;min-height:0!important}
+html body #adminPanelModal#adminPanelModal #adminHomeWelcome .admin-home-welcome-card{
+ margin:6px auto!important;padding:30px 17px!important;background:var(--dc-surface)!important;border-radius:24px!important;
+}
+html body #adminPanelModal#adminPanelModal #adminHomeWelcome :is(h2,.admin-home-welcome-brand,.admin-home-welcome-kicker){color:var(--dc-ink)!important;text-shadow:none!important}
+html body #adminPanelModal#adminPanelModal #tabView .page-heading{display:none!important}
+html body #adminPanelModal#adminPanelModal #totalEntriesContainer{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+html body #adminPanelModal#adminPanelModal #totalEntriesContainer .empty-state{grid-column:1/-1}
+html body #adminPanelModal#adminPanelModal .tab-panel:not(.hidden){background:transparent!important;max-width:100%!important;min-width:0!important;padding:0!important}
+html body #adminPanelModal#adminPanelModal :is(.view-entry-counts,.crystal-payment-totals,.investment-summary-grid,.salary-overview-grid){min-width:0!important;max-width:100%!important}
+html body #adminPanelModal#adminPanelModal .view-entry-counts span{border:1px solid var(--dc-line)!important;background:var(--dc-surface)!important;border-radius:10px!important;color:var(--dc-ink)!important;box-shadow:var(--dc-depth)!important}
+html body #adminPanelModal#adminPanelModal .weekly-closing-table-wrap{max-width:100%!important;overflow-x:auto!important}
+html body #adminPanelModal#adminPanelModal table th{background:linear-gradient(145deg,#e2f1ff,#c7e1fc)!important;color:#184779!important}
+html body #adminPanelModal#adminPanelModal .hidden{display:none!important}
+@media(max-width:420px){
+ html body #adminPanelModal#adminPanelModal .admin-tab-content{padding:5px 8px 18px!important}
+ html body #adminPanelModal#adminPanelModal .form-row-2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ html body #adminPanelModal#adminPanelModal :is(.form-group,.form-row-2) {min-width:0!important}
+ html body #adminPanelModal#adminPanelModal .form-group label{font-size:11px!important}
+}
+/* Remove residual black/gold surfaces and legacy text-fill overrides. */
+html body #adminPanelModal#adminPanelModal :is(.staff-management-panel,.settings-control-center,.admin-list,.admin-view-desk-host,.admin-finance-payment-host,#adminSalaryContent,#tabLogs,#logsDailyView,#logsLedgerView,#logsReportsView,#logsWithdrawalView){
+ background:#fff!important;background-image:none!important;color:var(--dc-ink)!important;border:0!important;box-shadow:none!important;
+}
+html body #adminPanelModal#adminPanelModal :is(.empty-state,.salary-slip,.ledger-summary,.associate-ledger-panel,.associate-ledger-picker,.associate-discount-preview,.admin-setting-row,.admin-sync-state,.report-card,.ledger-card,.weekly-card,.accounting-card,.accounting-cards>*,.entry-item,.agent-card,.summary-card,.metric-pill,.payment-field-wrap,.payment-inline-form,.payment-inline-associate,.view-search-input-wrap,.view-search-panel,.filter-toolbar,.filter-row,.performance-stat-grid>*){
+ background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;color:var(--dc-ink)!important;border-radius:13px!important;box-shadow:var(--dc-depth)!important;
+}
+html body #adminPanelModal#adminPanelModal :is(.empty-state,.settings-control-center,.staff-management-panel){-webkit-text-fill-color:var(--dc-ink)!important}
+html body #adminPanelModal#adminPanelModal :is(.tab-panel,#tabLogs,#logsDailyView,#logsLedgerView,#logsReportsView,#logsWithdrawalView,#weeklyClosingCapture,#adminSalaryContent):not(.hidden){
+ height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;position:relative!important;top:auto!important;bottom:auto!important;
+}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item.active,
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item.active *,
+html body #adminPanelModal#adminPanelModal #adminSubNav .admin-sub-nav-item.active,
+html body #adminPanelModal#adminPanelModal .settings-control-header :is(h3,p,span),
+html body #adminPanelModal#adminPanelModal :is(.btn-primary,.btn-success,.btn-danger,.btn-warning,.admin-add-master-btn,.payment-section-tab.active),
+html body #adminPanelModal#adminPanelModal :is(.btn-primary,.btn-success,.btn-danger,.btn-warning,.admin-add-master-btn,.payment-section-tab.active) :is(span,strong,small){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 2px #0c326e65!important;
+}
+html body #adminPanelModal#adminPanelModal .settings-control-header{background:linear-gradient(145deg,#326db4,#194583)!important}
+html body #adminPanelModal#adminPanelModal .payment-section-tab.active{background:var(--dc-blue)!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy strong{color:var(--deep)!important;-webkit-text-fill-color:var(--deep)!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy span{color:var(--dc-ink)!important;-webkit-text-fill-color:var(--dc-ink)!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card.is-selected .entry-type-name,
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form button[type=submit],
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab.is-active,
+html body #bottomNav#bottomNav .nav-item.active .nav-label{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 2px #16355255!important}
+html body #mainApp#mainApp :is(.empty-state,.expense-amount-row,.expense-total-row,.expense-input-wrap,.payment-field-wrap,.payment-inline-form,.payment-inline-associate,.view-search-input-wrap,.view-search-panel,.associate-ledger-panel,.associate-ledger-picker,.salary-slip){
+ background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;color:var(--dc-ink)!important;box-shadow:var(--dc-depth)!important;border-radius:13px!important;
+}
+
+/* Desk-only compact grid: ten cards, five rows, no general charts. */
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-grid{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(0,auto)!important;gap:6px!important;padding:3px 0!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi{
+ min-height:48px!important;padding:5px 7px!important;gap:6px!important;border-radius:13px!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-icon{
+ flex:0 0 29px!important;width:29px!important;height:30px!important;border-radius:9px!important;margin:0!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-icon svg{width:19px!important;height:19px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy{gap:2px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy span{font-size:10px!important;line-height:1.1!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy strong{font-size:15px!important;line-height:1.12!important;word-break:normal!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report,.desk-daily-bgl-section){
+ padding:5px 6px!important;margin:0!important;min-height:0!important;height:auto!important;max-height:none!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report,.desk-daily-bgl-section).hidden{display:none!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-section-heading{margin:0 0 4px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab{padding:6px 2px!important;min-height:30px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-date-toolbar{padding:4px!important;margin:0 0 5px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-bgl-combined-scroll svg{display:block!important;width:100%!important;max-height:220px!important}
+@media(max-width:700px){
+ html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi{min-height:clamp(42px,calc((100dvh - 320px)/5),58px)!important}
+ html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-grid{gap:5px!important}
+}
+
+/* Restore the generous original Weekly crystal look on normal phones.
+   Keep smaller viewports adaptive so the five rows still fit above navigation. */
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi{
+ min-height:72px!important;padding:10px 7px!important;gap:8px!important;border-radius:16px!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-icon{
+ flex:0 0 36px!important;width:36px!important;height:39px!important;border-radius:12px!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-icon svg{width:23px!important;height:23px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy{gap:5px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy span{font-size:11px!important;line-height:1.2!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy strong{font-size:17px!important;line-height:1.1!important}
+@media(max-width:700px){
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi{
+  min-height:clamp(42px,calc((100dvh - 330px)/5),100px)!important;
+ }
+}
+@media(max-width:700px) and (min-height:700px){
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .desk-daily-grid{gap:10px!important}
+}
+@media(max-width:700px) and (max-height:699px){
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi{padding:5px 7px!important;gap:6px!important;border-radius:13px!important}
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-icon{flex:0 0 29px!important;width:29px!important;height:30px!important;border-radius:9px!important}
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-icon svg{width:19px!important;height:19px!important}
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy{gap:2px!important}
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy span{font-size:10px!important;line-height:1.1!important}
+ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy strong{font-size:15px!important;line-height:1.12!important}
+}
+/* Lock only the Entry page when all visible controls fit above the navigation. */
+html.entry-screen-fits, html.entry-screen-fits body { overflow-y: hidden !important; }
