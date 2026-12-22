@@ -361,6 +361,7 @@
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
           ...(sessionToken ? { "Authorization": "Bearer " + sessionToken } : {})
         },
         body: JSON.stringify({
