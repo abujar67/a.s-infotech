@@ -656,6 +656,56 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   }
 }
 </style>
+<style id="payment-waive-one-screen">
+@media (max-width:700px){
+  html body #mainApp #tabPayment .payment-action-grid > .admin-waive-card{
+    display:block!important;
+    flex:0 0 auto!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:62px!important;
+    padding:6px!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .admin-waive-card .waive-box-title{
+    display:none!important;
+  }
+  html body #mainApp #tabPayment .admin-waive-card .admin-waive-controls{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    gap:5px!important;
+    align-items:center!important;
+    width:100%!important;
+  }
+  html body #mainApp #tabPayment .admin-waive-card .admin-waive-fields{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,.65fr)!important;
+    gap:5px!important;
+    min-width:0!important;
+  }
+  html body #mainApp #tabPayment .admin-waive-card .payment-field-wrap,
+  html body #mainApp #tabPayment .admin-waive-card select,
+  html body #mainApp #tabPayment .admin-waive-card input{
+    width:100%!important;
+    min-width:0!important;
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+    box-sizing:border-box!important;
+    padding:5px!important;
+    font-size:10px!important;
+  }
+  html body #mainApp #tabPayment .admin-waive-card #adminWaiveSelectedBtn{
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+    padding:4px 7px!important;
+    font-size:10px!important;
+    white-space:nowrap!important;
+  }
+}
+</style>
 </head>
 <body>
   <div class="app-container">
