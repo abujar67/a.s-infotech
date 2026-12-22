@@ -71,11 +71,26 @@ async function main(req:Request){
     if(action==="login"){
       const pin=String(body.pin||"");
       if(!/^\d{4}$/.test(pin))return json({success:false,message:"Enter your 4-digit PIN."},400);
-      const digest=await hmac(Deno.env.get("AUTH_LOOKUP_SECRET")||"", "AS-DESK-PIN:"+pin);
+      const lookupSecret=Deno.env.get("AUTH_LOOKUP_SECRET")||"";
+      if(lookupSecret.length<32)return json({success:false,message:"Server authentication secret is not configured securely."},503);
+      const ip=String(req.headers.get("x-forwarded-for")||req.headers.get("cf-connecting-ip")||"unknown").split(",")[0].trim();
+      const attemptKey=await sha("AS-DESK-LOGIN:"+ip);
+      const {data:attempt}=await db.from("app_login_attempts").select("*").eq("attempt_key",attemptKey).maybeSingle();
+      const recent=attempt&&Date.now()-new Date(attempt.window_started_at).getTime()<15*60*1000;
+      if(recent&&Number(attempt.attempt_count)>=5)return json({success:false,message:"Too many attempts. Try again in 15 minutes."},429);
+      const digest=await hmac(lookupSecret, "AS-DESK-PIN:"+pin);
       const {data:cred,error}=await db.from("app_auth_credentials").select("*").eq("lookup_digest",digest).eq("is_active",true).maybeSingle();
-      if(error||!cred)return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
+      if(error||!cred){
+        await db.from("app_login_attempts").upsert({attempt_key:attemptKey,attempt_count:recent?Number(attempt.attempt_count)+1:1,window_started_at:recent?attempt.window_started_at:new Date().toISOString(),updated_at:new Date().toISOString()});
+        await db.from("app_audit_log").insert({actor_role:"UNKNOWN",action:"LOGIN_FAILED",details_json:{reason:"Invalid PIN"}});
+        return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
+      }
       const candidate=await pinHash(pin,cred.pin_salt,Number(cred.kdf_iterations));
-      if(candidate!==cred.pin_verifier)return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
+      if(candidate!==cred.pin_verifier){
+        await db.from("app_login_attempts").upsert({attempt_key:attemptKey,attempt_count:recent?Number(attempt.attempt_count)+1:1,window_started_at:recent?attempt.window_started_at:new Date().toISOString(),updated_at:new Date().toISOString()});
+        return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
+      }
+      await db.from("app_login_attempts").delete().eq("attempt_key",attemptKey);
       const {data:profileRow}=await db.from("app_profiles").select("*").eq("account_id",cred.account_id).eq("is_active",true).maybeSingle();
       if(!profileRow)return json({success:false,message:"Account is inactive."},401);
       let profile=safeProfile(profileRow.profile_json);
