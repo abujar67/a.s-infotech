@@ -706,6 +706,132 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   }
 }
 </style>
+<style id="admin-finance-payment-one-screen">
+@media (max-width:700px){
+  html body #adminPanelModal #adminFinancePaymentHost,
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment{
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:4px!important;
+    padding:4px!important;
+    box-sizing:border-box!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment #crystalPaymentTotals{
+    flex:0 0 38px!important;
+    height:38px!important;
+    min-height:38px!important;
+    max-height:38px!important;
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:5px!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment #crystalPaymentTotals article{
+    height:38px!important;
+    min-height:38px!important;
+    padding:4px 7px!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment #paymentSectionTabs{
+    flex:0 0 32px!important;
+    height:32px!important;
+    min-height:32px!important;
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:4px!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment #paymentSectionTabs .payment-section-tab{
+    height:32px!important;
+    min-height:32px!important;
+    padding:4px 2px!important;
+    font-size:10px!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment > .payment-section-panel:not(.hidden){
+    display:flex!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment > .payment-section-panel:not(.hidden) > .payment-action-grid,
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment > .payment-section-panel:not(.hidden) > .card{
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-action-grid{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:5px!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-action-grid > .card{
+    flex:0 0 auto!important;
+    min-height:0!important;
+    max-height:64px!important;
+    padding:6px!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-action-grid > .admin-waive-card{
+    display:block!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-box-title,
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .waive-box-title{
+    display:none!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-inline-form,
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .admin-waive-controls{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto!important;
+    gap:5px!important;
+    align-items:center!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .admin-waive-fields{
+    display:contents!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment select,
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment input,
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-field-wrap{
+    width:100%!important;
+    min-width:0!important;
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+    box-sizing:border-box!important;
+    padding:5px!important;
+    font-size:10px!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .btn{
+    height:34px!important;
+    min-height:34px!important;
+    padding:4px 7px!important;
+    font-size:10px!important;
+    white-space:nowrap!important;
+  }
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-table-host,
+  html body #adminPanelModal #adminFinancePaymentHost #tabPayment .payment-table-wrap{
+    min-height:0!important;
+    height:100%!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+}
+</style>
 </head>
 <body>
   <div class="app-container">
