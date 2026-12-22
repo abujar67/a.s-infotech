@@ -88,3 +88,12 @@ alter table public.app_meta enable row level security;
 
 comment on table public.app_records is 'Application records only; starts empty. Access through validated Edge Function.';
 comment on table public.app_auth_credentials is 'PIN verifiers only; plaintext PINs must never be stored.';
+
+-- Login throttling for public PIN authentication.
+create table if not exists public.app_login_attempts (
+  attempt_key text primary key,
+  attempt_count integer not null default 0,
+  window_started_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.app_login_attempts enable row level security;
