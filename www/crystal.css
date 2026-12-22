@@ -1,0 +1,126 @@
+/* Crystal test theme: white base, glass depth and explicit semantic accents. */
+:root{--crystal-shadow:0 14px 25px -12px #23486f65,0 4px 8px #496b8e20,inset 0 2px 0 #fff,inset 0 -3px 6px #acc7e832;--crystal-glass:linear-gradient(155deg,#fff 5%,#f8fbff 48%,#e8f1fc 100%);--crystal-ink:#153552}
+html,body{background:#fff!important;color:var(--crystal-ink)!important;max-width:100%;overflow-x:hidden}
+body .app-container,body .main-app,body .screen-section,body .tab-panel{background:#fff!important;background-image:none!important}
+.test-banner{background:#e8f1fc;color:#244d78;text-align:center;font-size:10px;font-weight:800;letter-spacing:.05em;padding:6px 4px;border-radius:8px;margin-bottom:7px}
+body .app-header,body .card,body .entry-form,body .admin-form-box,body .modal-card,body .settings-detail-panel,body .desk-metric-card,body .staff-welcome-content,body .admin-home-welcome-card{background:var(--crystal-glass)!important;color:var(--crystal-ink)!important;border:1px solid #d8e6f7!important;box-shadow:var(--crystal-shadow)!important;border-radius:18px!important}
+body .app-header{position:relative!important;top:auto!important}
+body #loginSection .login-form-panel,body #loginSection .login-card,body #loginSection .login-card-heading{background:var(--crystal-glass)!important;color:var(--crystal-ink)!important}
+body #loginPin{letter-spacing:.45em;font-size:23px!important;text-align:center}
+body #bottomNav,body #adminPrimaryNav{background:linear-gradient(160deg,#ffffffed,#edf5fff5)!important;border:1px solid #cbdcf0!important;box-shadow:0 -4px 20px #264a7621,0 8px 24px #164b7d45,inset 0 1px 0 #fff!important;backdrop-filter:blur(20px)}
+body #bottomNav .nav-item{color:#476783!important;background:transparent!important;box-shadow:none!important}
+body #bottomNav .nav-item.active,body #adminPrimaryNav .active{color:#fff!important;background:linear-gradient(155deg,#9cd8ff,#2475ce 47%,#154a9e)!important;box-shadow:0 6px 12px #1d64b84d,inset 0 2px 1px #ffffffb3!important}
+body #bottomNav .nav-item[data-tab=entry]{border:1px solid #c2d7ef!important}
+body #bottomNav.hidden,body .hidden,[hidden]{display:none!important}
+body #tabEntry .entry-picker-heading,body #tabEntry .entry-type-note,body #tabEntry .entry-type-arrow,body #tabEntry .entry-back-btn{display:none!important}
+body #tabEntry .entry-type-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin:9px 0!important}
+body #tabEntry .entry-type-card{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:5px!important;min-height:70px!important;padding:8px 3px!important;border-radius:14px!important;background:var(--crystal-glass)!important;color:#39566e!important;border:1px solid #d7e4f1!important;box-shadow:var(--crystal-shadow)!important}
+body #tabEntry .entry-type-card .entry-type-icon{background:transparent!important;color:inherit!important;box-shadow:none!important;width:28px!important;height:28px!important;flex-basis:28px!important}
+body #tabEntry .entry-type-card .entry-type-icon svg{width:25px!important;height:25px!important;stroke:currentColor!important}
+body #tabEntry .entry-type-card .entry-type-name{width:auto!important;font-size:11px!important;color:inherit!important;white-space:nowrap!important}
+body #tabEntry [data-entry-type=agent].is-selected,body #tabEntry #submitAgentEntryBtn{--a:#70ebbb;--b:#16965e;--c:#087247}
+body #tabEntry [data-entry-type=bank].is-selected,body #tabEntry #submitBankEntryBtn{--a:#a9dbff;--b:#277ad5;--c:#164fa2}
+body #tabEntry [data-entry-type=bgl].is-selected,body #tabEntry #submitBglEntryBtn{--a:#dcbcff;--b:#8552cf;--c:#5c2a9d}
+body #tabEntry [data-entry-type=expense].is-selected,body #tabEntry #submitExpenseEntryBtn{--a:#ffd29a;--b:#e97e22;--c:#b9550e}
+body #tabEntry .entry-type-card.is-selected,body #tabEntry .entry-form button[type=submit]{background:linear-gradient(155deg,var(--a),var(--b) 48%,var(--c))!important;color:#fff!important;text-shadow:0 1px 1px #0004;box-shadow:0 9px 18px -7px var(--c),inset 0 2px 1px #ffffffb8,inset 0 -2px 2px #0002!important;border:1px solid #ffffff99!important}
+body #tabEntry .entry-form{margin:10px 0!important;padding:13px!important;gap:9px!important}
+body #tabEntry .form-title{font-size:15px!important;color:var(--crystal-ink)!important;margin:0!important;padding:0 0 4px!important}
+body #tabEntry .form-group{margin:0!important;min-width:0}
+body #tabEntry .expense-date-group{order:-1}
+body #tabEntry .expense-form-hint{display:none!important}
+body input:not([type=radio]):not([type=checkbox]),body select,body textarea{background:linear-gradient(150deg,#f0f6fd,#fff)!important;color:#173552!important;border:1px solid #cbdced!important;box-shadow:inset 0 2px 4px #214d7d13!important;border-radius:10px!important;max-width:100%;min-width:0}
+body .btn,body .chip-btn,body .status-btn,body .crystal-report-tabs button{border-radius:12px!important;box-shadow:var(--crystal-shadow)!important}
+body .btn:active,body .entry-type-card:active,body .nav-item:active{transform:translateY(2px)!important}
+body .desk-metric-card{padding:9px!important;min-height:60px!important}
+body .desk-metric-card span{color:#3e5871!important;font-size:10px!important}
+body .desk-metric-card strong{color:#17436f!important}
+body .desk-metric-card i{font-style:normal;margin-right:3px;color:#287dc9;font-size:14px}
+body .metric-1 strong,body .metric-5 strong,body .metric-11 strong{color:#087e48!important}
+body .metric-2 strong,body .metric-12 strong{color:#bd3447!important}
+body .metric-7 strong,body .metric-8 strong,body .metric-9 strong{color:#7536b4!important}
+body .metric-10 strong{color:#cb680c!important}
+body #tabDashboard .desk-daily-bgl-section{display:none!important}
+.crystal-report-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.crystal-report-tabs button{padding:12px 4px;border:1px solid #d6e3f4;background:var(--crystal-glass);color:#264a6e;font-weight:800}
+.crystal-report-tabs button.active{background:linear-gradient(145deg,#86c9ff,#2669bc);color:#fff}
+#crystalLedger,#crystalEntryReport{display:grid;gap:12px}
+body #staffWelcomeScreen,body #loginSection .helper-note{color:#37566e!important}
+@media(max-width:420px){body #tabEntry .entry-type-grid{gap:5px!important}body #tabEntry .entry-type-card{min-height:66px!important}body #tabEntry .entry-type-name{font-size:10px!important}body .desk-metric-card strong{font-size:16px!important}body #bottomNav .nav-label{font-size:10px!important}}
+/* Strong final overrides for the legacy layout's older high-specificity theme rules. */
+html body,html body .app-container.app-container,html body #mainApp#mainApp,html body #mainApp#mainApp>.tab-panel,html body #loginSection#loginSection{background:#fff!important;background-image:none!important}
+html body #loginSection#loginSection #loginBtn#loginBtn{background:linear-gradient(145deg,#91cfff,#2679d3 45%,#174792)!important;color:#fff!important;text-shadow:0 1px 1px #123f7755!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-picker-heading{display:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker{padding:8px!important;margin:0 auto 10px!important;width:100%!important;max-width:700px!important;background:transparent!important;box-shadow:none!important;border:0!important;min-height:0!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form{margin:8px auto!important;width:100%!important;max-width:700px!important;min-height:0!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card.is-selected .entry-type-name,html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card.is-selected .entry-type-icon{color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon svg path{stroke:currentColor!important;fill:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formAgentEntry #submitAgentEntryBtn{background:linear-gradient(150deg,#6de4b0,#16935a 45%,#087141)!important;color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formBankEntry #submitBankEntryBtn{background:linear-gradient(150deg,#a3d9ff,#277ad5 45%,#184fa0)!important;color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formBglEntry #submitBglEntryBtn{background:linear-gradient(150deg,#d9bcff,#8552cf 45%,#5c2a9d)!important;color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formExpenseEntry #submitExpenseEntryBtn{background:linear-gradient(150deg,#ffd29a,#e97e22 45%,#b9550e)!important;color:#fff!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-section-heading{color:#fff!important;background:linear-gradient(120deg,#1e5792,#2878c4)!important;min-height:24px!important;padding:4px 10px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab.is-active{background:linear-gradient(145deg,#80bfff,#1e65bc)!important;color:white!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-1 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-5 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-11 strong{color:#087c45!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-2 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-12 strong{color:#b52e40!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-7 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-8 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-9 strong{color:#7845bd!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-10 strong{color:#bd650e!important}
+html body #staffProfile#staffProfile{background:linear-gradient(145deg,#fff,#e5effb)!important;box-shadow:var(--crystal-shadow)!important;color:#173552!important;border:1px solid #d3e0ed!important}
+html body #staffProfile#staffProfile #operatorLogoutAction{background:linear-gradient(145deg,#fff,#dceafb)!important;color:#17477c!important}
+html body #bottomNav#bottomNav .nav-item.active .nav-label,html body #bottomNav#bottomNav .nav-item.active .nav-icon{color:white!important}
+html body #mainApp#mainApp #deskSyncFooter#deskSyncFooter{position:static!important;margin:10px auto 0!important;transform:none!important;max-width:700px!important;width:100%!important}
+html body #adminPanelModal#adminPanelModal .modal-card.modal-lg{background:#fff!important;background-image:none!important;color:#173552!important}
+html body #adminPanelModal#adminPanelModal .modal-header{background:linear-gradient(145deg,#fff,#e1edfc)!important;color:#173552!important}
+html body #adminPanelModal#adminPanelModal .modal-header h3,html body #adminPanelModal#adminPanelModal .admin-home-welcome-card p{color:#26496d!important}
+html body #adminPanelModal#adminPanelModal #adminHomeWelcome{background:#fff!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav{background:linear-gradient(145deg,#fff,#e5effc)!important;border:1px solid #c5d8ee!important;box-shadow:0 -5px 23px #24496b26!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item{background:linear-gradient(145deg,#fff,#e2edfa)!important;border:1px solid #cbdcef!important;color:#28527b!important;box-shadow:var(--crystal-shadow)!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item.active{background:linear-gradient(145deg,#90ceff,#2474ce,#1b509e)!important;color:#fff!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item strong{color:inherit!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon{color:inherit!important;background:transparent!important;box-shadow:none!important}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon svg,html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon svg *{stroke:currentColor!important;fill:none!important}
+html body #adminPanelModal#adminPanelModal #closeAdminPanelBtn{background:linear-gradient(145deg,#fff,#dfebfa)!important;color:#25496c!important;border:1px solid #c1d5eb!important}
+/* Final crystal review: purpose-built mobile panels. */
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;width:100%!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab{min-width:0!important;padding:10px 2px!important;font-size:11px!important;background:linear-gradient(150deg,#fff,#e4eefc)!important;color:#224c7b!important;border:1px solid #c6d9ed!important;border-radius:12px!important;box-shadow:var(--crystal-shadow)!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab.is-active{background:linear-gradient(155deg,#92d1ff,#286ac5 53%,#16417c)!important;color:white!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:4px 0 9px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi{--light:#9ad5ff;--mid:#377dc4;--deep:#1a518e;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-width:0!important;min-height:72px!important;padding:10px 7px!important;border-radius:16px!important;background:linear-gradient(135deg,#fff 0%,#fff 40%,color-mix(in srgb,var(--light) 27%,white) 67%,#f9fcff 100%)!important;border:1px solid color-mix(in srgb,var(--light) 75%,#fff)!important;box-shadow:0 10px 15px -9px color-mix(in srgb,var(--deep) 60%,transparent),inset 0 2px 1px white,inset 0 -2px 4px #d4e2f74d!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .tone-green{--light:#a1f3c9;--mid:#15935d;--deep:#086542}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .tone-red{--light:#ffb3bf;--mid:#d8485d;--deep:#ad203e}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .tone-teal{--light:#a6f4e4;--mid:#0f9b91;--deep:#087164}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .tone-purple{--light:#ddc4ff;--mid:#8651cc;--deep:#6740a0}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .tone-orange{--light:#ffd3a5;--mid:#ef8d32;--deep:#ad530e}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .tone-indigo{--light:#bfc6ff;--mid:#6668ce;--deep:#4046a6}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-icon{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:39px!important;border-radius:12px!important;background:linear-gradient(142deg,#ffffffb8 0%,var(--light) 18%,var(--mid) 55%,var(--deep) 100%)!important;color:#fff!important;border:1px solid #ffffffc2!important;box-shadow:0 5px 9px -3px var(--deep),inset 0 2px 1px #fff9,inset 0 -3px 3px #0002!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-icon svg{width:23px!important;height:23px!important;stroke:white!important;stroke-width:1.8!important;stroke-linecap:round;stroke-linejoin:round;fill:none!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy span{color:#334c64!important;font-size:10px!important;line-height:1.2!important;white-space:normal!important;font-weight:700!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy strong{color:var(--deep)!important;font-size:17px!important;line-height:1.1!important;font-weight:850!important;overflow-wrap:anywhere!important;white-space:normal!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-bgl-combined-scroll{width:100%!important;overflow:hidden!important;min-width:0!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-bgl-combined-scroll svg{width:100%!important;min-width:0!important;height:auto!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .expense-date-group{order:99!important;display:grid!important;grid-template-columns:1fr 1.4fr!important;align-items:center!important;padding-top:5px!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .expense-category-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .expense-category-grid>*{min-width:0!important;grid-column:auto!important}
+html body #mainApp#mainApp #tabView#tabView .page-heading{display:none!important}
+html body #mainApp#mainApp #tabView#tabView #totalEntriesContainer{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+html body #mainApp#mainApp #tabView#tabView #totalEntriesContainer .empty-state{grid-column:1/-1}
+.crystal-record-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0}
+.crystal-record-filters button,.crystal-record-actions button{border:1px solid #c9dbf0;border-radius:9px;padding:8px 3px;background:linear-gradient(150deg,#fff,#e2edfa);color:#234b72;font-weight:700;font-size:11px;box-shadow:0 3px 6px #315b841c}
+.crystal-record-filters button[aria-pressed=true]{background:linear-gradient(155deg,#91d1ff,#2162b0);color:white}
+.crystal-record{display:flex;flex-direction:column;gap:4px;min-width:0;border:1px solid #d6e2ef;border-left:5px solid #5185bc;border-radius:12px;padding:10px;background:linear-gradient(140deg,#fff,#e4effc);box-shadow:0 7px 13px -7px #1e4e7d60;color:#173552}
+.crystal-record.record-executed{border-left-color:#19a46a}.crystal-record.record-rejected{border-left-color:#dc3b50}.crystal-record.record-bgl{border-left-color:#8550d1}.crystal-record.record-expense{border-left-color:#e98a23}
+.crystal-record>strong{font-size:13px;overflow-wrap:anywhere}.crystal-record>span{font-size:11px;color:#395670;overflow-wrap:anywhere}
+.crystal-record-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto}.crystal-record-actions button{padding:5px 8px}
+.crystal-payment-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.crystal-payment-totals article{display:grid;gap:5px;background:linear-gradient(145deg,#fff,#d8f5e8);border:1px solid #b4e3ca;border-radius:14px;padding:12px;color:#087144;box-shadow:var(--crystal-shadow)}
+.crystal-payment-totals article+article{background:linear-gradient(145deg,#fff,#ffe4e7);border-color:#efc1c7;color:#b52845}.crystal-payment-totals span{font-size:12px;font-weight:700}.crystal-payment-totals strong{font-size:20px}
+html body #bottomNav#bottomNav .nav-item[data-tab=entry]{transform:translateY(-6px)!important;min-height:57px!important;box-shadow:0 5px 12px #37629634!important;border-radius:15px!important}
+/* The old Desk used a 60px fixed content offset, but the test banner and
+   larger glass header occupy more space. Keep controls below the header. */
+@media(max-width:700px){
+html body:has(#tabDashboard:not(.hidden)) .app-container.app-container>header.app-header{position:fixed!important;top:8px!important;left:7px!important;right:7px!important;height:65px!important;min-height:65px!important;max-height:65px!important;margin:0!important;box-sizing:border-box!important;z-index:100!important}
+html body:has(#tabDashboard:not(.hidden)) #mainApp#mainApp{top:81px!important;bottom:76px!important;overflow-y:auto!important;overflow-x:hidden!important;padding:4px 8px 8px!important}
+html body:has(#tabDashboard:not(.hidden)) #mainApp#mainApp #tabDashboard#tabDashboard{height:auto!important;max-height:none!important;min-height:100%!important;overflow:visible!important;display:block!important}
+html body:has(#tabDashboard:not(.hidden)) #tabDashboard#tabDashboard .desk-date-toolbar{position:relative!important;top:auto!important;z-index:1!important;margin:0 0 8px!important}
+html body:has(#tabDashboard:not(.hidden)) #tabDashboard#tabDashboard .desk-period-report,html body:has(#tabDashboard:not(.hidden)) #tabDashboard#tabDashboard .desk-daily-bgl-section{min-height:0!important;height:auto!important;max-height:none!important}
+}
