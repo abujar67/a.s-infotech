@@ -1,0 +1,13 @@
+{
+  "name": "AS INFOTECH Aadhaar Desk",
+  "short_name": "Aadhaar Desk",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a73e8",
+  "icons": [
+    { "src": "./icon-192.jpg", "sizes": "192x192", "type": "image/jpeg" },
+    { "src": "./icon-512.jpg", "sizes": "512x512", "type": "image/jpeg" }
+  ]
+}
