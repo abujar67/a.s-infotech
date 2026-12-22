@@ -350,7 +350,7 @@
     if (action === "load" || action === "adminLoad") {
       return { success: true, data: await loadCloudPages() };
     }
-    const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
+    const sessionToken = action === "login" ? null : sessionStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "logout" && !sessionToken) {
       throw new Error("Please log in again to access shared data.");
     }
@@ -376,6 +376,7 @@
       savePerformanceRecord(action, performance.now() - apiStartedAt, response.ok);
     } catch (apiError) {
       savePerformanceRecord(action, performance.now() - apiStartedAt, false);
+      if (apiError.name === "TimeoutError" || apiError.name === "AbortError") throw new Error("Connection timed out. Please try again.");
       throw apiError;
     }
     let result;
@@ -1884,8 +1885,7 @@ function ensureAgentRegistered(agentName) {
   }
 
   function showLoginLoadingWelcome(name) {
-    let estimate = 7;
-    try { estimate = Math.max(3, Math.min(60, Math.ceil(Number(localStorage.getItem("asLoginLoadSeconds")) || 7))); } catch (_) {}
+    const estimate = 5;
     const overlay = document.createElement("div");
     overlay.id = "loginLoadingWelcome";
     overlay.setAttribute("role", "status");
@@ -1995,13 +1995,14 @@ function ensureAgentRegistered(agentName) {
     let closeWelcome = null;
     let loginCompleted = false;
     try {
-      const result = await loginWithConnectionRetry(pin, () => { button.textContent = "Connection slow. Retrying…"; });
+      const result = await callCloudApi("login", null, { pin });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       button.textContent = "Loading workspace…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
+      const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 5000));
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       let merged;
@@ -2039,6 +2040,7 @@ function ensureAgentRegistered(agentName) {
         cloudSharedLastRefreshAt = Date.now();
         cloudAgentLastRefreshAt = Date.now();
       }
+      await welcomeMinimum;
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         String(staff.id || "") === String(profile.id || "") ||
