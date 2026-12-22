@@ -491,6 +491,171 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   }
 }
 </style>
+<style id="payment-one-screen-final">
+@media (max-width:700px){
+  html body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)),
+  html body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)) #mainApp{
+    overflow:hidden!important;
+    overscroll-behavior:none!important;
+  }
+  html body #mainApp #tabPayment:not(.hidden){
+    display:flex!important;
+    flex-direction:column!important;
+    box-sizing:border-box!important;
+    height:calc(100dvh - 142px)!important;
+    max-height:calc(100dvh - 142px)!important;
+    min-height:0!important;
+    padding:4px 6px!important;
+    margin:0!important;
+    gap:4px!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment #crystalPaymentTotals{
+    flex:0 0 38px!important;
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:5px!important;
+    width:100%!important;
+    height:38px!important;
+    min-height:38px!important;
+    max-height:38px!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment #crystalPaymentTotals article{
+    min-width:0!important;
+    height:38px!important;
+    min-height:38px!important;
+    max-height:38px!important;
+    padding:4px 7px!important;
+    margin:0!important;
+    border-radius:12px!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:4px!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment #crystalPaymentTotals article span{
+    min-width:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+    font-size:9px!important;
+    line-height:1!important;
+  }
+  html body #mainApp #tabPayment #crystalPaymentTotals article strong{
+    flex:0 0 auto!important;
+    font-size:12px!important;
+    line-height:1!important;
+  }
+  html body #mainApp #tabPayment #paymentSectionTabs{
+    flex:0 0 32px!important;
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:4px!important;
+    width:100%!important;
+    height:32px!important;
+    min-height:32px!important;
+    max-height:32px!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment #paymentSectionTabs .payment-section-tab{
+    min-width:0!important;
+    height:32px!important;
+    min-height:32px!important;
+    padding:4px 2px!important;
+    margin:0!important;
+    font-size:10px!important;
+    border-radius:10px!important;
+    white-space:nowrap!important;
+  }
+  html body #mainApp #tabPayment > .payment-section-panel:not(.hidden){
+    display:flex!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:none!important;
+    width:100%!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment > .payment-section-panel:not(.hidden) > .card{
+    display:flex!important;
+    flex:1 1 0!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    height:100%!important;
+    max-height:100%!important;
+    width:100%!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:7px!important;
+    gap:5px!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-section-panel .form-title{
+    flex:0 0 auto!important;
+    margin:0!important;
+    font-size:13px!important;
+    line-height:1.1!important;
+  }
+  html body #mainApp #tabPayment .payment-table-host,
+  html body #mainApp #tabPayment .payment-table-wrap,
+  html body #mainApp #tabPayment .due-summary-list,
+  html body #mainApp #tabPayment .entries-list{
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    overscroll-behavior:none!important;
+  }
+  html body #mainApp #tabPayment .payment-action-grid{
+    display:flex!important;
+    flex-direction:column!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    gap:5px!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-action-grid > .card{
+    flex:0 0 auto!important;
+    height:auto!important;
+    min-height:0!important;
+    padding:7px!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-inline-form{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto!important;
+    gap:5px!important;
+    align-items:end!important;
+  }
+  html body #mainApp #tabPayment .payment-inline-form .payment-field-wrap,
+  html body #mainApp #tabPayment .payment-inline-form select,
+  html body #mainApp #tabPayment .payment-inline-form input{
+    width:100%!important;
+    min-width:0!important;
+    height:34px!important;
+    min-height:34px!important;
+    padding:5px!important;
+    font-size:11px!important;
+    box-sizing:border-box!important;
+  }
+  html body #mainApp #tabPayment .payment-inline-save{
+    height:34px!important;
+    min-height:34px!important;
+    padding:4px 10px!important;
+    font-size:11px!important;
+  }
+  html body #mainApp #tabPayment .admin-waive-card{
+    display:none!important;
+  }
+}
+</style>
 </head>
 <body>
   <div class="app-container">
