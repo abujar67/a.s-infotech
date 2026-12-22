@@ -260,6 +260,21 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   html body #adminPanelModal #adminStaffForm #adminStaffError{font-size:10px!important;margin:0!important}
 }
 </style>
+<style id="staff-form-pin-salary-row">
+@media (max-width:700px){
+  html body #adminPanelModal #adminStaffForm{padding:10px!important;gap:7px!important}
+  html body #adminPanelModal #adminStaffForm input,
+  html body #adminPanelModal #adminStaffForm select{min-height:38px!important;height:38px!important;font-size:12px!important;padding:7px 9px!important}
+  html body #adminPanelModal #adminStaffForm #staffPinFields,
+  html body #adminPanelModal #adminStaffForm #staffPinFields + .form-group{display:flex!important;flex-direction:column!important;min-width:0!important}
+  html body #adminPanelModal #adminStaffForm #staffPinFields{grid-column:1!important}
+  html body #adminPanelModal #adminStaffForm #staffPinFields + .form-group{grid-column:2!important;grid-row:auto!important}
+  html body #adminPanelModal #adminStaffForm #staffPinFields,
+  html body #adminPanelModal #adminStaffForm #staffPinFields + .form-group{margin-top:0!important}
+  html body #adminPanelModal #adminStaffForm .form-actions-row{display:block!important;margin-top:3px!important}
+  html body #adminPanelModal #adminStaffForm .form-actions-row .btn{display:block!important;width:100%!important;height:46px!important;min-height:46px!important;font-size:13px!important;font-weight:850!important}
+}
+</style>
 </head>
 <body>
   <div class="app-container">
