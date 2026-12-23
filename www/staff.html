@@ -1097,7 +1097,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-52').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-53').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1174,7 +1174,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if (panel.classList.contains("hidden")) return;
     const nav=document.getElementById("bottomNav"), bounds=panel.getBoundingClientRect();
     const bottom=nav&&!nav.classList.contains("hidden")?nav.getBoundingClientRect().top:window.innerHeight;
-    panel.style.height=Math.max(100,Math.floor(bottom-bounds.top-5))+"px";
+    const available=Math.max(0,Math.floor(Math.min(bottom,window.innerHeight)-bounds.top-8)); panel.style.setProperty("height",available+"px","important"); panel.style.setProperty("max-height",available+"px","important");
   }
   function render(force) {
     if(panel.classList.contains("hidden")) return;
@@ -1225,6 +1225,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const pageSize=window.innerHeight<=680?10:12, pages=Math.max(1,Math.ceil(items.length/pageSize));
     reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
     pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
+    grid.style.gridTemplateColumns=shown.length===1?"minmax(0,1fr)":"repeat(2,minmax(0,1fr))";
     grid.style.gridTemplateRows="repeat("+Math.max(1,Math.ceil(shown.length/2))+", minmax(0, 1fr))";
     if(!items.length){const empty=document.createElement("div");empty.className="quick-report-empty";empty.textContent="No Associate entries for this date.";grid.appendChild(empty);return;}
     shown.forEach((item,localIndex)=>{const index=reportPage*pageSize+localIndex;
@@ -1339,6 +1340,17 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 <script>
 (()=>{const shapes=["3,0 17,0 20,3 17,6 3,6 0,3","17,7 20,4 23,7 23,17 20,20 17,17","17,23 20,20 23,23 23,33 20,36 17,33","3,34 17,34 20,37 17,40 3,40 0,37","-3,23 0,20 3,23 3,33 0,36 -3,33","-3,7 0,4 3,7 3,17 0,20 -3,17","3,17 17,17 20,20 17,23 3,23 0,20"];const digits=["012345","12","01643","01623","5612","05623","056234","012","0123456","012356"];const ns="http://www.w3.org/2000/svg";function paint(el){if(el.querySelector(".as-digital-number"))return;for(const node of [...el.childNodes]){if(node.nodeType!==3||!/[0-9]/.test(node.textContent))continue;const frag=document.createDocumentFragment();for(const part of node.textContent.split(/([0-9]+)/)){if(!/^\d+$/.test(part)){frag.append(part);continue;}const span=document.createElement("span");span.className="as-digital-number";span.setAttribute("aria-label",part);for(const d of part){const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","-3 0 26 40");svg.setAttribute("aria-hidden","true");for(const i of digits[Number(d)]){const p=document.createElementNS(ns,"polygon");p.setAttribute("points",shapes[Number(i)]);svg.append(p);}span.append(svg);}frag.append(span);}node.replaceWith(frag);}}const selector="#tabDashboard .desk-metric-card strong,#tabDashboard .crystal-kpi-copy strong,#quickReportTotals span,#quickReportGrid .quick-report-counts .quick-report-orb";let queued=false;function refresh(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;document.querySelectorAll(selector).forEach(paint);});}for(const id of ["tabDashboard","quickReportPage"]){const root=document.getElementById(id);if(root)new MutationObserver(refresh).observe(root,{childList:true,subtree:true,characterData:true});}refresh();})();
 </script>
+<style id="adaptiveReportFit">
+#tabDue:not(.hidden):has(#quickReportPage){box-sizing:border-box!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+#tabDue #quickReportPage{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important}
+#tabDue #quickReportGrid{flex:1 1 0!important;min-height:0!important;height:0!important;grid-auto-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:5px!important;padding:2px!important;box-sizing:border-box!important}
+#tabDue#tabDue #quickReportGrid button.quick-report-card{height:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;box-sizing:border-box!important;container-type:size!important;padding:3px!important;gap:2px!important}
+#tabDue#tabDue #quickReportGrid .quick-report-name{font-size:clamp(9px,min(10cqh,11cqw),30px)!important;line-height:1.1!important;flex:none!important}
+#tabDue#tabDue #quickReportGrid .quick-report-counts{min-height:0!important;max-height:70%!important;gap:3px!important}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-size:clamp(9px,min(24cqh,15cqw),42px)!important;min-height:0!important;padding:1px!important}
+#tabDue .quick-report-counts .quick-report-orb:after{font-size:clamp(6px,min(9cqh,7cqw),13px)!important}
+#quickReportPager{flex:none!important}
+</style>
 </body>
 </html>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v52";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v53";
 const ASSETS = [
   './',
   './index.html',
