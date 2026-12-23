@@ -2100,7 +2100,6 @@ function ensureAgentRegistered(agentName) {
       rememberVerifiedSnapshot(profile, null, data, merged);
       cloudSharedLastRefreshAt = Date.now();
       cloudAgentLastRefreshAt = Date.now();
-      await welcomeMinimum;
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         String(staff.id || "") === String(profile.id || "") ||
