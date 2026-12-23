@@ -1,6 +1,25 @@
 (() => {
   "use strict";
 
+  const APP_MODE = String(window.__AS_APP_MODE__ || "combined").toLowerCase();
+
+  function applySeparatedAppMode() {
+    if (APP_MODE !== "staff" && APP_MODE !== "admin") return;
+    document.body.dataset.asAppMode = APP_MODE;
+    const hide = (selector) => document.querySelectorAll(selector).forEach((node) => {
+      node.classList.add("as-mode-hidden");
+      node.setAttribute("aria-hidden", "true");
+    });
+    if (APP_MODE === "staff") {
+      hide('#bottomNav [data-tab="payment"], #bottomNav [data-tab="settings"]');
+      hide("#tabPayment, #tabSalary, #tabLogs, #adminPanelModal, #adminStartChoiceModal");
+      document.title = "A.S. Aadhaar Desk — Staff";
+    } else {
+      hide("#bottomNav, #mainApp");
+      document.title = "A.S. Aadhaar Desk — Admin";
+    }
+  }
+
   // Render all canvas-exported text in uppercase without changing stored data.
   if (typeof CanvasRenderingContext2D !== "undefined" &&
       !CanvasRenderingContext2D.prototype.__asUppercaseText) {
@@ -2091,6 +2110,8 @@ function ensureAgentRegistered(agentName) {
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
+      if (APP_MODE === "staff" && role !== "STAFF") throw new Error("This is the Staff App. Use the Admin App for Admin login.");
+      if (APP_MODE === "admin" && role !== "ADMIN") throw new Error("This is the Admin App. Use the Staff App for Staff login.");
       resetStaffCacheForFreshCloudLoad(profile);
       button.textContent = "Loading workspace…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
@@ -2240,6 +2261,7 @@ function ensureAgentRegistered(agentName) {
 
   // ---------- Navigation ----------
   function switchMainTab(tabName, showStaffWelcome = false) {
+    if (APP_MODE === "staff" && ["payment", "salary", "logs", "view"].includes(tabName)) tabName = "dashboard";
     const welcomeScreen = document.getElementById("staffWelcomeScreen");
     if (welcomeScreen) welcomeScreen.classList.toggle("hidden", !showStaffWelcome);
     const brandHeading = document.getElementById("brandHeading");
@@ -6936,6 +6958,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    applySeparatedAppMode();
     removeRetiredPlaceholderAssociates();
     document.querySelectorAll("[data-crystal-report]").forEach(b=>b.addEventListener("click",()=>{
       document.querySelectorAll("[data-crystal-report]").forEach(x=>x.classList.toggle("active",x===b));
