@@ -15307,3 +15307,31 @@ html body[data-as-app-mode="staff"] #tabPayment #payAgentSnapshot:not(.hidden) {
   padding:6px 8px !important;
   margin-top:4px !important;
 }
+
+/* Staff Payment: flatten all nested wrappers; keep one content panel only. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry #paymentForm,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry #payAgentSnapshot:not(.hidden) {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid > .card {
+  padding:8px 0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry #paymentForm {
+  padding:0 !important;
+  margin:0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry #payAgentSnapshot:not(.hidden) {
+  padding:5px 2px !important;
+  margin:4px 0 0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-field-wrap,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-inline-form {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
