@@ -1092,105 +1092,24 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 }
 </style>
 <style id="quickReportOrbDesign">
-#tabDue#tabDue #quickReportGrid button.quick-report-card {
-  position:relative!important;
-  display:block!important;
-  overflow:hidden!important;
-  padding:3px!important;
-  container-type:size!important;
-}
-#tabDue#tabDue #quickReportGrid .quick-report-name {
-  position:absolute!important;
-  left:50%!important;
-  top:50%!important;
-  width:calc(100% - 58px)!important;
-  transform:translate(-50%,-50%)!important;
-  text-align:center!important;
-  font-size:clamp(11px,3.45vw,17px)!important;
-  line-height:1.05!important;
-  letter-spacing:.25px!important;
-  z-index:1!important;
-  text-shadow:
-    0 1px 0 rgba(255,255,255,1),
-    0 2px 1px color-mix(in srgb,var(--associate-ink,#164879) 34%,transparent),
-    0 4px 7px color-mix(in srgb,var(--associate-ink,#164879) 30%,transparent),
-    0 0 8px rgba(255,255,255,.98)!important;
-}
-#tabDue#tabDue #quickReportGrid .quick-report-counts {
-  display:contents!important;
-}
-/* Scale the centered name from the card's real height, not the phone width. */
-@container (min-height:72px) {
-  .quick-report-name { font-size:clamp(13px,4.2vw,17px)!important; }
-}
-@container (min-height:100px) {
-  .quick-report-name { font-size:clamp(15px,4.8vw,20px)!important; }
-}
-@container (min-height:135px) {
-  .quick-report-name { font-size:clamp(18px,5.8vw,24px)!important; }
-}
-@container (min-height:180px) {
-  .quick-report-name { font-size:clamp(21px,6.8vw,29px)!important; }
-}
-@container (min-height:235px) {
-  .quick-report-name { font-size:clamp(25px,8vw,34px)!important; }
-}
-#tabDue#tabDue #quickReportGrid .quick-report-orb {
-  position:absolute!important;
-  width:clamp(23px,7.2vw,31px)!important;
-  height:clamp(23px,7.2vw,31px)!important;
-  border-radius:50%!important;
-  display:grid!important;
-  place-items:center!important;
-  box-sizing:border-box!important;
-  font-size:clamp(8px,2.45vw,11px)!important;
-  line-height:1!important;
-  font-weight:950!important;
-  font-variant-numeric:tabular-nums!important;
-  z-index:2!important;
-  border:1px solid rgba(255,255,255,.94)!important;
-  text-shadow:0 1px 2px rgba(0,0,0,.45)!important;
-  box-shadow:
-    0 3px 7px rgba(16,55,94,.25),
-    inset 0 2px 2px rgba(255,255,255,.88),
-    inset 0 -3px 5px rgba(0,28,75,.24)!important;
-}
-#tabDue#tabDue #quickReportGrid .quick-report-serial {
-  top:5px!important;left:5px!important;
-  color:#101827!important;-webkit-text-fill-color:#101827!important;
-  background:
-    radial-gradient(circle at 34% 25%,#fff 0 13%,rgba(255,255,255,.8) 14% 27%,transparent 28%),
-    linear-gradient(145deg,rgba(255,255,255,.99),rgba(225,235,245,.9))!important;
-  border-color:#cbd9e7!important;
-  text-shadow:0 1px 0 #fff!important;
-}
-#tabDue#tabDue #quickReportGrid .quick-report-counts .qt {
-  top:5px!important;right:5px!important;
-  color:#fff!important;-webkit-text-fill-color:#fff!important;
-  background:
-    radial-gradient(circle at 34% 25%,rgba(255,255,255,.96) 0 11%,rgba(255,255,255,.38) 12% 27%,transparent 28%),
-    linear-gradient(145deg,#55c8ff,#0875e8 54%,#0642b9)!important;
-}
-#tabDue#tabDue #quickReportGrid .quick-report-counts .qr {
-  bottom:5px!important;left:5px!important;
-  color:#fff!important;-webkit-text-fill-color:#fff!important;
-  background:
-    radial-gradient(circle at 34% 25%,rgba(255,255,255,.96) 0 11%,rgba(255,255,255,.38) 12% 27%,transparent 28%),
-    linear-gradient(145deg,#ff8585,#ed1f3d 54%,#aa0828)!important;
-}
-#tabDue#tabDue #quickReportGrid .quick-report-counts .qe {
-  bottom:5px!important;right:5px!important;
-  color:#fff!important;-webkit-text-fill-color:#fff!important;
-  background:
-    radial-gradient(circle at 34% 25%,rgba(255,255,255,.96) 0 11%,rgba(255,255,255,.38) 12% 27%,transparent 28%),
-    linear-gradient(145deg,#76efaa,#08a85d 54%,#05733e)!important;
-}
+#tabDue#tabDue #quickReportGrid button.quick-report-card{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:3px!important;padding:4px 6px!important;border:1px solid #b5cce4!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#eaf5ff 45%,#c8e1fa)!important;box-shadow:inset 0 1px 2px #fff,2px 3px 5px #9db5ce!important;overflow:hidden!important}
+#tabDue#tabDue #quickReportGrid .quick-report-name{position:static!important;transform:none!important;width:100%!important;text-align:center!important;font-size:clamp(10px,3.5vw,16px)!important;line-height:1.1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--associate-ink,#7139b5)!important}
+#tabDue#tabDue #quickReportGrid .quick-report-serial{display:none!important}
+#tabDue#tabDue #quickReportGrid .quick-report-counts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{position:static!important;width:auto!important;height:auto!important;min-width:0!important;border-radius:8px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:2px!important;font-size:clamp(10px,4vw,18px)!important;line-height:1!important;text-shadow:none!important;box-shadow:inset 0 1px 2px #fff,0 1px 2px #b4c8dc!important}
+#tabDue#tabDue #quickReportGrid .qt{color:#0865cf!important;background:#e1efff!important}
+#tabDue#tabDue #quickReportGrid .qr{color:#d72340!important;background:#ffe5e8!important}
+#tabDue#tabDue #quickReportGrid .qe{color:#078447!important;background:#dcf8e9!important}
+#tabDue .quick-report-counts .qt:after{content:"TOTAL"}#tabDue .quick-report-counts .qr:after{content:"REJ"}#tabDue .quick-report-counts .qe:after{content:"EXE"}
+#tabDue .quick-report-counts .quick-report-orb:after{font:700 7px/1.1 system-ui,sans-serif;margin-top:2px}
+.as-digital-number{display:inline-flex;align-items:baseline;white-space:nowrap;gap:.055em;vertical-align:baseline;font:inherit;color:inherit}
+.as-digital-number svg{display:inline-block;width:.59em;height:1em;flex:none;fill:currentColor;vertical-align:baseline}
 </style>
 <script src="script.js?v=staff-null-fix-50"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-51').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-52').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1428,6 +1347,9 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if(action) action.click();
   });
 })();
+</script>
+<script>
+(()=>{const shapes=["3,0 17,0 20,3 17,6 3,6 0,3","17,7 20,4 23,7 23,17 20,20 17,17","17,23 20,20 23,23 23,33 20,36 17,33","3,34 17,34 20,37 17,40 3,40 0,37","-3,23 0,20 3,23 3,33 0,36 -3,33","-3,7 0,4 3,7 3,17 0,20 -3,17","3,17 17,17 20,20 17,23 3,23 0,20"];const digits=["012345","12","01643","01623","5612","05623","056234","012","0123456","012356"];const ns="http://www.w3.org/2000/svg";function paint(el){if(el.querySelector(".as-digital-number"))return;for(const node of [...el.childNodes]){if(node.nodeType!==3||!/[0-9]/.test(node.textContent))continue;const frag=document.createDocumentFragment();for(const part of node.textContent.split(/([0-9]+)/)){if(!/^\d+$/.test(part)){frag.append(part);continue;}const span=document.createElement("span");span.className="as-digital-number";span.setAttribute("aria-label",part);for(const d of part){const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","-3 0 26 40");svg.setAttribute("aria-hidden","true");for(const i of digits[Number(d)]){const p=document.createElementNS(ns,"polygon");p.setAttribute("points",shapes[Number(i)]);svg.append(p);}span.append(svg);}frag.append(span);}node.replaceWith(frag);}}const selector="#tabDashboard .desk-metric-card strong,#tabDashboard .crystal-kpi-copy strong,#quickReportTotals span,#quickReportGrid .quick-report-counts .quick-report-orb";let queued=false;function refresh(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;document.querySelectorAll(selector).forEach(paint);});}for(const id of ["tabDashboard","quickReportPage"]){const root=document.getElementById(id);if(root)new MutationObserver(refresh).observe(root,{childList:true,subtree:true,characterData:true});}refresh();})();
 </script>
 </body>
 </html>
