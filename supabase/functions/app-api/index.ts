@@ -138,7 +138,7 @@ async function main(req:Request){
         // safely stored in Supabase and remain fully available to Admin.
         if(!admin && name==="entries"){
           const entryDate=String(value.dateKey||value.date||value.createdAt||"").slice(0,10);
-          if(/^\\d{4}-\\d{2}-\\d{2}$/.test(entryDate) && entryDate<currentMonthStart)return false;
+          if(/^\d{4}-\d{2}-\d{2}$/.test(entryDate) && entryDate<currentMonthStart)return false;
         }
         if(name==="payments"){
           const ownerIsStaff=staffRows.some(member=>
