@@ -4659,7 +4659,7 @@ function handleAgentEntrySubmit(e) {
       historyEl.classList.add("payment-mini-grid");
       historyEl.style.display = "grid";
       historyEl.style.gridTemplateColumns = "repeat(2,minmax(0,1fr))";
-      historyEl.style.gridTemplateRows = "repeat(10,minmax(0,1fr))";
+      historyEl.style.setProperty("grid-template-rows", "repeat(10,minmax(0,1fr))", "important");
       historyEl.style.gap = "4px";
     }
 
