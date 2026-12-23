@@ -11,7 +11,6 @@
       node.setAttribute("aria-hidden", "true");
     });
     if (APP_MODE === "staff") {
-      hide('#bottomNav [data-tab="settings"]');
       hide("#tabPayment, #tabSalary, #tabLogs, #adminPanelModal, #adminStartChoiceModal");
       document.title = "A.S. Aadhaar Desk — Staff";
     } else {
