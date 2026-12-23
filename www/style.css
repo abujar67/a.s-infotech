@@ -15427,3 +15427,18 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   top:8px !important;
 }
+
+/* Final root fix: never clip Staff Payment tab buttons. */
+html body[data-as-app-mode="staff"] #tabPayment,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab {
+  max-height:none !important;
+  min-height:0 !important;
+  height:auto !important;
+  overflow:visible !important;
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  padding-bottom:4px !important;
+}
