@@ -5088,10 +5088,23 @@ function handleAgentEntrySubmit(e) {
         initDefaults();
         updateAuthUI();
         refreshAllViews();
+        renderLocalRestoreStatus();
+        const status = document.getElementById("cloudImportStatus");
+        if (status) status.textContent = "Local restore complete. Review the counts above, then import to Supabase.";
         showToast("Backup restored successfully.");
       });
     };
     reader.readAsText(file);
+  }
+
+  function renderLocalRestoreStatus() {
+    const host = document.getElementById("localRestoreStatus");
+    if (!host) return;
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const staff = readJSON(STORAGE_KEYS.STAFF, []);
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    host.textContent = "Local data currently loaded: " + entries.length.toLocaleString() + " entries · " + staff.length.toLocaleString() + " staff · " + Object.keys(agents || {}).length.toLocaleString() + " associates · " + payments.length.toLocaleString() + " payments.";
   }
 
   async function importRestoredBackupToCloud() {
@@ -7670,6 +7683,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
     document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);
     document.getElementById("importRestoredBackupBtn")?.addEventListener("click", importRestoredBackupToCloud);
+    renderLocalRestoreStatus();
     document.getElementById("downloadDailySalaryJpgBtn").addEventListener("click", () => exportDailySalary("jpg"));
     document.getElementById("downloadDailySalaryPdfBtn").addEventListener("click", () => exportDailySalary("pdf"));
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
