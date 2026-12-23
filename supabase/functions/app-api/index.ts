@@ -172,6 +172,16 @@ async function main(req:Request){
       if(!COLLECTIONS.includes(name))return json({success:false,message:"Invalid collection."},400);
       const after=String(body.data?.after||"");
       const fromDate=String(body.data?.fromDate||"");
+      // Admin pagination uses the database cursor directly. This avoids
+      // client-side string-order mismatches that could skip imported records.
+      if(admin){
+        let query=db.from("app_records").select("record_id,payload_json").eq("collection",name).order("record_id",{ascending:true}).limit(50);
+        if(after)query=query.gt("record_id",after);
+        const {data,error}=await query;
+        if(error)throw error;
+        const page=(data||[]).map((row:any)=>({id:String(row.record_id),value:name==="staff"?safeProfile(row.payload_json):row.payload_json}));
+        return json({success:true,rows:page,next:page.length===50?page[page.length-1].id:null});
+      }
       const all=await loadCollection(name,fromDate);
       const page=all.filter(r=>String(r.id)>after).slice(0,50);
       return json({success:true,rows:page,next:page.length===50?page[page.length-1].id:null});
