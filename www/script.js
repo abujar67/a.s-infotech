@@ -11,7 +11,7 @@
       node.setAttribute("aria-hidden", "true");
     });
     if (APP_MODE === "staff") {
-      hide("#tabPayment, #tabSalary, #tabLogs, #adminPanelModal, #adminStartChoiceModal");
+      hide("#tabSalary, #tabLogs, #adminPanelModal, #adminStartChoiceModal, #adminWaiveCard");
       document.title = "A.S. Aadhaar Desk — Staff";
     } else {
       hide("#bottomNav, #mainApp");
@@ -4539,7 +4539,7 @@ function handleAgentEntrySubmit(e) {
     const waiveCard = document.getElementById("adminWaiveCard");
     const waiveSelect = document.getElementById("adminWaiveAssociateSelect");
     const waiveButton = document.getElementById("adminWaiveSelectedBtn");
-    if (waiveCard) waiveCard.classList.toggle("hidden", !isAdminPaymentManager());
+    if (waiveCard) waiveCard.classList.toggle("hidden", APP_MODE === "staff" || !isAdminPaymentManager());
     if (waiveSelect) {
       const previousWaiveSelection = waiveSelect.value;
       const dueForWaiver = sorted.filter((a) => Number(a.dueAmount) > 0);
