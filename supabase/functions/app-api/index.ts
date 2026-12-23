@@ -164,6 +164,10 @@ async function main(req:Request){
           // Staff-entered payments remain restricted to the Staff branch.
           if(!ownerIsStaff)return true;
         }
+        // Staff must receive every current-month Entry/Payment record from
+        // the shared desk. The date restriction above remains active for
+        // Entries; Admin-only collections are still blocked.
+        if(name==="entries" || name==="payments")return true;
         return belongs(value,user)||sameBranch(value,user,staffRows);
       }).map(row=>{
         const value={...(row.payload_json||{})};
