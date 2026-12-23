@@ -1214,10 +1214,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
         row.append(text,button); editHost.appendChild(row);
       });
     }
-    const agents=day.filter(e=>e.type==="agent"), banks=day.filter(e=>e.type==="bank");
+    const agents=day.filter(e=>e.type==="agent");
     const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
-    const counts=[["BANK",banks.length],["ASSOC",agents.length],["REJ",rejected],["TOTAL",banks.length+agents.length]];
-    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJ")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
+    const associateEntries=agents.length-rejected;
+    const counts=[["ASSOCIATE ENTRY",associateEntries],["REJECT ENTRY",rejected],["TOTAL ENTRY",agents.length]];
+    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJECT ENTRY")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
     const groups=new Map();
     agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
     const items=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
