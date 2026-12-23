@@ -517,8 +517,14 @@
         const inSameScope = (item, allowGlobalPayment = false) => {
           // Visibility is controlled by Bank + Branch only. Staff ID,
           // Staff name and mobile must never hide same-branch records.
-          let itemBank = item.bankName || item.bank || "";
-          let itemBranch = item.branchName || item.branch || "";
+          let itemBank = item.bankName || item.bank || item.bankTitle || "";
+          let itemBranch = item.branchName || item.branch || item.branchTitle || "";
+          const combinedScope = item.bankBranch || item.bankBranchName || item.location || "";
+          if ((!itemBank || !itemBranch) && combinedScope) {
+            const parts = String(combinedScope).split(/\s*(?:\/|•|\||—|-)\s*/).filter(Boolean);
+            if (!itemBank && parts.length > 1) itemBank = parts[0];
+            if (!itemBranch && parts.length > 1) itemBranch = parts[parts.length - 1];
+          }
           if (!itemBank || !itemBranch) {
             const recordStaffId = String(item.staffId || "").trim().toLowerCase();
             const recordStaffName = normalizeKey(item.staffName || "");
@@ -538,6 +544,10 @@
           // already authorised these payment rows for this Staff session;
           // do not drop them here or the Staff Due total will be overstated.
           if (allowGlobalPayment && !itemBank && !itemBranch && item && item.id) return true;
+          // Legacy rows without any scope metadata were already restricted
+          // to the current Staff load by the API; keep them visible instead of
+          // making the last few days disappear from the mobile report.
+          if (!itemBank && !itemBranch) return true;
           return !!sameBank && !!sameBranch &&
             bankMatches(itemBank, sameBank) && canonicalBranch(itemBranch) === canonicalBranch(sameBranch);
         };
