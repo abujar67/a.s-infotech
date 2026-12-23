@@ -64,7 +64,7 @@ async function main(req:Request){
       if(existing?.length)return json({success:false,message:"Admin is already configured."},409);
       const account=phone,salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
       const verifier=await pinHash(pin,salt,iterations),digest=await hmac(authSecret(), "AS-DESK-PIN:"+pin);
-      const {error:e1}=await db.from("app_profiles").upsert({id:account,account_id:account,role:"ADMIN",mobile_number:phone,profile_json:{id:account,name:"ADMIN",mobileNumber:phone,role:"ADMIN",status:"Active"}},{onConflict:"account_id"});
+      const {error:e1}=await db.from("app_profiles").upsert({account_id:account,role:"ADMIN",mobile_number:phone,profile_json:{id:account,name:"ADMIN",mobileNumber:phone,role:"ADMIN",status:"Active"}},{onConflict:"account_id"});
       if(e1)throw e1;
       const {error:e2}=await db.from("app_auth_credentials").insert({account_id:account,role:"ADMIN",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
       if(e2)throw e2;
@@ -274,7 +274,7 @@ async function main(req:Request){
       if(e1)throw e1;
       const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
       const verifier=await pinHash(pin,salt,iterations),digest=await hmac(authSecret(),"AS-DESK-PIN:"+pin);
-      const {error:e2}=await db.from("app_profiles").upsert({id,account_id:id,role:"STAFF",mobile_number:phone,profile_json:staff},{onConflict:"account_id"});
+      const {error:e2}=await db.from("app_profiles").upsert({account_id:id,role:"STAFF",mobile_number:phone,profile_json:staff},{onConflict:"account_id"});
       if(e2)throw e2;
       const {error:e3}=await db.from("app_auth_credentials").insert({account_id:id,role:"STAFF",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations});
       if(e3)throw e3;
@@ -288,7 +288,6 @@ async function main(req:Request){
       if(!staffRow)return json({success:false,message:"Staff profile not found."},404);
       const staffValue=staffRow.payload_json||{};
       const {error:profileError}=await db.from("app_profiles").upsert({
-        id,
         account_id:id,
         role:"STAFF",
         mobile_number:mobile(staffValue.mobileNumber||staffValue.id||id),
@@ -348,7 +347,6 @@ async function main(req:Request){
             const value=row.payload_json||{};
             const accountId=String(value.id||row.record_id);
             const {error}=await db.from("app_profiles").upsert({
-              id:accountId,
               account_id:accountId,
               role:"STAFF",
               mobile_number:mobile(value.mobileNumber||value.id),
