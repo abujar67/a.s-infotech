@@ -15197,3 +15197,23 @@ body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody tr:last-chi
 body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody td {
   border-bottom: 1px solid rgba(131,171,204,.46) !important;
 }
+
+/* Staff: force all three payment content boxes lower; only outer bottom border. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  position: relative !important;
+  top: 40px !important;
+  margin-top: 0 !important;
+  border-bottom: 2px solid rgba(53,132,190,.72) !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment .payment-data-table,
+html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody tr,
+html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody td {
+  border: 0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody tr,
+html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody tr:last-child,
+html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody td {
+  border-bottom: 0 !important;
+}
