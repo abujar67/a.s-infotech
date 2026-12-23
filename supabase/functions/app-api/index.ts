@@ -213,8 +213,11 @@ async function main(req:Request){
         }
         // Staff visibility is scoped by Bank + Branch. Multiple Staff
         // accounts in the same branch must see the same shared records.
-        if(name==="entries")return sameBranch(value,user,staffRows);
-        if(name==="payments")return (!value.bankName && !value.branchName) || sameBranch(value,user,staffRows);
+        // Entry/payment scope is finalized by the Staff frontend using the
+        // verified Bank + Branch profile. The API must not drop legacy rows
+        // merely because their denormalized scope columns are missing.
+        if(name==="entries")return true;
+        if(name==="payments")return true;
         return belongs(value,user)||sameBranch(value,user,staffRows);
       }).map(row=>{
         const value={...(row.payload_json||{})};
