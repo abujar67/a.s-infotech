@@ -980,7 +980,7 @@
   // Migrate old local history and payment references without dropping records.
   function canonicalAssociateName(name) {
     const clean = String(name || "").trim();
-    return normalizeKey(clean) === normalizeKey("Munna") ? "Munna P" : clean;
+    return normalizeKey(clean) === normalizeKey("Munna") ? "Munna P" : normalizeKey(clean) === "aakibul" ? "HAKIBUL" : clean;
   }
 
   function migrateMunnaAssociateAlias() {
@@ -2537,6 +2537,7 @@ function handleAgentEntrySubmit(e) {
     // A staff member may enter a new Associate name directly. Register it
     // automatically on successful submission, without changing existing records.
     const finalAssociateName = canonicalAssociateName(registeredAgentName || agentName);
+    if (["dulcis", "rex"].includes(normalizeKey(finalAssociateName))) { showToast("DULCIS and REX are retired Associates. Entry not allowed.", "error"); return; }
     if (["xxx", "yyy", "zzz"].includes(normalizeKey(finalAssociateName))) {
       showToast("XXX, YYY ও ZZZ আর ব্যবহার করা যাবে না।", "error");
       return;
