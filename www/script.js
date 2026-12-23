@@ -4654,7 +4654,7 @@ function handleAgentEntrySubmit(e) {
     if (clearedSection) clearedSection.style.display = "none";
     if (historySection) { historySection.style.flex = "1 1 100%"; historySection.style.width = "100%"; }
     const paymentHeading = historySection?.querySelector(".form-title");
-    if (paymentHeading) paymentHeading.textContent = "Associate Amount, Paid & Due";
+    if (paymentHeading) paymentHeading.textContent = "Assoc. Payment history";
 
     // Show lifetime associate totals together; no rolling 7-day filter.
     const combinedRows = sorted.map(a => ({
