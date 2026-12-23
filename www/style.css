@@ -15553,3 +15553,52 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-sec
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="paid"].active {
   background:linear-gradient(145deg,#45d49a,#087e53) !important;
 }
+
+
+/* STAFF PAYMENT TABLE BOXES v30 */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-box-title,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .form-title,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .form-title {
+  display:block !important;
+  margin:0 0 10px !important;
+  padding:0 4px 8px !important;
+  font-size:.82rem !important;
+  line-height:1.2 !important;
+  text-align:left !important;
+  color:#173f73 !important;
+  -webkit-text-fill-color:#173f73 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  position:relative !important;
+  top:8px !important;
+  min-height:170px !important;
+  margin:0 !important;
+  padding:12px 8px 14px !important;
+  border:1.5px solid rgba(133,190,224,.72) !important;
+  border-radius:18px !important;
+  background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(232,247,255,.72)) !important;
+  box-shadow:0 12px 24px rgba(30,89,137,.16),inset 0 1px 0 rgba(255,255,255,.95) !important;
+  overflow:visible !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card .payment-table-host,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card .payment-table-host {
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  border-radius:0 !important;
+  overflow:visible !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table tr,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table tr,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table td,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table td {
+  border:0 !important;
+  border-bottom:0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table tbody tr + tr,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table tbody tr + tr {
+  border-top:0 !important;
+}
