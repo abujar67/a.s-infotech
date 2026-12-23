@@ -4654,41 +4654,16 @@ function handleAgentEntrySubmit(e) {
     if (clearedSection) clearedSection.style.display = "none";
     if (historySection) { historySection.style.flex = "1 1 100%"; historySection.style.width = "100%"; }
     const paymentHeading = historySection?.querySelector(".form-title");
-    if (paymentHeading) paymentHeading.textContent = "Outstanding Due & Last 7 Days Payments";
+    if (paymentHeading) paymentHeading.textContent = "Associate Amount, Paid & Due";
 
-    const paymentDate = (p) => {
-      const raw = p.timestamp || p.dateKey || p.date || p.paymentDate || "";
-      if (!raw) return null;
-      let d = new Date(raw);
-      if (Number.isNaN(d.getTime()) && /^\d{2}[/-]\d{2}[/-]\d{4}$/.test(String(raw))) {
-        const parts = String(raw).split(/[/-]/);
-        d = new Date(Number(parts[2]), Number(parts[1])-1, Number(parts[0]));
-      }
-      return Number.isNaN(d.getTime()) ? null : d;
-    };
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const sevenDaysAgo = new Date(startOfToday);
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-    const endOfToday = new Date(startOfToday.getTime() + 86400000);
-    const paymentTotals = new Map();
-    readJSON(STORAGE_KEYS.PAYMENTS, [])
-      .filter(p => registeredAssociateKeys.has(normalizeKey(p.agentName)))
-      .forEach(p => {
-        const date = paymentDate(p);
-        if (!date || date < sevenDaysAgo || date >= endOfToday) return;
-        const key = normalizeKey(p.agentName);
-        const amount = Number(p.type === "waiver" ? p.waivedAmount : p.amount) || 0;
-        const current = paymentTotals.get(key) || { amount:0, latest:null };
-        current.amount += amount;
-        if (!current.latest || date > current.latest) current.latest = date;
-        paymentTotals.set(key,current);
-      });
-    const combinedRows = sorted.map(a => {
-      const payment = paymentTotals.get(normalizeKey(a.name)) || {amount:0,latest:null};
-      return {name:a.name,due:Math.max(0,Number(a.dueAmount)||0),paid:payment.amount,latest:payment.latest};
-    }).filter(row => row.due > 0 || row.paid > 0)
-      .sort((a,b) => (b.due>0)-(a.due>0) || b.due-a.due || (b.latest?.getTime()||0)-(a.latest?.getTime()||0) || a.name.localeCompare(b.name));
+    // Show lifetime associate totals together; no rolling 7-day filter.
+    const combinedRows = sorted.map(a => ({
+      name: a.name,
+      amount: Math.max(0, Number(a.totalAmount) || 0),
+      paid: Math.max(0, Number(a.paidAmount) || 0),
+      due: Math.max(0, Number(a.dueAmount) || 0)
+    })).filter(row => row.amount > 0 || row.paid > 0 || row.due > 0)
+      .sort((a,b) => (b.due>0)-(a.due>0) || b.due-a.due || a.name.localeCompare(b.name));
 
     let pager = document.getElementById("paymentCombinedPager");
     if (!pager && historySection) {
@@ -4708,15 +4683,17 @@ function handleAgentEntrySubmit(e) {
       historyEl.innerHTML = visibleRows.length ? `
         <div class="payment-table-wrap">
           <table class="payment-data-table">
-            <thead><tr><th>Associate</th><th>Due</th><th>Paid (7 Days)</th></tr></thead>
+            <thead><tr><th>No.</th><th>Associate</th><th>Amt</th><th>Paid</th><th>Due</th></tr></thead>
             <tbody>${visibleRows.map((row,index) => `
               <tr>
-                <td class="payment-name-cell">${String(page*pageSize+index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
-                <td class="payment-due-value">${row.due>0?formatMoney(row.due):"—"}</td>
-                <td>${row.paid>0?formatMoney(row.paid):"—"}</td>
+                <td>${String(page*pageSize+index+1).padStart(2,"0")}</td>
+                <td class="payment-name-cell">${escapeHtml(row.name)}</td>
+                <td>${formatMoney(row.amount)}</td>
+                <td>${formatMoney(row.paid)}</td>
+                <td class="payment-due-value">${row.due>0?formatMoney(row.due):"₹0"}</td>
               </tr>`).join("")}</tbody>
           </table>
-        </div>` : '<div class="empty-state">No outstanding due or payments in the last 7 days.</div>';
+        </div>` : '<div class="empty-state">No associate amount, payment or due found.</div>';
     }
     if (pager) {
       pager.innerHTML = '<span>Showing '+(combinedRows.length?page*pageSize+1:0)+'–'+Math.min((page+1)*pageSize,combinedRows.length)+' of '+combinedRows.length+'</span><span style="display:flex;gap:6px"><button type="button" class="btn btn-sm" data-payment-page="prev" '+(page===0?'disabled':'')+'>PREVIOUS</button><button type="button" class="btn btn-primary btn-sm" data-payment-page="next" '+(page>=pageCount-1?'disabled':'')+'>NEXT</button></span>';
