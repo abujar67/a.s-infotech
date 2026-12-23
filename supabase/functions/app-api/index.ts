@@ -183,8 +183,10 @@ async function main(req:Request){
         return json({success:true,rows:page,next:page.length===50?page[page.length-1].id:null});
       }
       const all=await loadCollection(name,fromDate);
-      const page=all.filter(r=>String(r.id)>after).slice(0,50);
-      return json({success:true,rows:page,next:page.length===50?page[page.length-1].id:null});
+      // Staff loads use larger pages to avoid dozens of sequential requests on login.
+      const pageSize=500;
+      const page=all.filter(r=>String(r.id)>after).slice(0,pageSize);
+      return json({success:true,rows:page,next:page.length===pageSize?page[page.length-1].id:null});
     }
     if(action==="deleteEntry"){
       if(!admin)return requireAdmin();
