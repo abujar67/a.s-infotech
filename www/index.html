@@ -1105,11 +1105,11 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 .as-digital-number{display:inline-flex;align-items:baseline;white-space:nowrap;gap:.055em;vertical-align:baseline;font:inherit;color:inherit}
 .as-digital-number svg{display:inline-block;width:.59em;height:1em;flex:none;fill:currentColor;vertical-align:baseline}
 </style>
-<script src="script.js?v=staff-null-fix-50"></script>
+<script src="script.js?v=desk56"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-55').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-56').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1352,7 +1352,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 })();
 </script>
 <script>
-(()=>{const shapes=["3,0 17,0 20,3 17,6 3,6 0,3","17,7 20,4 23,7 23,17 20,20 17,17","17,23 20,20 23,23 23,33 20,36 17,33","3,34 17,34 20,37 17,40 3,40 0,37","-3,23 0,20 3,23 3,33 0,36 -3,33","-3,7 0,4 3,7 3,17 0,20 -3,17","3,17 17,17 20,20 17,23 3,23 0,20"];const digits=["012345","12","01643","01623","5612","05623","056234","012","0123456","012356"];const ns="http://www.w3.org/2000/svg";function paint(el){if(el.querySelector(".as-digital-number"))return;for(const node of [...el.childNodes]){if(node.nodeType!==3||!/[0-9]/.test(node.textContent))continue;const frag=document.createDocumentFragment();for(const part of node.textContent.split(/([0-9]+)/)){if(!/^\d+$/.test(part)){frag.append(part);continue;}const span=document.createElement("span");span.className="as-digital-number";span.setAttribute("aria-label",part);for(const d of part){const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","-3 0 26 40");svg.setAttribute("aria-hidden","true");for(const i of digits[Number(d)]){const p=document.createElementNS(ns,"polygon");p.setAttribute("points",shapes[Number(i)]);svg.append(p);}span.append(svg);}frag.append(span);}node.replaceWith(frag);}}const selector="#tabDashboard .desk-metric-card strong,#tabDashboard .crystal-kpi-copy strong,#quickReportTotals span,#quickReportGrid .quick-report-counts .quick-report-orb";let queued=false;function refresh(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;document.querySelectorAll(selector).forEach(paint);});}for(const id of ["tabDashboard","quickReportPage"]){const root=document.getElementById(id);if(root)new MutationObserver(refresh).observe(root,{childList:true,subtree:true,characterData:true});}refresh();})();
+(()=>{const shapes=["3,0 17,0 20,3 17,6 3,6 0,3","17,7 20,4 23,7 23,17 20,20 17,17","17,23 20,20 23,23 23,33 20,36 17,33","3,34 17,34 20,37 17,40 3,40 0,37","-3,23 0,20 3,23 3,33 0,36 -3,33","-3,7 0,4 3,7 3,17 0,20 -3,17","3,17 17,17 20,20 17,23 3,23 0,20"];const digits=["012345","12","01643","01623","5612","05623","056234","012","0123456","012356"];const ns="http://www.w3.org/2000/svg";function paint(el){if(el.querySelector(".as-digital-number"))return;for(const node of [...el.childNodes]){if(node.nodeType!==3||!/[0-9]/.test(node.textContent))continue;const frag=document.createDocumentFragment();for(const part of node.textContent.split(/([0-9]+)/)){if(!/^\d+$/.test(part)){frag.append(part);continue;}const span=document.createElement("span");span.className="as-digital-number";span.setAttribute("aria-label",part);for(const d of part){const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","-3 0 26 40");svg.setAttribute("aria-hidden","true");for(const i of digits[Number(d)]){const p=document.createElementNS(ns,"polygon");p.setAttribute("points",shapes[Number(i)]);svg.append(p);}span.append(svg);}frag.append(span);}node.replaceWith(frag);}}const selector="#tabDashboard .desk-metric-card strong,#tabDashboard .crystal-kpi-copy strong,#tabDashboard .desk-bgl-blue,#tabDashboard .desk-bgl-green,#quickReportTotals span,#quickReportGrid .quick-report-counts .quick-report-orb";let queued=false;function refresh(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;document.querySelectorAll(selector).forEach(paint);});}for(const id of ["tabDashboard","quickReportPage"]){const root=document.getElementById(id);if(root)new MutationObserver(refresh).observe(root,{childList:true,subtree:true,characterData:true});}refresh();})();
 </script>
 <style id="adaptiveReportFit">
 #tabDue:not(.hidden):has(#quickReportPage){box-sizing:border-box!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
@@ -1370,6 +1370,13 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 #tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-orb{background:#e1efff!important;color:#0865cf!important;font-size:clamp(8px,min(19cqh,9cqw),28px)!important;white-space:nowrap}
 #tabDue .quick-bank-card .bank-entry:after{content:"BANK ENTRY"}
 #tabDue .quick-bank-card .bank-amount:after{content:"AMOUNT"}
+</style>
+<style>
+#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-icon{display:none!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy{width:100%!important;min-width:0!important;text-align:center!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{font-size:clamp(12px,3.5vw,22px)!important;white-space:nowrap!important}
+.desk-bgl-blue{color:#1763cb!important}.desk-bgl-green{color:#16803d!important}
 </style>
 </body>
 </html>
