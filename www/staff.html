@@ -1251,7 +1251,19 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
   searchInput?.addEventListener("input",()=>render(true));
   prev.addEventListener("click",()=>{reportPage=Math.max(0,reportPage-1);render(true);}); next.addEventListener("click",()=>{reportPage++;render(true);});
-  new MutationObserver(()=>{if(!panel.classList.contains("hidden"))render(true);}).observe(panel,{attributes:true,attributeFilter:["class"]});
+  let reportCloudRefreshPending = false;
+  new MutationObserver(()=>{
+    if(!panel.classList.contains("hidden")) {
+      render(true);
+      if(!reportCloudRefreshPending && typeof window.refreshStaffReportCloudData === "function") {
+        reportCloudRefreshPending = true;
+        Promise.resolve(window.refreshStaffReportCloudData()).catch(error=>console.warn("Report refresh failed:",error)).finally(()=>{
+          reportCloudRefreshPending = false;
+          render(true);
+        });
+      }
+    }
+  }).observe(panel,{attributes:true,attributeFilter:["class"]});
   window.addEventListener("resize",()=>render(true));
   window.setInterval(()=>{if(!document.hidden)render(false);},3000);
 })();
