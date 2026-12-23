@@ -2105,7 +2105,7 @@ function ensureAgentRegistered(agentName) {
       const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, null);
       // Admin may open from cache, but Staff must fetch the current month
       // before opening so a stale mobile cache cannot hide recent dates.
-      const cacheMatches = cachedProfile &&
+      const cacheMatches = cachedProfile && (role === "ADMIN" || (role === "STAFF" && String(cachedProfile.id || "") === String(profile.id || ""))) &&
         String(cachedProfile.role || "").toUpperCase() === role &&
         Array.isArray(cachedEntries) &&
         Array.isArray(readJSON(STORAGE_KEYS.STAFF, null)) &&
