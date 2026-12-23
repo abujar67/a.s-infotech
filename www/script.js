@@ -5983,8 +5983,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }else data[key]={...(data[key]||{}),name,rate:newRate,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(newRate),testOnly:false};
       writeJSON("as_deleted_associate_keys",readJSON("as_deleted_associate_keys",[]).filter(k=>normalizeKey(k)!==key&&normalizeKey(k)!==normalizeKey(oldKey)));
       writeJSON(STORAGE_KEYS.AGENTS,data);
-      const affectedEntries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(x=>x&&x.type==="agent"&&normalizeKey(x.agentName)===key);
-      const affectedPayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(x=>x&&normalizeKey(x.agentKey||x.agentName)===key);
+      const affectedEntries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(x=>x&&x.type==="agent"&&(normalizeKey(x.agentName)===key||normalizeKey(x.agentKey)===key));
+      const affectedPayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(x=>x&&(normalizeKey(x.agentKey||x.agentName)===key));
       let cloudSaved=false;
       try{
         for(let offset=0;offset<affectedEntries.length||offset===0;offset+=500){
