@@ -1547,6 +1547,8 @@ function ensureAgentRegistered(agentName) {
     const selected = entryDates.length ? entryDates[entryDates.length - 1] : today;
     const stats = getAgentStatsMap();
     const chosen = new Date(today + "T12:00:00");
+    const monthHeading = document.querySelector("#tabDashboard .desk-monthly-report .desk-section-heading");
+    if (monthHeading) monthHeading.textContent = chosen.toLocaleDateString("en-IN", {month:"long"}).toUpperCase();
     const monday = new Date(chosen);
     monday.setDate(chosen.getDate() - ((chosen.getDay()+6)%7));
     const sunday = new Date(monday);
