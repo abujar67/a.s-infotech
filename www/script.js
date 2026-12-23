@@ -5993,8 +5993,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     
     ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen[1].name||chosen[0])}</strong><span class="badge badge-agent">Rate: ${formatMoney(chosen[1].rate||0)}</span></div></div>`:"<div class='empty-state'>No associates available.</div>"}
     <form class="admin-form-box admin-associate-form ${editing?"":"hidden"}" id="adminAssociateForm"><h4>Edit Associate</h4><input type="hidden" id="associateOriginalKey" value="${editing?escapeHtml(chosen[0]):""}">
+    <div class="associate-edit-fields">
     <div class="form-group"><label for="associateNameInput">Associate Name *</label><input id="associateNameInput" required value="${escapeHtml(item.name||"")}" placeholder="Enter Associate Name"></div>
     <div class="form-group"><label for="associateRateInput">Rate / Executed Entry (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):250}"></div>
+    </div>
     <div class="form-row-2"><button type="submit" class="btn btn-primary">Update Associate</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div></form>`;
     box.dataset.editingAssociate=editing?"1":"0";
     box.querySelector("[data-associate-select]")?.addEventListener("change",(event)=>{
