@@ -453,7 +453,7 @@
         const sameBranch = normalizeKey(profile.branchName || profile.branch || "");
         const staffProfiles = Array.isArray(staff) ? staff : [];
         const canonicalBranch = (value) => normalizeKey(String(value || "").replace(/[._-]+/g, " ").replace(/\s+branch$/i, "").trim());
-        const inSameScope = (item) => {
+        const inSameScope = (item, allowGlobalPayment = false) => {
           // Own Staff records must remain visible even if legacy rows lack
           // normalized Bank/Branch fields.
           if (belongsToProfile(item)) return true;
@@ -473,6 +473,11 @@
               itemBranch = itemBranch || owner.branchName || owner.branch || "";
             }
           }
+          // Admin-entered associate settlements are intentionally global in
+          // the API and may not carry a Staff bank/branch. The server has
+          // already authorised these payment rows for this Staff session;
+          // do not drop them here or the Staff Due total will be overstated.
+          if (allowGlobalPayment && !itemBank && !itemBranch && item && item.id) return true;
           return !!sameBank && !!sameBranch &&
             normalizeKey(itemBank) === sameBank && canonicalBranch(itemBranch) === canonicalBranch(sameBranch);
         };
@@ -480,7 +485,7 @@
         // Associate payments within the exact Bank + Branch, matching the
         // server-side dataForRole_ access policy.
         entries = sameBank && sameBranch ? entries.filter(inSameScope) : [];
-        payments = sameBank && sameBranch ? payments.filter(inSameScope) : [];
+        payments = sameBank && sameBranch ? payments.filter(item => inSameScope(item, true)) : [];
         salaryPayments = [];
         attendance = [];
       } else {
