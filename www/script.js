@@ -502,9 +502,8 @@
         const staffProfiles = Array.isArray(staff) ? staff : [];
         const canonicalBranch = (value) => normalizeKey(String(value || "").replace(/[._-]+/g, " ").replace(/\s+branch$/i, "").trim());
         const inSameScope = (item, allowGlobalPayment = false) => {
-          // Own Staff records must remain visible even if legacy rows lack
-          // normalized Bank/Branch fields.
-          if (belongsToProfile(item)) return true;
+          // Visibility is controlled by Bank + Branch only. Staff ID,
+          // Staff name and mobile must never hide same-branch records.
           let itemBank = item.bankName || item.bank || "";
           let itemBranch = item.branchName || item.branch || "";
           if (!itemBank || !itemBranch) {
@@ -535,8 +534,8 @@
         // The API already limits Staff to the current month. Keep the
         // returned shared Entry/Payment set intact so mobile cannot hide
         // records because of legacy or missing branch metadata.
-        entries = entries;
-        payments = payments;
+        entries = entries.filter(item => inSameScope(item, false));
+        payments = payments.filter(item => inSameScope(item, true));
         salaryPayments = [];
         attendance = [];
       } else {
