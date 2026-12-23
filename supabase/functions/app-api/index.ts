@@ -132,7 +132,7 @@ async function main(req:Request){
     const indiaToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     const currentMonthStart=indiaToday.slice(0,7)+"-01";
     const requireAdmin=()=>json({success:false,message:"Admin access required."},403);
-    const loadCollection=async(name:string)=>{
+    const loadCollection=async(name:string,fromDate="")=>{
       const {data,error}=await db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name").eq("collection",name).order("record_id").limit(10000);
       if(error)throw error;
       const staffRows=name==="staff"?[]:await getStaffRows(db);
@@ -145,7 +145,8 @@ async function main(req:Request){
         // safely stored in Supabase and remain fully available to Admin.
         if(!admin && name==="entries"){
           const entryDate=String(value.dateKey||value.date||value.createdAt||"").slice(0,10);
-          if(/^\d{4}-\d{2}-\d{2}$/.test(entryDate) && entryDate<currentMonthStart)return false;
+          const minimumDate=/^\d{4}-\d{2}-\d{2}$/.test(fromDate) ? fromDate : currentMonthStart;
+          if(/^\d{4}-\d{2}-\d{2}$/.test(entryDate) && entryDate<minimumDate)return false;
         }
         if(name==="payments"){
           const ownerIsStaff=staffRows.some(member=>
@@ -170,7 +171,8 @@ async function main(req:Request){
       const name=String(body.data?.collection||"");
       if(!COLLECTIONS.includes(name))return json({success:false,message:"Invalid collection."},400);
       const after=String(body.data?.after||"");
-      const all=await loadCollection(name);
+      const fromDate=String(body.data?.fromDate||"");
+      const all=await loadCollection(name,fromDate);
       const page=all.filter(r=>String(r.id)>after).slice(0,50);
       return json({success:true,rows:page,next:page.length===50?page[page.length-1].id:null});
     }
