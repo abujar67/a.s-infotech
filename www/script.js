@@ -5997,7 +5997,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     <div class="form-group"><label for="associateNameInput">Associate Name *</label><input id="associateNameInput" required value="${escapeHtml(item.name||"")}" placeholder="Enter Associate Name"></div>
     <div class="form-group"><label for="associateRateInput">Rate / Executed Entry (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):250}"></div>
     </div>
-    <div class="form-row-2"><button type="submit" class="btn btn-primary">Update Associate</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div></form>`;
+    <div class="form-row-2"><button type="submit" class="btn btn-primary">Update Associate</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div><p id="associateUpdateStatus" class="associate-update-status" aria-live="polite"></p></form>`;
     box.dataset.editingAssociate=editing?"1":"0";
     box.querySelector("[data-associate-select]")?.addEventListener("change",(event)=>{
       const select=event.currentTarget;
@@ -6012,6 +6012,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const name=document.getElementById("associateNameInput").value.trim(),newRate=Number(rate.value),oldKey=document.getElementById("associateOriginalKey").value,key=normalizeKey(name);
       if(!name||!Number.isFinite(newRate)||newRate<0){showToast("Enter Associate Name and a valid Rate.","error");return;}
       const data={...activeAgents};if(Object.entries(data).some(([k,v])=>k!==oldKey&&v&&normalizeKey(v.name)===key)){showToast("This Associate name already exists.","error");return;}
+      const updateStatus=document.getElementById("associateUpdateStatus");
+      if(updateStatus){updateStatus.textContent="Updating…";updateStatus.className="associate-update-status is-pending";}
       if(oldKey&&oldKey!==key){const old=data[oldKey];if(!old){showToast("Associate not found.","error");return;}delete data[oldKey];data[key]={...old,name,rate:newRate,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(newRate)};
         writeJSON(STORAGE_KEYS.ENTRIES,readJSON(STORAGE_KEYS.ENTRIES,[]).map(x=>x&&x.type==="agent"&&normalizeKey(x.agentName)===normalizeKey(old.name)?{...x,agentName:name}:x));
         writeJSON(STORAGE_KEYS.PAYMENTS,readJSON(STORAGE_KEYS.PAYMENTS,[]).map(x=>x&&normalizeKey(x.agentKey||x.agentName)===normalizeKey(oldKey)?{...x,agentKey:key,agentName:name}:x));
@@ -6025,9 +6027,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         await callCloudApi("updateAssociate",{oldKey,name,rate:newRate});
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
         cloudSaved=true;
+        if(updateStatus){updateStatus.textContent="UPDATE COMPLETE";updateStatus.className="associate-update-status is-success";}
       }catch(error){
         console.warn("Associate cloud update pending:",error);
         queueCloudAutoSync(300);
+        if(updateStatus){updateStatus.textContent="UPDATE FAILED: "+String(error?.message||error).slice(0,180);updateStatus.className="associate-update-status is-error";}
         showToast("Associate saved locally, but Supabase update failed: "+String(error?.message||error).slice(0,180),"error");
       }
       box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();
