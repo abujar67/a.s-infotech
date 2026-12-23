@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-sheet-sync-v44-offline";
+const CACHE_NAME = "as-aadhaar-desk-sheet-sync-v45-offline";
 const ASSETS = [
   './',
   './index.html',
