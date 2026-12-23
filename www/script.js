@@ -2108,7 +2108,7 @@ function ensureAgentRegistered(agentName) {
         if (role === "STAFF") {
           const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
           const firstStaffLoad = localStorage.getItem(initialKey) !== "1";
-          fullData = await loadCloudPages({ staffOnly: true, fromDate: firstStaffLoad ? "" : staffIncrementalFromDate() });
+          fullData = await loadCloudPages({ staffOnly: true, fromDate: staffIncrementalFromDate() });
           if (!firstStaffLoad) {
             const monthStart = todayDateKey().slice(0, 7) + "-01";
             const cachedMonthEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(item =>
