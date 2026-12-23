@@ -15051,3 +15051,30 @@ body[data-as-app-mode="staff"] .staff-report-result-text {
   text-overflow:ellipsis;
   white-space:nowrap;
 }
+
+/* Two-line clickable Staff Report capsules */
+body[data-as-app-mode="staff"] .staff-report-result-row {
+  position:relative;
+  min-height:44px;
+  padding:5px 9px 5px 13px;
+  cursor:pointer;
+  border:1px solid rgba(170,205,232,.5);
+}
+body[data-as-app-mode="staff"] .staff-report-result-row:active { transform:scale(.985); }
+body[data-as-app-mode="staff"] .staff-report-status-bar {
+  position:absolute;
+  left:0;
+  top:5px;
+  bottom:5px;
+  width:4px;
+  border-radius:0 6px 6px 0;
+}
+body[data-as-app-mode="staff"] .staff-report-status-bar.is-executed { background:#13a85d; box-shadow:0 0 7px rgba(19,168,93,.55); }
+body[data-as-app-mode="staff"] .staff-report-status-bar.is-rejected { background:#e52d45; box-shadow:0 0 7px rgba(229,45,69,.55); }
+body[data-as-app-mode="staff"] .staff-report-result-text { display:flex; flex-direction:column; gap:2px; }
+body[data-as-app-mode="staff"] .staff-report-result-text strong,
+body[data-as-app-mode="staff"] .staff-report-result-text small {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+body[data-as-app-mode="staff"] .staff-report-result-text strong { font-size:10px; color:#173f68; }
+body[data-as-app-mode="staff"] .staff-report-result-text small { font-size:9px; color:#63819d; font-weight:800; }
