@@ -46,6 +46,43 @@ function rowsFor(data:any,name:string){
   if(name==="agents")return Object.keys(data.agents||{}).map(k=>({id:k,...(data.agents[k]||{})}));
   return Array.isArray(data[name])?data[name]:[];
 }
+
+const SHEET_TABS:Record<string,string>={entries:"MASTER ENTRIES",agents:"ASSOCIATES",payments:"PAYMENTS",staff:"STAFF",salaryPayments:"SALARY",attendance:"ATTENDANCE",investments:"INVESTMENTS",weeklyFundEvents:"WEEKLY FUND",weeklyClosings:"WEEKLY CLOSING",dailyClosings:"DAILY CLOSING"};
+const SHEET_FIELDS=["dateKey","date","timestamp","type","status","customerName","workDetail","workDetails","agentName","associateName","agentKey","name","rate","staffId","staffName","bankName","branchName","amount","bglAmount","bglDeposit","waivedAmount","paymentMode","category","note","remarks","role","workedDays","earnedAmount","kind","openingBalance","closingBalance","weekStart","weekEnd","slipUrl"];
+async function sheetAccess(){
+ const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
+ if(id!=="1fEJubRPgApsUmdpIXZDRXpD2wRuqtD6FnMkv7DX7BV0")throw new Error("Target Sheet ID not configured.");
+ const account=JSON.parse(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON")||"{}");
+ const url="https://oauth2.googleapis.com/token",now=Math.floor(Date.now()/1000);
+ const base=(v:any)=>b64(enc.encode(JSON.stringify(v))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
+ const unsigned=base({alg:"RS256",typ:"JWT"})+"."+base({iss:account.client_email,scope:"https://www.googleapis.com/auth/spreadsheets",aud:url,iat:now,exp:now+3600});
+ const key=await crypto.subtle.importKey("pkcs8",fromB64(String(account.private_key||"").replace(/-----[^-]+-----/g,"").replace(/\s/g,"")),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+ const sig=b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
+ const token=await fetch(url,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+sig}),signal:AbortSignal.timeout(15000)});
+ if(!token.ok)throw new Error("Google authentication failed: "+token.status);
+ const access=(await token.json()).access_token;
+ return async(path:string,body?:any)=>{const response=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+id+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(25000)});if(!response.ok)throw new Error("Google Sheets request failed: "+response.status);return await response.json();};
+}
+async function exportSheetCollection(db:any,collection:string){
+ const title=SHEET_TABS[collection];if(!title)throw new Error("Invalid collection.");
+ const call=await sheetAccess();const meta=await call("?fields=sheets(properties(sheetId,title,gridProperties))");
+ const rows:any[]=[["Record ID",...SHEET_FIELDS]];let last="";
+ for(let page=0;page<100;page++){
+  let q=db.from("app_records").select("record_id,payload_json").eq("collection",collection).order("record_id").limit(500);
+  if(last)q=q.gt("record_id",last);
+  const {data,error}=await q;if(error)throw error;
+  for(const r of data||[]){const v=r.payload_json||{};rows.push([r.record_id,...SHEET_FIELDS.map(k=>{const x=v[k];return typeof x==="string"?x.slice(0,5000):typeof x==="number"||typeof x==="boolean"?x:"";})]);last=r.record_id;}
+  if(!data||data.length<500)break;if(page===99)throw new Error("Export size limit reached.");
+ }
+ let prop=meta.sheets?.find((x:any)=>x.properties.title===title)?.properties;
+ if(!prop){const added=await call(":batchUpdate",{requests:[{addSheet:{properties:{title,gridProperties:{rowCount:Math.max(1000,rows.length),columnCount:SHEET_FIELDS.length+1}}}}]});prop=added.replies[0].addSheet.properties;}
+ const requests:any[]=[];
+ const count=Math.max(prop.gridProperties.rowCount,rows.length),cols=Math.max(prop.gridProperties.columnCount,SHEET_FIELDS.length+1);
+ if(count!==prop.gridProperties.rowCount||cols!==prop.gridProperties.columnCount)requests.push({updateSheetProperties:{properties:{sheetId:prop.sheetId,gridProperties:{rowCount:count,columnCount:cols}},fields:"gridProperties(rowCount,columnCount)"}});
+ requests.push({updateCells:{range:{sheetId:prop.sheetId,startRowIndex:0,endRowIndex:count,startColumnIndex:0,endColumnIndex:SHEET_FIELDS.length+1},rows:rows.map(row=>({values:row.map((v:any)=>({userEnteredValue:typeof v==="number"?{numberValue:v}:typeof v==="boolean"?{boolValue:v}:{stringValue:String(v??"")}}))})),fields:"userEnteredValue"}});
+ await call(":batchUpdate",{requests});return {collection,title,exported:rows.length-1};
+}
+
 async function main(req:Request){
   if(req.method==="OPTIONS")return new Response("ok",{headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"}});
   const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -440,6 +477,7 @@ async function main(req:Request){
       if(error)throw error;return json({success:true,data:value});
     }
     if(action==="adminD1PrimaryReadiness")return admin?json({success:true,data:{readyForCutoverReview:false,note:"Supabase is the new primary store. Legacy D1 cutover checks do not apply.",collectionChecks:{},safetyChecks:{}}}):requireAdmin();
+    if(action==="adminSheetExportCollection"){if(!admin)return requireAdmin();return json({success:true,data:await exportSheetCollection(db,String(body.data?.collection||""))});}
     if(action==="adminSheetSyncStatus")return admin?json({success:true,data:{d1Entries:0,outbox:{},pending:0,lastError:"Google Sheets delivery adapter not configured yet."}}):requireAdmin();
     if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
     if(action==="telegramTest")return admin?json({success:false,message:"Telegram integration is not configured yet."},503):requireAdmin();
