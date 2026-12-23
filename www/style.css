@@ -15117,3 +15117,8 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-
   -webkit-text-fill-color:#fff !important;
   background:linear-gradient(110deg,#168de0,#075eb1) !important;
 }
+
+/* Staff Payment entry card spacing requested by user. */
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry {
+  padding-top: 40px !important;
+}
