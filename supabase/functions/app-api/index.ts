@@ -39,7 +39,12 @@ function sameBranch(record:any,user:any,staff:any[]){
       (!!record.staffName&&norm(m.name)===norm(record.staffName)));
     if(owner){bank=bank||owner.bankName||owner.bank||"";branch=branch||owner.branchName||owner.branch||"";}
   }
-  return !!norm(user.bankName)&&!!norm(user.branchName)&&bankMatches(bank,user.bankName)&&branchNorm(branch)===branchNorm(user.branchName);
+  const userOwner=staff.find(m=>String(m.id||"").toLowerCase()===String(user.id||"").toLowerCase() ||
+    mobile(m.mobileNumber||m.id)===mobile(user.mobileNumber||user.id) ||
+    (!!user.name&&norm(m.name)===norm(user.name)));
+  const userBank=user.bankName||user.bank||userOwner?.bankName||userOwner?.bank||"";
+  const userBranch=user.branchName||user.branch||userOwner?.branchName||userOwner?.branch||"";
+  return !!norm(userBank)&&!!norm(userBranch)&&bankMatches(bank,userBank)&&branchNorm(branch)===branchNorm(userBranch);
 }
 function belongs(record:any,user:any){
   return String(record.staffId||"")===String(user.id||"") ||
