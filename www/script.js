@@ -1495,7 +1495,14 @@ function ensureAgentRegistered(agentName) {
   }
   function renderDashboardAmountCards(x){return '<div class="dashboard-amount-grid">'+[['ASSOCIATE AMOUNT',x.associateAmount],['BANK AMOUNT',x.bankAmount],['TOTAL AMOUNT',x.totalAmount],['ASSOCIATE DUE',x.associateDue]].map((v,i)=>'<article class="dashboard-amount-card '+(i===3?'due':'')+'"><span>'+v[0]+'</span><strong>'+formatMoney(v[1])+'</strong></article>').join("")+'</div>';}
   function renderCompactDeskDashboard() {
-    const selected = todayDateKey();
+    // Show the most recent date that actually has an Entry. This prevents
+    // the Last Day's Report cards from showing zero when today is empty.
+    const today = todayDateKey();
+    const entryDates = readJSON(STORAGE_KEYS.ENTRIES, [])
+      .map(item => String(item?.dateKey || "").slice(0, 10))
+      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
+      .sort();
+    const selected = entryDates.length ? entryDates[entryDates.length - 1] : today;
     const stats = getAgentStatsMap();
     const chosen = new Date(selected + "T12:00:00");
     const monday = new Date(chosen);
