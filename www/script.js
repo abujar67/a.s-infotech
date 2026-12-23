@@ -499,6 +499,13 @@
       if (profile.role === "STAFF" || profile.role === "OPERATOR" || profile.role === "SUPERVISOR") {
         const sameBank = normalizeKey(profile.bankName || profile.bank || "");
         const sameBranch = normalizeKey(profile.branchName || profile.branch || "");
+        const canonicalBank = (value) => normalizeKey(String(value || ""))
+          .replace(/[^a-z0-9]+/g, "")
+          .replace(/^the/, "");
+        const bankMatches = (left, right) => {
+          const a = canonicalBank(left), b = canonicalBank(right);
+          return !!a && !!b && (a === b || a.startsWith(b) || b.startsWith(a));
+        };
         const staffProfiles = Array.isArray(staff) ? staff : [];
         const canonicalBranch = (value) => normalizeKey(String(value || "").replace(/[._-]+/g, " ").replace(/\s+branch$/i, "").trim());
         const inSameScope = (item, allowGlobalPayment = false) => {
@@ -526,7 +533,7 @@
           // do not drop them here or the Staff Due total will be overstated.
           if (allowGlobalPayment && !itemBank && !itemBranch && item && item.id) return true;
           return !!sameBank && !!sameBranch &&
-            normalizeKey(itemBank) === sameBank && canonicalBranch(itemBranch) === canonicalBranch(sameBranch);
+            bankMatches(itemBank, sameBank) && canonicalBranch(itemBranch) === canonicalBranch(sameBranch);
         };
         // Share every entry type (Associate, Bank, BGL, Expenses) and
         // Associate payments within the exact Bank + Branch, matching the
