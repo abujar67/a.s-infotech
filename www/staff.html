@@ -1979,7 +1979,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     resizePanel();
     if(!force&&raw===lastData&&date===lastSelected) return;
     lastData=raw; lastSelected=date;
-    const day=all.filter(e=>String(e.dateKey||"")===date);
+    const searchingByType=reportType!=="all"||Boolean(reportAssociate);
+    const activeDate=searchingByType?latestDate(all):date;
+    if(searchingByType && picker.value!==activeDate) picker.value=activeDate;
+    const day=all.filter(e=>String(e.dateKey||"")===activeDate);
     const agentNames=Array.from(new Set(day.filter(e=>e.type==="agent").map(e=>String(e.agentName||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
     if(associateFilter){
       const previous=associateFilter.value;
