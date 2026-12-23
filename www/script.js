@@ -1546,7 +1546,7 @@ function ensureAgentRegistered(agentName) {
       .sort();
     const selected = entryDates.length ? entryDates[entryDates.length - 1] : today;
     const stats = getAgentStatsMap();
-    const chosen = new Date(selected + "T12:00:00");
+    const chosen = new Date(today + "T12:00:00");
     const monday = new Date(chosen);
     monday.setDate(chosen.getDate() - ((chosen.getDay()+6)%7));
     const sunday = new Date(monday);
@@ -1601,62 +1601,15 @@ function ensureAgentRegistered(agentName) {
       const money=n=>"₹ "+(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
       const entry=n=>String(n);
       const cards = period.host==="deskBglCards" ? [["BGL Entry",bglEntries.length,"purple","receipt"],...all.slice(8,11)] : [
-      ["ASSOC ENTRY",entry(agentEntries.length),"green","users"],["ASSOC AMT",money(associateAmount),"green","money"],["BANK ENTRY",entry(bankTotalCount),"blue","bank"],["BANK AMT",money(bankAmount),"blue","money"],["TOTAL ENTRY",entry(count+bankTotalCount),"indigo","grid"],["TOTAL AMT",money(associateAmount+bankAmount),"indigo","money"],["COLLECTED",money(associatePaid),"teal","check"],["DUES",money(associateDue),"red","clock"],["BGL AMT",money(bglAmount),"blue","receipt"],["BGL DUES",money(bglDue),"red","clock"]];
+      ["ASSOC ENTRY",entry(agentEntries.length),"green","users"],["ASSOC AMT",money(associateAmount),"green","money"],["BANK ENTRY",entry(bankTotalCount),"blue","bank"],["BANK AMT",money(bankAmount),"blue","money"],["TOTAL ENTRY",entry(count+bankTotalCount),"indigo","grid"],["TOTAL AMT",money(associateAmount+bankAmount),"indigo","money"],["COLLECTED",money(associatePaid),"teal","check"],["DUES",money(associateDue),"red","clock"],["BGL AMT",money(bglAmount),"blue","receipt"],["BGL DEP",money(bglDeposit),"green","down"],["BGL DUES",money(bglDue),"red","clock"],["EXPENSES",money(expenses),"orange","wallet"]];
       const paths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",cross:"m6 6 12 12M18 6 6 18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
       const host=document.getElementById(period.host);
       if(host) host.innerHTML=cards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
     };
-    periods.forEach(renderCards);
+    renderCards(periods[2]);
 
 
-    // BGL chart uses only recorded dates, with groups filling the available width.
-    const monthBglEntries = accountingRecords(dateKeyForDate(monthStart),dateKeyForDate(monthEnd)).entries
-      .filter(e=>e.type==="bgl");
-    const bglByDay = new Map();
-    monthBglEntries.forEach(e=>{
-      const key=String(e.dateKey||e.date||"").slice(0,10);
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
-      const row=bglByDay.get(key)||{amount:0,deposit:0};
-      row.amount+=Number(e.bglAmount)||0;
-      row.deposit+=Number(e.bglDeposit)||0;
-      bglByDay.set(key,row);
-    });
-    const bglMonthValues=Array.from(bglByDay.entries()).sort(([a],[b])=>a.localeCompare(b)).map(([key,row])=>({
-      key,day:Number(key.slice(-2)),amount:row.amount,deposit:row.deposit,due:Math.max(0,row.amount-row.deposit)
-    }));
-    const bglChartHost = document.getElementById("deskDailyBglAmountChart");
-    if (bglChartHost) {
-      if (!bglMonthValues.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">এই মাসে কোনো BGL Entry নেই</div>';
-      else {
-        const rawMax=Math.max(1,...bglMonthValues.flatMap(x=>[x.amount,x.deposit,x.due]));
-        const maxValue=Math.max(1000,Math.ceil(rawMax/1000)*1000);
-        const tick=1000;
-        const tickCount=maxValue/tick;
-        const labelEvery=Math.max(1,Math.ceil(tickCount/8));
-        const width=360, height=220, base=181, plotHeight=154, pad=9;
-        const moneyLabel=v=>v===0?"0":(v/1000)+"k";
-        const left=Math.max(30, moneyLabel(maxValue).length*6+9);
-        const step=(width-left-pad)/bglMonthValues.length, barWidth=Math.min(75,step*.38);
-        const y=v=>base-Math.max(0,v)/maxValue*plotHeight;
-        const gap=Math.min(4,step*.07), radius=Math.min(3,barWidth*.18);
-        const cx=i=>left+step*(i+.5);
-        const grid=Array.from({length:Math.min(tickCount,8)+1},(_,j)=>{
-          const i=j===Math.min(tickCount,8)?tickCount:Math.min(tickCount,j*labelEvery);
-          if(j>0 && j!==Math.min(tickCount,8) && i>=tickCount) return "";
-          const value=tick*i, yy=y(value);
-          return '<line x1="'+left+'" y1="'+yy+'" x2="'+(width-pad)+'" y2="'+yy+'" stroke="#7895b3" stroke-width=".8" opacity=".35" stroke-dasharray="'+(i?"4 3":"none")+'"/><text x="'+(left-6)+'" y="'+(yy+3.5)+'" text-anchor="end" font-size="10" font-weight="600" fill="#365779">'+moneyLabel(value)+'</text>';
-        }).join("");
-        const bars=bglMonthValues.map((v,i)=>{
-          const x=cx(i), ah=Math.max(0,base-y(v.amount)), dh=Math.max(0,base-y(v.deposit));
-          return '<g data-bgl-date="'+v.key+'"><rect class="bgl-amount-bar" x="'+(x-barWidth-gap/2)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="'+radius+'" fill="#2563eb"><title>'+v.key+' · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect class="bgl-deposit-bar" x="'+(x+gap/2)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="'+radius+'" fill="#059669"><title>'+v.key+' · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+x+'" y="201" text-anchor="middle" font-size="'+(step<15?8:11)+'" fill="currentColor">'+v.day+'</text></g>';
-        }).join("");
-        const points=bglMonthValues.map((v,i)=>cx(i)+","+y(v.due)).join(" ");
-        const dots=bglMonthValues.map((v,i)=>'<circle cx="'+cx(i)+'" cy="'+y(v.due)+'" r="'+Math.min(3.5,step*.18)+'" fill="#f59e0b" stroke="white" stroke-width="1"><title>'+v.key+' · BGL DUE '+formatMoney(v.due)+'</title></circle>').join("");
-        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="xMidYMax meet" role="img" aria-label="BGL Amount, Deposit and Due by recorded date" style="width:100%;min-width:0;height:auto">'+grid+bars+(bglMonthValues.length>1?'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>':'')+dots+'</svg></div>';
-      }
-    }
-
-    const mode = document.getElementById("deskDateMode")?.value || "daily";
+    const mode = "monthly";
     document.querySelectorAll("#tabDashboard .desk-period-tab").forEach(button => {
       const active = button.dataset.reportPeriod === mode;
       button.classList.toggle("is-active", active);
