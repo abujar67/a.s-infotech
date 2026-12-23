@@ -5973,7 +5973,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     box.querySelector("[data-edit-associate]")?.addEventListener("click",()=>{box.dataset.editingAssociate="1";renderAdminAgentRatesTab();});
     box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
     const rate=box.querySelector("#associateRateInput");
-    box.querySelector("#adminAssociateForm")?.addEventListener("submit",e=>{
+    box.querySelector("#adminAssociateForm")?.addEventListener("submit",async e=>{
       e.preventDefault();if(!adminUnlocked && String(getCurrentStaff()?.role || "").toUpperCase() !== "ADMIN"){showToast("Admin login is required before saving Associate details.","error");return;}
       const name=document.getElementById("associateNameInput").value.trim(),newRate=Number(rate.value),oldKey=document.getElementById("associateOriginalKey").value,key=normalizeKey(name);
       if(!name||!Number.isFinite(newRate)||newRate<0){showToast("Enter Associate Name and a valid Rate.","error");return;}
@@ -5983,7 +5983,24 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         writeJSON(STORAGE_KEYS.PAYMENTS,readJSON(STORAGE_KEYS.PAYMENTS,[]).map(x=>x&&normalizeKey(x.agentKey||x.agentName)===normalizeKey(oldKey)?{...x,agentKey:key,agentName:name}:x));
       }else data[key]={...(data[key]||{}),name,rate:newRate,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(newRate),testOnly:false};
       writeJSON("as_deleted_associate_keys",readJSON("as_deleted_associate_keys",[]).filter(k=>normalizeKey(k)!==key&&normalizeKey(k)!==normalizeKey(oldKey)));
-      writeJSON(STORAGE_KEYS.AGENTS,data);box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";queueCloudAutoSync(300);populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();showToast("Associate updated successfully.");
+      writeJSON(STORAGE_KEYS.AGENTS,data);
+      const affectedEntries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(x=>x&&x.type==="agent"&&normalizeKey(x.agentName)===key);
+      const affectedPayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(x=>x&&normalizeKey(x.agentKey||x.agentName)===key);
+      let cloudSaved=false;
+      try{
+        for(let offset=0;offset<affectedEntries.length||offset===0;offset+=500){
+          const chunk=affectedEntries.slice(offset,offset+500);
+          await callCloudApi("adminSync",{version:3,syncedAt:new Date().toISOString(),agents:data,entries:chunk,payments:offset===0?affectedPayments:[]});
+          if(affectedEntries.length===0)break;
+        }
+        localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+        cloudSaved=true;
+      }catch(error){
+        console.warn("Associate cloud update pending:",error);
+        queueCloudAutoSync(300);
+      }
+      box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();
+      showToast(cloudSaved?"Associate and related entries updated in Supabase.":"Associate saved locally; cloud sync is pending.",cloudSaved?"success":"error");
     });
   }
 
