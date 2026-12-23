@@ -15386,3 +15386,25 @@ html body[data-as-app-mode="staff"] #tabPayment #payAgentSelect,
 html body[data-as-app-mode="staff"] #tabPayment #payAmount {
   border-radius:7px !important;
 }
+
+/* Remove the exact parent wrappers marked in Staff screenshot. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  padding:0 !important;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentForm,
+html body[data-as-app-mode="staff"] #tabPayment #paymentForm .form-group,
+html body[data-as-app-mode="staff"] #tabPayment #paymentForm .payment-inline-associate,
+html body[data-as-app-mode="staff"] #tabPayment #paymentForm .payment-inline-amount,
+html body[data-as-app-mode="staff"] #tabPayment #paymentForm .payment-field-wrap {
+  padding:0 !important;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
