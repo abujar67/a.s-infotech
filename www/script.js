@@ -3008,35 +3008,8 @@ function handleAgentEntrySubmit(e) {
     card.closest("#adminViewDeskHost").querySelectorAll(".crystal-record-actions").forEach(el=>el.style.setProperty("display","none","important"));
     if(!open) actions.style.setProperty("display","flex","important");
   }
-  const compactAdminRecordsStyle=document.createElement("style");
-  compactAdminRecordsStyle.textContent=`
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record {
-      min-height:0!important;height:auto!important;padding:7px 9px!important;gap:3px!important;
-      border-radius:12px!important;justify-content:flex-start!important;
-    }
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record.record-executed {border-left:5px solid #12a574!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record.record-rejected {border-left:5px solid #e33b50!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record>strong {font-size:15px!important;line-height:1.15!important;margin:0!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record>span {font-size:11px!important;line-height:1.2!important;margin:0!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record-actions {gap:5px!important;margin:2px 0 0!important;min-height:0!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record-actions button {min-height:25px!important;padding:3px 8px!important;font-size:11px!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost #totalEntriesContainer {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;grid-auto-rows:auto!important;align-items:start!important;overflow:hidden!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule {position:relative!important;display:block!important;min-width:0!important;height:auto!important;min-height:0!important;padding:0!important;overflow:hidden!important;border-radius:18px!important;border:1px solid rgba(255,255,255,.82)!important;background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.12) 42%,rgba(20,25,35,.46))!important;box-shadow:0 10px 20px rgba(0,0,0,.34),0 3px 7px rgba(0,0,0,.28),inset 0 2px 3px rgba(255,255,255,.72),inset 0 -3px 6px rgba(0,0,0,.3)!important;-webkit-backdrop-filter:blur(15px) saturate(145%)!important;backdrop-filter:blur(15px) saturate(145%)!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .admin-status-bar {position:absolute!important;inset:0 auto 0 0!important;width:5px!important;background:linear-gradient(180deg,#61ffad,#0ca85e)!important;box-shadow:0 0 10px rgba(24,225,125,.8)!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule.record-rejected .admin-status-bar {background:linear-gradient(180deg,#ff7b8d,#e31c3d)!important;box-shadow:0 0 10px rgba(255,45,76,.78)!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-body {padding:6px 7px 6px 11px!important;min-width:0!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-top,.admin-capsule-bottom {display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-top strong {flex:1!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:11px!important;line-height:1.15!important;color:#ffe7a6!important;text-shadow:0 1px 2px #000,0 0 7px rgba(255,220,130,.38)!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-top .crystal-entry-date {font-size:9px!important;color:#fff0c4!important;white-space:nowrap!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom {margin-top:3px!important;font-size:9px!important;line-height:1.1!important;color:#f5f5f5!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom span {min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom span:first-child {color:#d5b5ff!important;max-width:48%!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom span:last-child {color:#f0f0f0!important;flex:1!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .crystal-record-actions {display:none!important;position:absolute!important;z-index:4!important;left:8px!important;right:8px!important;bottom:7px!important;padding:5px!important;border-radius:14px!important;background:rgba(18,18,24,.92)!important;box-shadow:0 8px 18px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.35)!important}
-    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .crystal-record-actions button {min-height:24px!important;padding:3px 8px!important;border-radius:999px!important;font-size:10px!important}
-    @media(max-width:520px){html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-mini-capsule .admin-capsule-body{padding-left:10px!important}html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .admin-capsule-bottom{gap:3px!important}}
-  `;
-  document.head.appendChild(compactAdminRecordsStyle);
+  // Staff frontend omits Admin-only injected record styling.
+
   function getFilteredTotalEntries() {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const dateFilter = document.getElementById("filterEntryDate").value;
