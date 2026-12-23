@@ -359,7 +359,7 @@
       while (index < names.length) {
         const name = names[index++];
         let list;
-        if (name === "entries") {
+        if (name === "entries" && !options.staffOnly) {
           const plan = await callCloudApi("loadPagePlan", {});
           if (!Array.isArray(plan.ranges) || !plan.ranges.length) throw new Error("Invalid D1 page plan.");
           list = (await Promise.all(plan.ranges.map(range => readPages(name, range)))).flat();
