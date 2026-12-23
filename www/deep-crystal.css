@@ -242,3 +242,19 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.de
 }
 /* Lock only the Entry page when all visible controls fit above the navigation. */
 html.entry-screen-fits, html.entry-screen-fits body { overflow-y: hidden !important; }
+
+
+/* Associate edit actions must stay above the fixed Admin bottom navigation on mobile. */
+html body #adminPanelModal #adminAssociateForm {
+  position: relative !important;
+  z-index: 180 !important;
+  pointer-events: auto !important;
+  margin-bottom: 130px !important;
+}
+html body #adminPanelModal #adminAssociateForm .form-row-2,
+html body #adminPanelModal #adminAssociateForm .form-row-2 button {
+  position: relative !important;
+  z-index: 190 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
