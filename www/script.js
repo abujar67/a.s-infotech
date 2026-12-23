@@ -2068,9 +2068,10 @@ function ensureAgentRegistered(agentName) {
       // can open immediately; the PIN is still verified by Supabase every login.
       const cachedProfile = readJSON(LOGIN_CACHE_PROFILE_KEY, null) || readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
       const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, null);
-      const cacheMatches = cachedProfile &&
+      // Admin may open from cache, but Staff must fetch the current month
+      // before opening so a stale mobile cache cannot hide recent dates.
+      const cacheMatches = role === "ADMIN" && cachedProfile &&
         String(cachedProfile.role || "").toUpperCase() === role &&
-        (role === "ADMIN" || String(cachedProfile.id || "") === String(profile.id || "")) &&
         Array.isArray(cachedEntries) &&
         Array.isArray(readJSON(STORAGE_KEYS.STAFF, null)) &&
         readJSON(STORAGE_KEYS.AGENTS, null) &&
@@ -2114,7 +2115,8 @@ function ensureAgentRegistered(agentName) {
         if (role === "STAFF") {
           const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
           const firstStaffLoad = localStorage.getItem(initialKey) !== "1";
-          fullData = await loadCloudPages({ staffOnly: true, fromDate: staffIncrementalFromDate() });
+          const staffMonthStart = todayDateKey().slice(0, 7) + "-01";
+          fullData = await loadCloudPages({ staffOnly: true, fromDate: staffMonthStart });
           if (!firstStaffLoad) {
             const monthStart = todayDateKey().slice(0, 7) + "-01";
             const cachedMonthEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(item =>
