@@ -15217,3 +15217,18 @@ html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody tr:las
 html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody td {
   border-bottom: 0 !important;
 }
+
+/* Remove the empty gap under Staff Payment tabs. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  top: 0 !important;
+  transform: none !important;
+  margin-top: 0 !important;
+}
