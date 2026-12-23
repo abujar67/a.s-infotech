@@ -92,20 +92,27 @@ async function main(req:Request){
         return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
       }
       await db.from("app_login_attempts").delete().eq("attempt_key",attemptKey);
-      const {data:profileRow}=await db.from("app_profiles").select("*").eq("account_id",cred.account_id).eq("is_active",true).maybeSingle();
+      const profileQuery=db.from("app_profiles").select("*").eq("account_id",cred.account_id).eq("is_active",true).maybeSingle();
+      const staffQuery=cred.role==="STAFF"
+        ? db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",cred.account_id).maybeSingle()
+        : Promise.resolve({data:null});
+      const [{data:profileRow},{data:staff}]=await Promise.all([profileQuery,staffQuery]);
       if(!profileRow)return json({success:false,message:"Account is inactive."},401);
       let profile=safeProfile(profileRow.profile_json);
       if(cred.role==="STAFF"){
-        const {data:staff}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",cred.account_id).maybeSingle();
         if(!staff)return json({success:false,message:"Staff account is not active."},401);
         profile=safeProfile(staff.payload_json);
       }
       profile={...profile,id:profile.id||cred.account_id,role:cred.role,mobileNumber:profile.mobileNumber||profileRow.mobile_number};
       const token=b64(crypto.getRandomValues(new Uint8Array(48))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
-      const {error:se}=await db.from("app_sessions").insert({token_hash:await sha(token),account_id:cred.account_id,role:cred.role,expires_at:new Date(Date.now()+SESSION_HOURS*3600000).toISOString()});
-      if(se)throw se;
-      await db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}});
-      return json({success:true,sessionToken:token,profile,expiresAt:new Date(Date.now()+SESSION_HOURS*3600000).toISOString()});
+      const tokenHash=await sha(token);
+      const expiresAt=new Date(Date.now()+SESSION_HOURS*3600000).toISOString();
+      const [sessionResult]=await Promise.all([
+        db.from("app_sessions").insert({token_hash:tokenHash,account_id:cred.account_id,role:cred.role,expires_at:expiresAt}),
+        db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
+      ]);
+      if(sessionResult.error)throw sessionResult.error;
+      return json({success:true,sessionToken:token,profile,expiresAt});
     }
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
     if(action==="logout"){
