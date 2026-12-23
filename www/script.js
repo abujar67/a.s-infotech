@@ -5997,7 +5997,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     <div class="form-group"><label for="associateRateInput">Rate / Executed Entry (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):250}"></div>
     <div class="form-row-2"><button type="submit" class="btn btn-primary">Update Associate</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div></form>`;
     box.dataset.editingAssociate=editing?"1":"0";
-    box.querySelector("[data-associate-select]")?.addEventListener("change",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
+    box.querySelector("[data-associate-select]")?.addEventListener("change",(event)=>{
+      const select=event.currentTarget;
+      box.dataset.editingAssociate=select.value?"1":"0";
+      renderAdminAgentRatesTab();
+    });
     const associateEditBtn=box.querySelector("#adminEditAssociateBtn");
     if(associateEditBtn){associateEditBtn.addEventListener("click",()=>{if(chosen){box.dataset.editingAssociate="1";renderAdminAgentRatesTab();}else{showToast("প্রথমে একজন Associate select করুন.","error");}});}
     box.querySelector("[data-edit-associate]")?.addEventListener("click",()=>{box.dataset.editingAssociate="1";renderAdminAgentRatesTab();});
