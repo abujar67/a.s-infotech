@@ -15122,3 +15122,14 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry {
   padding-top: 40px !important;
 }
+
+/* Staff Payment: move only the inner payment card, not the outer panel. */
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry {
+  padding-top: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid {
+  margin-top: 40px !important;
+}
