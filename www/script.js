@@ -4659,10 +4659,21 @@ function handleAgentEntrySubmit(e) {
       historySection.style.display = "block";
       historySection.style.flex = "1 1 100%";
       historySection.style.width = "100%";
-      historySection.style.marginTop = "8px";
+      historySection.style.marginTop = "0";
+      historySection.style.paddingTop = "0";
+      historySection.style.gap = "0";
     }
     const paymentHeading = historySection?.querySelector(".form-title");
-    if (paymentHeading) paymentHeading.textContent = "Assoc. Payment history";
+    if (paymentHeading) {
+      paymentHeading.textContent = "Assoc. Payment history";
+      paymentHeading.style.display = "block";
+      paymentHeading.style.width = "100%";
+      paymentHeading.style.textAlign = "center";
+      paymentHeading.style.margin = "0";
+      paymentHeading.style.padding = "0";
+      paymentHeading.style.lineHeight = "1.15";
+      paymentHeading.style.flex = "0 0 auto";
+    }
 
     // Show lifetime associate totals together; no rolling 7-day filter.
     const combinedRows = sorted.map(a => ({
