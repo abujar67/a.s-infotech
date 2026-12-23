@@ -1332,7 +1332,18 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
 <div id="quickReportPage" aria-label="Associate report">
   <div id="quickReportTotals" aria-label="Selected date totals"></div>
   <div class="quick-report-date"><label for="quickReportDate">DATE</label><input type="date" id="quickReportDate" aria-label="Report date"></div>
+  <div class="staff-report-search" role="group" aria-label="Report search">
+    <select id="staffReportTypeFilter" aria-label="Search entry type">
+      <option value="all">All Entries</option>
+      <option value="agent">Associate</option>
+      <option value="bank">Bank</option>
+      <option value="bgl">BGL</option>
+      <option value="expense">Expenses</option>
+    </select>
+    <select id="staffReportAssociateFilter" aria-label="Select Associate" class="hidden"><option value="">All Associates</option></select>
+  </div>
   <div id="quickReportGrid" aria-live="polite"></div>
+  <div id="staffReportSearchResults" aria-live="polite" class="hidden"></div>
   <section class="staff-last-day-edit-box" aria-label="Last day's entry edit">
     <div class="desk-section-heading">LAST DAY ENTRY EDIT</div>
     <div id="staffLastDayEditList"></div>
@@ -1908,6 +1919,31 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   const grid = document.getElementById("quickReportGrid");
   const totals = document.getElementById("quickReportTotals");
   let userSelectedDate = false, lastData = "", lastSelected = "";
+  let reportType = "all", reportAssociate = "";
+  const typeFilter = document.getElementById("staffReportTypeFilter");
+  const associateFilter = document.getElementById("staffReportAssociateFilter");
+  const searchResults = document.getElementById("staffReportSearchResults");
+  function reportTypeLabel(type) { return type==="agent" ? "ASSOCIATE" : type==="bank" ? "BANK" : type==="bgl" ? "BGL" : type==="expense" ? "EXPENSES" : "ENTRY"; }
+  function reportAmount(entry) {
+    if (entry.type==="bank") return "₹"+(Number(entry.amount)||0).toLocaleString("en-IN");
+    if (entry.type==="bgl") return "₹"+(Number(entry.bglAmount)||0).toLocaleString("en-IN");
+    if (entry.type==="expense") return "₹"+(Number(entry.total)||Number(entry.expenses)||0).toLocaleString("en-IN");
+    return "";
+  }
+  function renderSearchRows(rows) {
+    searchResults.replaceChildren();
+    if (!rows.length) { const empty=document.createElement("div"); empty.className="quick-report-empty"; empty.textContent="No matching entries."; searchResults.appendChild(empty); return; }
+    rows.forEach((entry,index)=>{
+      const row=document.createElement("div"); row.className="staff-report-result-row";
+      const text=document.createElement("span"); text.className="staff-report-result-text";
+      const details=[reportTypeLabel(entry.type), entry.customerName||entry.agentName||"Entry", entry.agentName&&entry.type!=="agent"?entry.agentName:"", (entry.workDetails||[]).join(", "), reportAmount(entry)].filter(Boolean);
+      text.textContent=(index+1)+". "+details.join(" · ");
+      row.appendChild(text);
+      const edit=document.createElement("button"); edit.type="button"; edit.className="staff-edit-btn"; edit.textContent="EDIT";
+      edit.addEventListener("click",(event)=>{event.preventDefault();event.stopPropagation();if(window.asEditEntryRecord) window.asEditEntryRecord(entry.id);});
+      row.appendChild(edit); searchResults.appendChild(row);
+    });
+  }
   function localDate() {
     const d = new Date();
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -1944,6 +1980,21 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if(!force&&raw===lastData&&date===lastSelected) return;
     lastData=raw; lastSelected=date;
     const day=all.filter(e=>String(e.dateKey||"")===date);
+    const agentNames=Array.from(new Set(day.filter(e=>e.type==="agent").map(e=>String(e.agentName||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
+    if(associateFilter){
+      const previous=associateFilter.value;
+      associateFilter.innerHTML='<option value="">All Associates</option>';
+      agentNames.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;associateFilter.appendChild(option);});
+      if(agentNames.includes(previous)) associateFilter.value=previous;
+      associateFilter.classList.toggle("hidden",reportType!=="agent");
+    }
+    const filtered=day.filter(e=>(reportType==="all"||e.type===reportType)&&(!reportAssociate||String(e.agentName||"").trim()===reportAssociate));
+    if(searchResults){
+      const searching=reportType!=="all"||Boolean(reportAssociate);
+      searchResults.classList.toggle("hidden",!searching);
+      grid.classList.toggle("hidden",searching);
+      if(searching) renderSearchRows(filtered);
+    }
     const editHost=document.getElementById("staffLastDayEditList");
     if(editHost){
       const editable=day.slice().sort((a,b)=>new Date(b.timestamp||b.dateKey)-new Date(a.timestamp||a.dateKey));
@@ -1989,6 +2040,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     await window.shareQuickAssociateReport(item.name, date);
   }
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
+  typeFilter?.addEventListener("change",()=>{reportType=typeFilter.value||"all";reportAssociate="";render(true);});
+  associateFilter?.addEventListener("change",()=>{reportAssociate=associateFilter.value||"";render(true);});
   new MutationObserver(()=>{if(!panel.classList.contains("hidden"))render(true);}).observe(panel,{attributes:true,attributeFilter:["class"]});
   window.addEventListener("resize",resizePanel);
   window.setInterval(()=>{if(!document.hidden)render(false);},3000);
