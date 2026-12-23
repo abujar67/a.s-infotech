@@ -6005,7 +6005,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     box.querySelector("[data-edit-associate]")?.addEventListener("click",()=>{box.dataset.editingAssociate="1";renderAdminAgentRatesTab();});
     box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
     const rate=box.querySelector("#associateRateInput");
-    box.querySelector("#adminAssociateForm")?.addEventListener("submit",async e=>{
+    const saveAssociate=async e=>{
       e.preventDefault();if(!adminUnlocked && String(getCurrentStaff()?.role || "").toUpperCase() !== "ADMIN"){showToast("Admin login is required before saving Associate details.","error");return;}
       const name=document.getElementById("associateNameInput").value.trim(),newRate=Number(rate.value),oldKey=document.getElementById("associateOriginalKey").value,key=normalizeKey(name);
       if(!name||!Number.isFinite(newRate)||newRate<0){showToast("Enter Associate Name and a valid Rate.","error");return;}
@@ -6029,16 +6029,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
       box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();
       showToast(cloudSaved?"Associate and related entries updated in Supabase.":"Associate saved locally; cloud sync is pending.",cloudSaved?"success":"error");
-    });
-    const associateUpdateButton=box.querySelector("#adminAssociateForm button[type='submit']");
+    };
     const associateForm=box.querySelector("#adminAssociateForm");
-    if(associateUpdateButton&&associateForm){
+    associateForm?.addEventListener("submit",saveAssociate);
+    const associateUpdateButton=box.querySelector("#adminAssociateForm button[type='submit']");
+    if(associateUpdateButton){
       associateUpdateButton.type="button";
-      associateUpdateButton.addEventListener("click",(event)=>{
-        event.preventDefault();
-        event.stopPropagation();
-        associateForm.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
-      });
+      associateUpdateButton.addEventListener("click",saveAssociate);
     }
   }
 
