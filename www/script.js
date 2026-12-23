@@ -605,6 +605,30 @@
     return `${y}-${m}-${day}`;
   }
 
+  function nextDateKey(dateKey) {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(dateKey || ""))) return "";
+    const d = new Date(dateKey + "T12:00:00");
+    if (Number.isNaN(d.getTime())) return "";
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  // Ask Supabase for the first missing date after the local Staff cache.
+  // Always include today so edits/new entries made today are refreshed.
+  function staffIncrementalFromDate() {
+    const today = todayDateKey();
+    const monthStart = today.slice(0, 7) + "-01";
+    const cached = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const dates = Array.isArray(cached) ? cached
+      .map(item => String(item?.dateKey || "").slice(0, 10))
+      .filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date >= monthStart && date <= today)
+      .sort() : [];
+    if (!dates.length) return monthStart;
+    const latest = dates[dates.length - 1];
+    const next = nextDateKey(latest);
+    return next && next < today ? next : today;
+  }
+
   function formatDateTime(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
@@ -2044,7 +2068,7 @@ function ensureAgentRegistered(agentName) {
       const refreshInBackground = () => {
         window.setTimeout(async () => {
           try {
-            const fresh = await loadCloudPages(role === "STAFF" ? { staffOnly: true, fromDate: todayDateKey() } : {});
+            const fresh = await loadCloudPages(role === "STAFF" ? { staffOnly: true, fromDate: staffIncrementalFromDate() } : {});
             const refreshed = applyCloudData(fresh, profile);
             cloudSharedLastRefreshAt = Date.now();
             cloudAgentLastRefreshAt = Date.now();
@@ -2080,7 +2104,7 @@ function ensureAgentRegistered(agentName) {
         if (role === "STAFF") {
           const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
           const firstStaffLoad = localStorage.getItem(initialKey) !== "1";
-          fullData = await loadCloudPages({ staffOnly: true, fromDate: firstStaffLoad ? "" : todayDateKey() });
+          fullData = await loadCloudPages({ staffOnly: true, fromDate: firstStaffLoad ? "" : staffIncrementalFromDate() });
           if (!firstStaffLoad) {
             const monthStart = todayDateKey().slice(0, 7) + "-01";
             const cachedMonthEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(item =>
