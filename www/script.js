@@ -5070,6 +5070,7 @@ function handleAgentEntrySubmit(e) {
       openConfirm("Restore this backup? Current local data will be replaced.", () => {
         const previous = new Map();
         try {
+          localStorage.setItem("as_pending_cloud_import", JSON.stringify(data));
           Object.values(STORAGE_KEYS).forEach((key) => {
             previous.set(key, localStorage.getItem(key));
             if (Object.prototype.hasOwnProperty.call(data, key)) {
@@ -5097,14 +5098,30 @@ function handleAgentEntrySubmit(e) {
     reader.readAsText(file);
   }
 
+  function pendingBackupValue(source, key, fallback) {
+    if (source && Object.prototype.hasOwnProperty.call(source, key)) {
+      try {
+        const value = JSON.parse(source[key]);
+        return value == null ? fallback : value;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    return readJSON(key, fallback);
+  }
+
   function renderLocalRestoreStatus() {
     const host = document.getElementById("localRestoreStatus");
     if (!host) return;
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const staff = readJSON(STORAGE_KEYS.STAFF, []);
-    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-    host.textContent = "Local data currently loaded: " + entries.length.toLocaleString() + " entries · " + staff.length.toLocaleString() + " staff · " + Object.keys(agents || {}).length.toLocaleString() + " associates · " + payments.length.toLocaleString() + " payments.";
+    let pending = null;
+    try { pending = JSON.parse(localStorage.getItem("as_pending_cloud_import") || "null"); } catch (_) {}
+    const entries = pendingBackupValue(pending, STORAGE_KEYS.ENTRIES, []);
+    const staff = pendingBackupValue(pending, STORAGE_KEYS.STAFF, []);
+    const agents = pendingBackupValue(pending, STORAGE_KEYS.AGENTS, {});
+    const payments = pendingBackupValue(pending, STORAGE_KEYS.PAYMENTS, []);
+    host.textContent = (pending ? "Pending restored backup: " : "Local data currently loaded: ") +
+      entries.length.toLocaleString() + " entries · " + staff.length.toLocaleString() + " staff · " +
+      Object.keys(agents || {}).length.toLocaleString() + " associates · " + payments.length.toLocaleString() + " payments.";
   }
 
   async function importRestoredBackupToCloud() {
@@ -5118,15 +5135,17 @@ function handleAgentEntrySubmit(e) {
     if (button) { button.disabled = true; button.textContent = "Importing…"; }
     if (status) status.textContent = "Preparing restored backup…";
     try {
-      const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-      const staff = readJSON(STORAGE_KEYS.STAFF, []);
-      const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-      const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-      const salaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
-      const attendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
-      const investments = readJSON(STORAGE_KEYS.INVESTMENTS, []);
-      const weeklyFundEvents = readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []);
-      const weeklyClosings = readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, []);
+      let pending = null;
+      try { pending = JSON.parse(localStorage.getItem("as_pending_cloud_import") || "null"); } catch (_) {}
+      const entries = pendingBackupValue(pending, STORAGE_KEYS.ENTRIES, []);
+      const staff = pendingBackupValue(pending, STORAGE_KEYS.STAFF, []);
+      const agents = pendingBackupValue(pending, STORAGE_KEYS.AGENTS, {});
+      const payments = pendingBackupValue(pending, STORAGE_KEYS.PAYMENTS, []);
+      const salaryPayments = pendingBackupValue(pending, STORAGE_KEYS.SALARY_PAYMENTS, []);
+      const attendance = pendingBackupValue(pending, STORAGE_KEYS.ATTENDANCE, []);
+      const investments = pendingBackupValue(pending, STORAGE_KEYS.INVESTMENTS, []);
+      const weeklyFundEvents = pendingBackupValue(pending, STORAGE_KEYS.WEEKLY_FUND_EVENTS, []);
+      const weeklyClosings = pendingBackupValue(pending, STORAGE_KEYS.WEEKLY_CLOSINGS, []);
       if (!Array.isArray(entries) || !Array.isArray(staff) || !agents || typeof agents !== "object") {
         throw new Error("Restored backup data is invalid. Restore the JSON again.");
       }
@@ -5156,6 +5175,7 @@ function handleAgentEntrySubmit(e) {
         if (entries.length === 0) break;
       }
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map(entry => String(entry.id || "")).filter(Boolean));
+      localStorage.removeItem("as_pending_cloud_import");
       if (status) status.textContent = "Supabase import complete: " + entries.length.toLocaleString() + " entries, " + staff.length.toLocaleString() + " staff, " + Object.keys(agents).length.toLocaleString() + " associates.";
       showToast("Restored backup imported to Supabase successfully.");
       await refreshAllViews();
