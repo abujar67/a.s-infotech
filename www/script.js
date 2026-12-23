@@ -350,9 +350,11 @@
 
   async function loadCloudPages(options = {}) {
     if (options.staffOnly && APP_MODE === "staff") {
-      const start = new Date(todayDateKey() + "T12:00:00Z");
-      start.setUTCDate(start.getUTCDate() - 6);
-      options = { ...options, fromDate: start.toISOString().slice(0, 10) };
+      // Desk monthly cards need the complete current month. applyCloudData
+      // later keeps only the latest working day in the local detail list,
+      // while preserving the full-month summary separately.
+      const monthStart = todayDateKey().slice(0, 7) + "-01";
+      options = { ...options, fromDate: monthStart };
     }
     const names = options.staffOnly ? ["staff","entries","agents","payments"] : ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
     const data = { version: 3, syncedAt: new Date().toISOString() };
