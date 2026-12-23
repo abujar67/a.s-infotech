@@ -312,7 +312,7 @@
       const list = [];
       let after = "";
       do {
-        const page = await callCloudApi("loadPage", { collection: name, after, ...(range ? { range } : {}) });
+        const page = await callCloudApi("loadPage", { collection: name, after, ...(range ? { range } : {}), ...(options.fromDate && name === "entries" ? { fromDate: options.fromDate } : {}) });
         if (!Array.isArray(page.rows)) throw new Error("Invalid D1 data page.");
         list.push(...page.rows);
         if (page.next && page.next === after) throw new Error("D1 pagination did not advance.");
@@ -2034,9 +2034,22 @@ function ensureAgentRegistered(agentName) {
       // Load the complete role-appropriate workspace before opening the Desk.
       // The Welcome screen remains for at least five seconds, so later pages
       // can render from local memory without starting another cloud load.
-      const data = role === "STAFF"
-        ? await loadCloudPages({ staffOnly: true })
-        : await loadCloudPages();
+      let data;
+      if (role === "STAFF") {
+        const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
+        const firstStaffLoad = localStorage.getItem(initialKey) !== "1";
+        data = await loadCloudPages({ staffOnly: true, fromDate: firstStaffLoad ? "" : todayDateKey() });
+        if (!firstStaffLoad) {
+          const monthStart = todayDateKey().slice(0, 7) + "-01";
+          const cachedMonthEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(item =>
+            item && String(item.dateKey || "") >= monthStart
+          );
+          data.entries = mergeCloudRecords(data.entries, cachedMonthEntries, item => String(item.id || ""));
+        }
+        localStorage.setItem(initialKey, "1");
+      } else {
+        data = await loadCloudPages();
+      }
       merged = applyCloudData(data, profile);
       if (role === "STAFF") staffDataLoadedForSession = true;
       rememberVerifiedSnapshot(profile, null, data, merged);
