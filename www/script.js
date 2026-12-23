@@ -2363,6 +2363,7 @@ function ensureAgentRegistered(agentName) {
 
     if (tabName === "entry") switchEntryMode("agent");
     const activeUser = getCurrentStaff();
+    if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData(true);
     if (activeUser && activeUser.role !== "ADMIN" && tabName === "salary") tabName = "view";
     if (tabName === "dashboard") {
       if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData(true);
@@ -2384,7 +2385,7 @@ function ensureAgentRegistered(agentName) {
       }
     } else if (tabName === "view") {
       renderViewTab();
-      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
+      
     } else if (tabName === "due") {
       renderDueTab();
       if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
