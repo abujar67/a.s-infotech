@@ -446,7 +446,8 @@
     if (profile && profile.role !== "ADMIN") {
       const belongsToProfile = (item) =>
         String(item.staffId || "") === String(profile.id || "") ||
-        normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "");
+        normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "") ||
+        (!!item.staffName && !!profile.name && normalizeKey(item.staffName) === normalizeKey(profile.name));
       if (profile.role === "STAFF" || profile.role === "OPERATOR" || profile.role === "SUPERVISOR") {
         const sameBank = normalizeKey(profile.bankName || profile.bank || "");
         const sameBranch = normalizeKey(profile.branchName || profile.branch || "");
