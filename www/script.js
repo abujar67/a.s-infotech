@@ -6026,9 +6026,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }catch(error){
         console.warn("Associate cloud update pending:",error);
         queueCloudAutoSync(300);
+        showToast("Associate saved locally, but Supabase update failed: "+String(error?.message||error).slice(0,180),"error");
       }
       box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();
-      showToast(cloudSaved?"Associate and related entries updated in Supabase.":"Associate saved locally; cloud sync is pending.",cloudSaved?"success":"error");
+      if(cloudSaved)showToast("Associate and related entries updated in Supabase.","success");
     };
     const associateForm=box.querySelector("#adminAssociateForm");
     associateForm?.addEventListener("submit",saveAssociate);
