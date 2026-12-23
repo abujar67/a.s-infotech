@@ -205,6 +205,58 @@ async function main(req:Request){
       const page=all.filter(r=>String(r.id)>after).slice(0,pageSize);
       return json({success:true,rows:page,next:page.length===pageSize?page[page.length-1].id:null});
     }
+    // Admin-only, dry-run by default: exact-name Associate cleanup.
+    // This endpoint never runs without an authenticated Admin session.
+    if(action==="associateCleanup"){
+      if(!admin)return requireAdmin();
+      const requested=body.data||{};
+      const exactPlan={mergeFrom:"aakibul",mergeInto:"hakibul",remove:["dulcis","rex"]};
+      const mode=String(requested.mode||"preview");
+      if(!["preview","execute"].includes(mode))return json({success:false,message:"Invalid mode."},400);
+      // Exact plan ID protects this one-off maintenance operation from broad deletes.
+      if(String(requested.planId||"")!=="ASSOCIATE_AAKIBUL_HAKIBUL_DULCIS_REX_2026_12_23")
+        return json({success:false,message:"Unknown cleanup plan."},400);
+      const target="HAKIBUL",targetKey=exactPlan.mergeInto,fromKey=exactPlan.mergeFrom;
+      const retired=new Set(exactPlan.remove);
+      const relevant=new Set([fromKey,targetKey,...retired]);
+      const inspect=(collection:string,payload:any,id:string)=>{
+        const value=payload&&typeof payload==="object"?payload:{};
+        if(collection==="agents"){
+          const keys=[norm(id),norm(value.name),norm(value.agentName)];
+          return keys.find(k=>relevant.has(k))||"";
+        }
+        if(collection==="entries"&&norm(value.type)!=="agent")return "";
+        // Only classify records explicitly associated with these names.
+        const keys=[norm(value.agentKey),norm(value.agentName),norm(value.associateName)];
+        return keys.find(k=>relevant.has(k))||"";
+      };
+      const allRows:any[]=[];
+      for(const name of ["agents","entries","payments"]){
+        // Supabase/PostgREST 1,000-row default is bypassed by explicit range pagination.
+        for(let offset=0;offset<100000;offset+=500){
+          const {data,error}=await db.from("app_records").select("record_id,payload_json").eq("collection",name).order("record_id").range(offset,offset+499);
+          if(error)throw error;
+          for(const row of data||[]){
+            const id=String(row.record_id||"");
+            const match=inspect(name,row.payload_json,id);
+            if(match)allRows.push({collection:name,id,match,value:row.payload_json});
+          }
+          if((data||[]).length<500)break;
+          if(offset>=99500)throw Error("Cleanup aborted: collection scan limit reached.");
+        }
+      }
+      const counts:any={};
+      for(const name of ["agents","entries","payments"])counts[name]={};
+      for(const k of relevant)for(const name of Object.keys(counts))counts[name][k]=0;
+      for(const row of allRows)counts[row.collection][row.match]++;
+      const blocked=allRows.filter(row=>retired.has(row.match)&&(row.collection==="payments"||row.collection==="entries")).length;
+      const preview={planId:"ASSOCIATE_AAKIBUL_HAKIBUL_DULCIS_REX_2026_12_23",merge:"AAKIBUL → HAKIBUL",remove:["DULCIS","REX"],counts,recordsMatched:allRows.length,recordsToDelete:allRows.filter(row=>retired.has(row.match)).length,recordsToRename:allRows.filter(row=>row.match===fromKey).length,requiresBackup:true,affectedFinancialRows:blocked};
+      if(mode==="preview")return json({success:true,preview,executed:false});
+      // Deliberately keep execution unavailable until a verified backup can
+      // be produced and checked against this preview; GitHub deploy alone must
+      // never silently erase financial history.
+      return json({success:false,message:"Cleanup execution locked: create and verify a complete, restorable backup before deleting Associate entries and payments.",preview},409);
+    }
     if(action==="updateAssociate"){
       if(!admin)return requireAdmin();
       const d=body.data||{};
