@@ -15442,3 +15442,38 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-sec
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   padding-bottom:4px !important;
 }
+
+
+/* FINAL STAFF PAYMENT TAB VISIBILITY FIX v28
+   Keep the three tabs in normal flow; the scroll container must not crop their lower edge. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  position:relative !important;
+  top:auto !important;
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  align-items:stretch !important;
+  height:46px !important;
+  min-height:46px !important;
+  max-height:46px !important;
+  margin:0 0 12px !important;
+  padding:0 !important;
+  overflow:visible !important;
+  clip: auto !important;
+  clip-path:none !important;
+  z-index:2 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  height:46px !important;
+  min-height:46px !important;
+  max-height:46px !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+  padding:0 3px !important;
+  overflow:visible !important;
+  transform:none !important;
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+}
