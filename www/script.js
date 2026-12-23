@@ -544,12 +544,16 @@
           // already authorised these payment rows for this Staff session;
           // do not drop them here or the Staff Due total will be overstated.
           if (allowGlobalPayment && !itemBank && !itemBranch && item && item.id) return true;
-          // Legacy rows without any scope metadata were already restricted
-          // to the current Staff load by the API; keep them visible instead of
-          // making the last few days disappear from the mobile report.
+          // Some imported rows carry only one of Bank/Branch. If the
+          // available side matches the verified Staff scope, keep the row;
+          // do not make recent dates disappear because of legacy blanks.
+          const branchMatches = itemBranch && sameBranch &&
+            canonicalBranch(itemBranch) === canonicalBranch(sameBranch);
           if (!itemBank && !itemBranch) return true;
+          if (!itemBank && branchMatches) return true;
+          if (!itemBranch && itemBank && sameBank && bankMatches(itemBank, sameBank)) return true;
           return !!sameBank && !!sameBranch &&
-            bankMatches(itemBank, sameBank) && canonicalBranch(itemBranch) === canonicalBranch(sameBranch);
+            bankMatches(itemBank, sameBank) && branchMatches;
         };
         // Share every entry type (Associate, Bank, BGL, Expenses) and
         // Associate payments within the exact Bank + Branch, matching the
