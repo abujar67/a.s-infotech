@@ -7405,6 +7405,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     updateAuthUI();
     // Restore the Admin-only workspace after a page refresh when the cloud session is still valid.
     const startupProfile = getCurrentStaff();
+    if (startupProfile && startupProfile.role !== "ADMIN" &&
+        sessionStorage.getItem("as_refresh_to_first_page") === "1") {
+      sessionStorage.removeItem("as_refresh_to_first_page");
+      switchMainTab("dashboard");
+    }
     if (startupProfile && startupProfile.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
       adminUnlocked = true;
       adminSessionPin = "SESSION";
@@ -7726,6 +7731,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("operatorLogoutAction").addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      // Refresh always returns to the first Staff page (Desk) after reload.
+      sessionStorage.setItem("as_refresh_to_first_page", "1");
       window.location.reload();
     });
     document.getElementById("accountMenuLogout").addEventListener("click", (event) => {
