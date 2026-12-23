@@ -3461,6 +3461,15 @@ function handleAgentEntrySubmit(e) {
   function renderTotalView() {
     const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const today = todayDateKey();
+    const latestAvailableDate = allEntries
+      .map(recordDateKey)
+      .filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date <= today)
+      .sort()
+      .pop() || today;
+    const viewDateFilter = document.getElementById("filterEntryDate");
+    if (viewDateFilter && viewDateFilter.dataset.manual !== "1") {
+      viewDateFilter.value = latestAvailableDate;
+    }
     const todayEntries = allEntries.filter((entry) => recordDateKey(entry) === today);
     const todayCount = todayEntries.length;
     const todayRejectedCount = todayEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
@@ -7928,7 +7937,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     document.querySelectorAll("[data-record-type]").forEach(button=>button.addEventListener("click",()=>{crystalRecordType=button.dataset.recordType;document.querySelectorAll("[data-record-type]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));renderTotalView();}));
     const viewDateFilter = document.getElementById("filterEntryDate");
-    if (!viewDateFilter.value) viewDateFilter.value = todayDateKey();
+    if (viewDateFilter) {
+      viewDateFilter.dataset.manual = "0";
+      viewDateFilter.addEventListener("change", () => {
+        viewDateFilter.dataset.manual = "1";
+        renderTotalView();
+      });
+    }
     document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
     document.getElementById("filterEntrySearch").addEventListener("keydown", (event) => {
       if (event.key === "Enter") renderTotalView();
