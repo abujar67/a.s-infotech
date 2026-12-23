@@ -1,5 +1,13 @@
 (() => {
   "use strict";
+  // Uppercase human-entered text only; never alter credentials or record keys.
+  const upperTextIds = new Set(["agentCustomerName","agentNameInput","bankCustomerName","bankRemarks","editAgentCustomer","staffNameInput","staffBankNameInput","staffBranchNameInput","associateNameInput","investmentCategory","investmentNote","salaryPaymentNote"]);
+  function upperHumanInput(el) { if (!el || !upperTextIds.has(el.id) || typeof el.value !== "string" || el.tagName === "SELECT") return; const old=el.value, next=old.toUpperCase(); if(old===next)return; const start=el.selectionStart,end=el.selectionEnd; el.value=next; if(start!==null&&end!==null&&typeof el.setSelectionRange==="function")el.setSelectionRange(old.slice(0,start).toUpperCase().length,old.slice(0,end).toUpperCase().length); }
+  document.addEventListener("input",e=>{if(!e.isComposing)upperHumanInput(e.target);},true);
+  document.addEventListener("compositionend",e=>upperHumanInput(e.target),true);
+  document.addEventListener("submit",e=>{e.target.querySelectorAll("input,textarea").forEach(upperHumanInput);},true);
+  function upperRecordText(record){for(const k of ["customerName","agentName","staffName","bankName","branchName","remarks","note"])if(typeof record[k]==="string")record[k]=record[k].toUpperCase();return record;}
+
 
   const APP_MODE = String(window.__AS_APP_MODE__ || "combined").toLowerCase();
 
@@ -2548,6 +2556,7 @@ function handleAgentEntrySubmit(e) {
       bankName: staff.bankName || staff.bank || "",
       branchName: staff.branchName || staff.branch
     };
+    upperRecordText(entry);
 
     migrateMunnaAssociateAlias();
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -2626,6 +2635,7 @@ function handleAgentEntrySubmit(e) {
       bankName: staff.bankName || staff.bank || "",
       branchName: staff.branchName || staff.branch
     };
+    upperRecordText(entry);
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formBankEntry")) return;
@@ -2812,6 +2822,7 @@ function handleAgentEntrySubmit(e) {
       bankName: staff.bankName || staff.bank || "",
       branchName: staff.branchName || staff.branch
     };
+    upperRecordText(entry);
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formBglEntry")) return;
@@ -3096,6 +3107,7 @@ function handleAgentEntrySubmit(e) {
   }
 
   function saveEditedEntryRecord(original, updated, current, role) {
+    upperRecordText(updated);
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const index = entries.findIndex((item) => String(item.id) === String(original.id));
     if (index < 0) {
