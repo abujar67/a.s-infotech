@@ -258,3 +258,20 @@ html body #adminPanelModal #adminAssociateForm .form-row-2 button {
   pointer-events: auto !important;
   touch-action: manipulation !important;
 }
+
+
+/* Associate edit fields: Name left, Rate right on one line. */
+html body #adminPanelModal .associate-edit-fields {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 10px !important;
+  align-items: end !important;
+}
+html body #adminPanelModal .associate-edit-fields .form-group {
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+html body #adminPanelModal .associate-edit-fields input {
+  width: 100% !important;
+  min-width: 0 !important;
+}
