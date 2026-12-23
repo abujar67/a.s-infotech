@@ -3471,8 +3471,9 @@ function handleAgentEntrySubmit(e) {
       .sort()
       .pop() || today;
     const viewDateFilter = document.getElementById("filterEntryDate");
-    if (viewDateFilter && viewDateFilter.dataset.manual !== "1") {
+    if (viewDateFilter) {
       viewDateFilter.value = latestAvailableDate;
+      viewDateFilter.dataset.manual = "0";
     }
     const todayEntries = allEntries.filter((entry) => recordDateKey(entry) === today);
     const todayCount = todayEntries.length;
@@ -7944,7 +7945,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (viewDateFilter) {
       viewDateFilter.dataset.manual = "0";
       viewDateFilter.addEventListener("change", () => {
-        viewDateFilter.dataset.manual = "1";
         renderTotalView();
       });
     }
