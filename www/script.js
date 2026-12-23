@@ -2296,8 +2296,8 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("tabEntry").classList.toggle("hidden", tabName !== "entry");
     document.getElementById("tabView").classList.toggle("hidden", tabName !== "view");
     document.getElementById("tabPayment").classList.toggle("hidden", tabName !== "payment");
-    document.getElementById("tabSalary").classList.toggle("hidden", tabName !== "salary");
-    document.getElementById("tabLogs").classList.toggle("hidden", tabName !== "logs");
+    document.getElementById("tabSalary")?.classList.toggle("hidden", tabName !== "salary");
+    document.getElementById("tabLogs")?.classList.toggle("hidden", tabName !== "logs");
     document.getElementById("tabDue").classList.toggle("hidden", tabName !== "due");
     if (showStaffWelcome) {
       ["tabDashboard","tabEntry","tabView","tabPayment","tabSalary","tabLogs","tabDue"].forEach((id) => {
