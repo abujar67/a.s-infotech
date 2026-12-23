@@ -220,7 +220,8 @@ async function main(req:Request){
       for(const name of names){
         const rows=rowsFor(incoming,name);
         if(!Array.isArray(rows)||rows.length>MAX_BATCH)throw new Error("Invalid or oversized collection: "+name);
-        let upserted=0,skipped=0;
+        const toUpsert:any[]=[];
+        let skipped=0;
         for(const item of rows){
           if(!item||typeof item!=="object")continue;
           const id=recordId(item);if(!id||id.length>200){skipped++;continue;}
@@ -231,12 +232,23 @@ async function main(req:Request){
             value={...value,staffId:user.id,staffMobileNumber:user.mobileNumber,bankName:user.bankName,branchName:user.branchName,bank:user.bankName,branch:user.branchName};
           }
           if(name==="staff")value=safeProfile(value);
-          const row={collection:name,record_id:id,staff_id:String(value.staffId||value.staffMobileNumber||"")||null,bank_name:String(value.bankName||value.bank||"")||null,branch_name:String(value.branchName||value.branch||"")||null,record_type:String(value.type||value.kind||name),payload_json:value,updated_at:new Date().toISOString()};
-          const {error}=await db.from("app_records").upsert(row,{onConflict:"collection,record_id"});
-          if(error)throw error;
-          upserted++;
+          toUpsert.push({
+            collection:name,
+            record_id:id,
+            staff_id:String(value.staffId||value.staffMobileNumber||"")||null,
+            bank_name:String(value.bankName||value.bank||"")||null,
+            branch_name:String(value.branchName||value.branch||"")||null,
+            record_type:String(value.type||value.kind||name),
+            payload_json:value,
+            updated_at:new Date().toISOString()
+          });
         }
-        totals[name]={upserted,skipped};
+        // Bulk upsert keeps large admin imports within the Edge Function timeout.
+        for(let offset=0;offset<toUpsert.length;offset+=500){
+          const {error}=await db.from("app_records").upsert(toUpsert.slice(offset,offset+500),{onConflict:"collection,record_id"});
+          if(error)throw error;
+        }
+        totals[name]={upserted:toUpsert.length,skipped};
       }
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
       return json({success:true,totals});
