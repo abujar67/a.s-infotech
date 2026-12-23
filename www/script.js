@@ -7499,7 +7499,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     // Keep background checks infrequent; writes still sync immediately.
     // The shared refresh already includes Associate data, so avoid a second full read.
     window.setInterval(() => {
-      if (!document.hidden && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      if (!document.hidden && navigator.onLine && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
         refreshCloudSharedData();
       }
     }, 300000);
