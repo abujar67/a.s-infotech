@@ -553,12 +553,12 @@
       const sevenStart = sevenDayStart.getFullYear() + "-" + String(sevenDayStart.getMonth() + 1).padStart(2, "0") + "-" + String(sevenDayStart.getDate()).padStart(2, "0");
       const monthStart = today.slice(0, 7) + "-01";
       entries = entries.filter((item) => {
-        const date = String(item?.dateKey || item?.date || "").slice(0, 10);
+        const date = recordDateKey(item);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return false;
         return date >= sevenStart;
       });
       payments = payments.filter((item) => {
-        const date = String(item?.dateKey || item?.timestamp || "").slice(0, 10);
+        const date = recordDateKey(item);
         return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= sevenStart && date <= today;
       });
     }
@@ -2120,7 +2120,8 @@ function ensureAgentRegistered(agentName) {
         Array.isArray(cachedEntries) &&
         Array.isArray(readJSON(STORAGE_KEYS.STAFF, null)) &&
         readJSON(STORAGE_KEYS.AGENTS, null) &&
-        typeof readJSON(STORAGE_KEYS.AGENTS, null) === "object";
+        typeof readJSON(STORAGE_KEYS.AGENTS, null) === "object" &&
+        (role !== "STAFF" || Boolean(readJSON(LOGIN_SNAPSHOT_KEY, null)));
       const refreshInBackground = () => {
         window.setTimeout(async () => {
           try {
