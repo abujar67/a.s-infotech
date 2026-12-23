@@ -497,8 +497,15 @@
         normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "") ||
         (!!item.staffName && !!profile.name && normalizeKey(item.staffName) === normalizeKey(profile.name));
       if (profile.role === "STAFF" || profile.role === "OPERATOR" || profile.role === "SUPERVISOR") {
-        const sameBank = normalizeKey(profile.bankName || profile.bank || "");
-        const sameBranch = normalizeKey(profile.branchName || profile.branch || "");
+        const staffProfiles = Array.isArray(staff) ? staff : [];
+        const scopeOwner = staffProfiles.find(member =>
+          String(member.id || "").trim() === String(profile.id || "").trim() ||
+          String(member.customId || "").trim() === String(profile.customId || "").trim() ||
+          (normalizeMobileNumber(member.mobileNumber || "") &&
+            normalizeMobileNumber(member.mobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || ""))
+        ) || {};
+        const sameBank = normalizeKey(profile.bankName || profile.bank || scopeOwner.bankName || scopeOwner.bank || "");
+        const sameBranch = normalizeKey(profile.branchName || profile.branch || scopeOwner.branchName || scopeOwner.branch || "");
         const canonicalBank = (value) => normalizeKey(String(value || ""))
           .replace(/[^a-z0-9]+/g, "")
           .replace(/^the/, "");
@@ -506,7 +513,6 @@
           const a = canonicalBank(left), b = canonicalBank(right);
           return !!a && !!b && (a === b || a.startsWith(b) || b.startsWith(a));
         };
-        const staffProfiles = Array.isArray(staff) ? staff : [];
         const canonicalBranch = (value) => normalizeKey(String(value || "").replace(/[._-]+/g, " ").replace(/\s+branch$/i, "").trim());
         const inSameScope = (item, allowGlobalPayment = false) => {
           // Visibility is controlled by Bank + Branch only. Staff ID,
