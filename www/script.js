@@ -2130,9 +2130,9 @@ function ensureAgentRegistered(agentName) {
 
   let staffPageRefreshPromise = null;
   let staffDataLoadedForSession = false;
-  async function refreshStaffPageData() {
+  async function refreshStaffPageData(force = false) {
     const current = getCurrentStaff();
-    if (!current || String(current.role || "").toUpperCase() === "ADMIN" || staffDataLoadedForSession) return;
+    if (!current || String(current.role || "").toUpperCase() === "ADMIN" || (!force && staffDataLoadedForSession)) return;
     if (staffPageRefreshPromise) return staffPageRefreshPromise;
     staffPageRefreshPromise = (async () => {
       try {
@@ -2365,6 +2365,7 @@ function ensureAgentRegistered(agentName) {
     const activeUser = getCurrentStaff();
     if (activeUser && activeUser.role !== "ADMIN" && tabName === "salary") tabName = "view";
     if (tabName === "dashboard") {
+      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData(true);
       try {
         renderDashboard();
       } catch (error) {
