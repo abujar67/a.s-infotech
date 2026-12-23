@@ -600,15 +600,17 @@
 
     if (APP_MODE === "staff" && String(profile?.role || "").toUpperCase() !== "ADMIN") {
       const today = todayDateKey();
-      // Staff workspace shows the latest working day, not only today's date.
-      // This keeps the app useful when today has no entry yet.
-      const availableDates = entries
-        .map(item => recordDateKey(item))
-        .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
-        .sort();
-      const lastWorkingDate = availableDates.length ? availableDates[availableDates.length - 1] : today;
-      entries = entries.filter((item) => recordDateKey(item) === lastWorkingDate);
-      payments = payments.filter((item) => recordDateKey(item) === lastWorkingDate);
+      // Keep the last seven calendar days locally. Report can therefore show
+      // today's rows as soon as they arrive, while the Staff app remains light.
+      const cutoff = new Date(today + "T12:00:00");
+      cutoff.setDate(cutoff.getDate() - 6);
+      const cutoffKey = dateKeyForDate(cutoff);
+      const keepRecent = (item) => {
+        const date = recordDateKey(item);
+        return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= cutoffKey && date <= today;
+      };
+      entries = entries.filter(keepRecent);
+      payments = payments.filter(keepRecent);
     }
 
     const agents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
