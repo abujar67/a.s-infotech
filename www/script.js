@@ -4505,7 +4505,7 @@ function handleAgentEntrySubmit(e) {
       <div><strong>${escapeHtml(s.name)}</strong> &bull; Rate: ${formatMoney(s.rate)}/work</div>
       <div>Total: ${s.totalEntries} | Rejected: ${s.rejectedCount} | Valid: ${s.validCount}</div>
       <div>Total Amount: <strong>${formatMoney(s.totalAmount)}</strong> | Paid: <strong>${formatMoney(s.paidAmount)}</strong></div>
-      <div>Already Waived: <strong>${formatMoney(s.waivedAmount)}</strong></div>
+      ${APP_MODE === "staff" ? "" : `<div>Already Waived: <strong>${formatMoney(s.waivedAmount)}</strong></div>`}
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
     `;
     const waiveAction = document.getElementById("payAgentWaiveAction");
@@ -4540,7 +4540,7 @@ function handleAgentEntrySubmit(e) {
     if (prev && dueAssociates.some((a) => a.key === prev)) {
       select.value = prev;
     } else {
-      select.value = "";
+      select.value = dueAssociates[0]?.key || "";
     }
     renderPaymentSnapshot();
 
@@ -4577,7 +4577,7 @@ function handleAgentEntrySubmit(e) {
         <div class="payment-table-wrap">
           <table class="payment-data-table">
             <thead><tr><th>Name</th><th>Entry</th><th>Amount</th><th>Paid</th><th>Due</th></tr></thead>
-            <tbody>${associatesWithDue.map((a, index) => `
+            <tbody>${associatesWithDue.slice(0, 10).map((a, index) => `
               <tr><td class="payment-name-cell">${String(index + 1).padStart(2, "0")}. ${escapeHtml(a.name)}</td><td>${Number(a.totalEntries) || 0}</td><td>${formatMoney(a.totalAmount)}</td><td>${formatMoney(a.paidAmount)}</td><td class="payment-due-value">${formatMoney(a.dueAmount)}</td></tr>
             `).join("")}</tbody>
           </table>
@@ -4603,7 +4603,7 @@ function handleAgentEntrySubmit(e) {
         <div class="payment-table-wrap">
           <table class="payment-data-table payment-history-table">
             <thead><tr><th>Name</th><th>Date</th><th>By</th><th>Amount</th></tr></thead>
-            <tbody>${payments.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map((p, index) => `
+            <tbody>${payments.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 10).map((p, index) => `
               <tr>
                 <td class="payment-name-cell">${String(index + 1).padStart(2, "0")}. ${escapeHtml(p.agentName || "-")}</td>
                 <td>${escapeHtml((() => { const d = new Date(p.timestamp); return Number.isNaN(d.getTime()) ? p.timestamp : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }); })())}</td>
