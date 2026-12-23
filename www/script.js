@@ -3071,7 +3071,7 @@ function handleAgentEntrySubmit(e) {
 
     return entries.filter((e) => {
       // Default View shows today's entries; a search spans all dates.
-      if (!search && dateFilter && e.dateKey !== dateFilter) return false;
+      if (!search && dateFilter && recordDateKey(e) !== dateFilter) return false;
       if (crystalRecordType !== "all" && e.type !== crystalRecordType) return false;
       if (search) {
         const hay = [
@@ -3438,7 +3438,7 @@ function handleAgentEntrySubmit(e) {
   function renderTotalView() {
     const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const today = todayDateKey();
-    const todayEntries = allEntries.filter((entry) => entry.dateKey === today);
+    const todayEntries = allEntries.filter((entry) => recordDateKey(entry) === today);
     const todayCount = todayEntries.length;
     const todayRejectedCount = todayEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
     const allRejectedCount = allEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
@@ -3452,8 +3452,11 @@ function handleAgentEntrySubmit(e) {
     if (allRejectedCountEl) allRejectedCountEl.textContent = String(allRejectedCount);
 
     const filtered = getFilteredTotalEntries().sort((a, b) => {
-      const timeA = new Date(a.timestamp || a.dateKey || 0).getTime() || 0;
-      const timeB = new Date(b.timestamp || b.dateKey || 0).getTime() || 0;
+      const dateA = recordDateKey(a);
+      const dateB = recordDateKey(b);
+      if (dateA !== dateB) return String(dateB).localeCompare(String(dateA));
+      const timeA = new Date(a.timestamp || a.createdAt || a.dateKey || 0).getTime() || 0;
+      const timeB = new Date(b.timestamp || b.createdAt || b.dateKey || 0).getTime() || 0;
       return timeB - timeA;
     });
     const filterKey = [document.getElementById("filterEntryDate").value, document.getElementById("filterEntrySearch").value, crystalRecordType].join("|");
