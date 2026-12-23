@@ -1907,7 +1907,17 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("monthlyAgentTable").innerHTML=renderAgentTable(monthlyAgentRows);
     const monthlyAgentAmount=monthRecords.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
     const monthlyBankAmount=monthRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-    document.getElementById("monthlyAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(monthRecords,range.end));
+    const staffMonthSummary = APP_MODE === "staff" ? readJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, null) : null;
+    const selectedMonthKey = String(year) + "-" + String(month + 1).padStart(2, "0");
+    const monthlyCardData = staffMonthSummary && staffMonthSummary.month === selectedMonthKey
+      ? {
+          associateAmount: Number(staffMonthSummary.associateAmount) || 0,
+          bankAmount: Number(staffMonthSummary.bankAmount) || 0,
+          totalAmount: (Number(staffMonthSummary.associateAmount) || 0) + (Number(staffMonthSummary.bankAmount) || 0),
+          associateDue: Number(staffMonthSummary.due) || 0
+        }
+      : dashboardAmountSummary(monthRecords, range.end);
+    document.getElementById("monthlyAccountingCards").innerHTML=renderDashboardAmountCards(monthlyCardData);
     document.getElementById("allAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(allRecords,today));
     const allCounts=[["ASSOCIATE",allRecords.entries.filter(e=>e.type==="agent").length],["BANK",allRecords.entries.filter(e=>e.type==="bank").length],["BGL",allRecords.entries.filter(e=>e.type==="bgl").length],["EXPENSE",allRecords.entries.filter(e=>e.type==="expense").length]];
     document.getElementById("allOverviewCounts").innerHTML=allCounts.map(([label,count])=>'<div class="dashboard-all-count"><span>'+label+'</span><strong>'+count+'</strong></div>').join("");
