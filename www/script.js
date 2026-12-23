@@ -42,6 +42,22 @@
       return fallback;
     }
   }
+  const STAFF_CACHE_RESET_KEY = "as_staff_cache_reset_v3";
+
+  // One-time safe reset for Staff devices. Supabase remains untouched and
+  // pending local work is preserved so a cache repair can never cause data loss.
+  function resetStaffCacheForFreshCloudLoad(profile) {
+    if (String(profile?.role || "").toUpperCase() !== "STAFF") return;
+    if (localStorage.getItem(STAFF_CACHE_RESET_KEY) === "done") return;
+    if (localStorage.getItem("as_cloud_sync_pending") === "1") {
+      console.warn("Staff cache reset deferred because local cloud sync is pending.");
+      return;
+    }
+    [STORAGE_KEYS.ENTRIES, STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.AGENTS,
+      STORAGE_KEYS.SYNCED_ENTRY_IDS, LOGIN_SNAPSHOT_KEY].forEach(key => localStorage.removeItem(key));
+    localStorage.setItem(STAFF_CACHE_RESET_KEY, "done");
+  }
+
   const CLOUD_SYNC_PENDING_KEY = "as_cloud_sync_pending";
   const CLOUD_LOCAL_REVISION_KEY = "as_cloud_local_revision_v1";
   const LOGIN_SNAPSHOT_KEY = "as_verified_login_snapshot_v2";
@@ -2065,6 +2081,7 @@ function ensureAgentRegistered(agentName) {
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
+      resetStaffCacheForFreshCloudLoad(profile);
       button.textContent = "Loading workspace…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
