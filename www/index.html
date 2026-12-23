@@ -1201,7 +1201,13 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const raw=localStorage.getItem("as_entries")||"[]", all=records();
     picker.min=all.length ? all.map(e=>String(e.dateKey||"")).sort()[0] : localDate();
     picker.max=localDate();
-    if(!userSelectedDate || picker.value < picker.min || picker.value > picker.max) picker.value=latestDate(all);
+    const newest=latestDate(all);
+    // Keep a manually chosen date while browsing, but automatically advance
+    // when newly synced entries arrive and the picker was following the prior latest date.
+    const newDataArrived=Boolean(lastData && raw!==lastData);
+    const wasFollowingLatest=Boolean(lastSelected && picker.value===lastSelected);
+    if(!userSelectedDate || picker.value < picker.min || picker.value > picker.max ||
+       (newDataArrived && wasFollowingLatest && newest>picker.value)) picker.value=newest;
     const date=picker.value||localDate();
     resizePanel();
     if(!force&&raw===lastData&&date===lastSelected) return;
