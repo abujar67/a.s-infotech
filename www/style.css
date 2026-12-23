@@ -15379,3 +15379,10 @@ html body[data-as-app-mode="staff"] #tabPayment #payAgentSnapshot:not(.hidden) {
   box-shadow:0 8px 18px rgba(32,80,125,.12), inset 0 1px 0 rgba(255,255,255,.9) !important;
   padding:10px 12px !important;
 }
+
+/* Remove pill/capsule look from Staff Payment tabs and fields. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab,
+html body[data-as-app-mode="staff"] #tabPayment #payAgentSelect,
+html body[data-as-app-mode="staff"] #tabPayment #payAmount {
+  border-radius:7px !important;
+}
