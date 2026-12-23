@@ -614,6 +614,7 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  // Login performance: cache-first Staff workspace with background cloud refresh.
   // Ask Supabase for the first missing date after the local Staff cache.
   // Always include today so edits/new entries made today are refreshed.
   function staffIncrementalFromDate() {
