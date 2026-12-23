@@ -216,6 +216,16 @@ async function main(req:Request){
       if(!admin)return requireAdmin();
       const id=String(body.data?.staffId||""),pin=String(body.data?.pin||"");
       if(!id||!/^\d{4}$/.test(pin))return json({success:false,message:"Invalid Staff ID or PIN."},400);
+      const {data:staffRow}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",id).maybeSingle();
+      if(!staffRow)return json({success:false,message:"Staff profile not found."},404);
+      const staffValue=staffRow.payload_json||{};
+      const {error:profileError}=await db.from("app_profiles").upsert({
+        account_id:id,
+        role:"STAFF",
+        mobile_number:mobile(staffValue.mobileNumber||staffValue.id||id),
+        profile_json:safeProfile(staffValue)
+      },{onConflict:"account_id"});
+      if(profileError)throw profileError;
       const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
       const verifier=await pinHash(pin,salt,iterations),digest=await hmac(authSecret(),"AS-DESK-PIN:"+pin);
       const {error}=await db.from("app_auth_credentials").upsert({account_id:id,role:"STAFF",lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations},{onConflict:"role,account_id"});
