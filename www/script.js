@@ -52,7 +52,8 @@
     ATTENDANCE: "as_staff_attendance",
     WEEKLY_FUND_EVENTS: "as_weekly_fund_events",
     WEEKLY_CLOSINGS: "as_weekly_closings",
-    SYNCED_ENTRY_IDS: "as_synced_entry_ids"
+    SYNCED_ENTRY_IDS: "as_synced_entry_ids",
+    STAFF_MONTHLY_SUMMARY: "as_staff_monthly_summary"
   };
 
   const D1_API_URL = "https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
@@ -543,6 +544,59 @@
         attendance = [];
         payments = [];
       }
+    }
+
+    if (APP_MODE === "staff" && String(profile?.role || "").toUpperCase() !== "ADMIN") {
+      // Keep only last working-day rows locally, but preserve compact monthly
+      // totals so the Staff Dashboard can still show the current month.
+      const summaryToday = todayDateKey();
+      const summaryMonth = summaryToday.slice(0, 7);
+      const remoteAgents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
+        ? remoteData.agents : localAgents;
+      const rateFor = (name) => {
+        const key = normalizeKey(name);
+        const a = remoteAgents && remoteAgents[key];
+        const rate = Number(a && a.rate);
+        return Number.isFinite(rate) && rate > 0 ? rate : 250;
+      };
+      const monthRows = entries.filter(item => {
+        const d = recordDateKey(item);
+        return d && d.slice(0, 7) === summaryMonth && d <= summaryToday;
+      });
+      const monthPayments = payments.filter(item => {
+        const d = recordDateKey(item);
+        return d && d.slice(0, 7) === summaryMonth && d <= summaryToday;
+      });
+      const assocRows = monthRows.filter(item => item.type === "agent");
+      const validAssoc = assocRows.filter(item => item.status !== "Rejected" && !isLegacyAssociateEntry(item));
+      const bankRows = monthRows.filter(item => item.type === "bank");
+      const bglRows = monthRows.filter(item => item.type === "bgl");
+      const expenseRows = monthRows.filter(item => item.type === "expense");
+      const associateAmount = validAssoc.reduce((sum, item) => sum + rateFor(item.agentName || item.associateName), 0);
+      const bankAmount = bankRows.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const bankCount = bankRows.reduce((sum, item) => sum + (Number(item.count || item.qty || item.pcs) > 0 ? Number(item.count || item.qty || item.pcs) : 1), 0);
+      const bglAmount = bglRows.reduce((sum, item) => sum + (Number(item.bglAmount) || 0), 0);
+      const bglDeposit = bglRows.reduce((sum, item) => sum + (Number(item.bglDeposit) || 0), 0);
+      const expenses = expenseRows.reduce((sum, item) => sum + (Number(item.total) || Number(item.expenses) || 0), 0)
+        + bglRows.reduce((sum, item) => sum + (Number(item.expenses) || 0), 0);
+      const associatePaid = monthPayments.filter(item => item.type !== "waiver").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const associateWaived = monthPayments.filter(item => item.type === "waiver").reduce((sum, item) => sum + (Number(item.waivedAmount) || 0), 0);
+      writeJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, {
+        month: summaryMonth,
+        associateEntries: assocRows.length,
+        associateValid: validAssoc.length,
+        associateRejected: assocRows.length - validAssoc.length,
+        associateAmount,
+        bankEntries: bankCount,
+        bankAmount,
+        bglEntries: bglRows.length,
+        bglAmount,
+        bglDeposit,
+        bglDue: Math.max(0, bglAmount - bglDeposit),
+        expenses,
+        collected: associatePaid,
+        due: Math.max(0, associateAmount - associatePaid - associateWaived)
+      });
     }
 
     if (APP_MODE === "staff" && String(profile?.role || "").toUpperCase() !== "ADMIN") {
@@ -1611,7 +1665,28 @@ function ensureAgentRegistered(agentName) {
       const host=document.getElementById(period.host);
       if(host) host.innerHTML=cards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
     };
-    renderCards(periods[2]);
+    const staffSummary = APP_MODE === "staff" ? readJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, null) : null;
+    if (staffSummary && staffSummary.month === today.slice(0, 7)) {
+      const summaryCards = [
+        ["ASSOC ENTRY", staffSummary.associateEntries, "green", "users"],
+        ["ASSOC AMT", "₹ " + Number(staffSummary.associateAmount || 0).toLocaleString("en-IN"), "green", "money"],
+        ["BANK ENTRY", staffSummary.bankEntries, "blue", "bank"],
+        ["BANK AMT", "₹ " + Number(staffSummary.bankAmount || 0).toLocaleString("en-IN"), "blue", "money"],
+        ["TOTAL ENTRY", Number(staffSummary.associateEntries || 0) + Number(staffSummary.bankEntries || 0), "indigo", "grid"],
+        ["TOTAL AMT", "₹ " + Number((staffSummary.associateAmount || 0) + (staffSummary.bankAmount || 0)).toLocaleString("en-IN"), "indigo", "money"],
+        ["COLLECTED", "₹ " + Number(staffSummary.collected || 0).toLocaleString("en-IN"), "teal", "check"],
+        ["DUES", "₹ " + Number(staffSummary.due || 0).toLocaleString("en-IN"), "red", "clock"],
+        ["BGL AMT", "₹ " + Number(staffSummary.bglAmount || 0).toLocaleString("en-IN"), "blue", "receipt"],
+        ["BGL DEP", "₹ " + Number(staffSummary.bglDeposit || 0).toLocaleString("en-IN"), "green", "down"],
+        ["BGL DUES", "₹ " + Number(staffSummary.bglDue || 0).toLocaleString("en-IN"), "red", "clock"],
+        ["EXPENSES", "₹ " + Number(staffSummary.expenses || 0).toLocaleString("en-IN"), "orange", "wallet"]
+      ];
+      const summaryPaths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
+      const host=document.getElementById("deskMonthlyCards");
+      if(host) host.innerHTML=summaryCards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+summaryPaths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
+    } else {
+      renderCards(periods[2]);
+    }
 
 
     const mode = "monthly";
