@@ -3500,6 +3500,9 @@ function handleAgentEntrySubmit(e) {
     }
   }
 
+  // Expose the existing permission-checked editor to the Staff Report edit controls.
+  window.asEditEntryRecord = (entryId) => editEntryRecord(entryId);
+
   function renderViewTab() {
     populateTodayAssociateExportSelect();
     const isTotal = !document.getElementById("viewTotalPanel").classList.contains("hidden");
@@ -4565,7 +4568,16 @@ function handleAgentEntrySubmit(e) {
     }
 
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, [])
-      .filter((payment) => registeredAssociateKeys.has(normalizeKey(payment.agentName)));
+      .filter((payment) => registeredAssociateKeys.has(normalizeKey(payment.agentName)))
+      .filter((payment) => {
+        if (APP_MODE !== "staff") return true;
+        const raw = String(payment.dateKey || payment.timestamp || "").slice(0, 10);
+        const now = new Date(); now.setHours(0, 0, 0, 0);
+        const start = new Date(now); start.setDate(start.getDate() - 6);
+        const min = start.getFullYear() + "-" + String(start.getMonth() + 1).padStart(2, "0") + "-" + String(start.getDate()).padStart(2, "0");
+        const max = todayDateKey();
+        return raw >= min && raw <= max;
+      });
     const historyEl = document.getElementById("paymentHistoryList");
     if (payments.length === 0) {
       historyEl.innerHTML = `<div class="empty-state">No payments recorded yet.</div>`;
