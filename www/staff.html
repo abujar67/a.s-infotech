@@ -1333,6 +1333,10 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   <div id="quickReportTotals" aria-label="Selected date totals"></div>
   <div class="quick-report-date"><label for="quickReportDate">DATE</label><input type="date" id="quickReportDate" aria-label="Report date"></div>
   <div id="quickReportGrid" aria-live="polite"></div>
+  <section class="staff-last-day-edit-box" aria-label="Last day's entry edit">
+    <div class="desk-section-heading">LAST DAY ENTRY EDIT</div>
+    <div id="staffLastDayEditList"></div>
+  </section>
 </div>
       <div class="crystal-report-tabs"><button type="button" data-crystal-report="associate" class="active">Assoc.</button><button type="button" data-crystal-report="ledger">Ledger</button><button type="button" data-crystal-report="entry">Report</button></div>
       <div id="crystalLedger" class="card hidden"><h3>Work Ledger</h3><select id="crystalLedgerAssociate" aria-label="Select Associate"></select><button class="btn btn-primary btn-block" id="crystalLedgerDownload" type="button">Download PDF</button></div>
@@ -1940,6 +1944,22 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if(!force&&raw===lastData&&date===lastSelected) return;
     lastData=raw; lastSelected=date;
     const day=all.filter(e=>String(e.dateKey||"")===date);
+    const editHost=document.getElementById("staffLastDayEditList");
+    if(editHost){
+      const editable=day.slice().sort((a,b)=>new Date(b.timestamp||b.dateKey)-new Date(a.timestamp||a.dateKey));
+      editHost.replaceChildren();
+      if(!editable.length){
+        const empty=document.createElement("div"); empty.className="quick-report-empty"; empty.textContent="No entries for this date."; editHost.appendChild(empty);
+      } else editable.forEach((entry,index)=>{
+        const row=document.createElement("div"); row.className="staff-edit-row";
+        const text=document.createElement("span"); text.className="staff-edit-text";
+        const type=String(entry.type||"").toUpperCase();
+        text.textContent=(index+1)+". "+type+" · "+(entry.customerName||entry.agentName||"Entry");
+        const button=document.createElement("button"); button.type="button"; button.className="staff-edit-btn"; button.textContent="EDIT";
+        button.addEventListener("click",(event)=>{event.preventDefault();event.stopPropagation();if(window.asEditEntryRecord) window.asEditEntryRecord(entry.id);});
+        row.append(text,button); editHost.appendChild(row);
+      });
+    }
     const agents=day.filter(e=>e.type==="agent"), banks=day.filter(e=>e.type==="bank");
     const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
     const counts=[["BANK",banks.length],["ASSOC",agents.length],["REJ",rejected],["TOTAL",banks.length+agents.length]];
