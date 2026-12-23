@@ -1885,7 +1885,7 @@ function ensureAgentRegistered(agentName) {
   }
 
   function showLoginLoadingWelcome(name) {
-    const estimate = 1;
+    const estimate = 5;
     const overlay = document.createElement("div");
     overlay.id = "loginLoadingWelcome";
     overlay.setAttribute("role", "status");
@@ -1975,14 +1975,16 @@ function ensureAgentRegistered(agentName) {
   }
 
   let staffPageRefreshPromise = null;
+  let staffDataLoadedForSession = false;
   async function refreshStaffPageData() {
     const current = getCurrentStaff();
-    if (!current || String(current.role || "").toUpperCase() === "ADMIN") return;
+    if (!current || String(current.role || "").toUpperCase() === "ADMIN" || staffDataLoadedForSession) return;
     if (staffPageRefreshPromise) return staffPageRefreshPromise;
     staffPageRefreshPromise = (async () => {
       try {
         const data = await loadCloudPages({ staffOnly: true });
         const refreshed = applyCloudData(data, current);
+        staffDataLoadedForSession = true;
         cloudSharedLastRefreshAt = Date.now();
         cloudAgentLastRefreshAt = Date.now();
         refreshAllViews();
@@ -2025,30 +2027,21 @@ function ensureAgentRegistered(agentName) {
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       button.textContent = "Loading workspace…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
-      const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 1000));
+      const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 5000));
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       let merged;
-      if (role === "STAFF") {
-        // PIN verification and workspace access must never depend on loading the
-        // complete D1 history. Use the authenticated profile immediately, then
-        // refresh shared data in the background.
-        merged = { staff: [profile] };
-        // Staff login stays local-first. Large cloud history is loaded only when
-        // View, Payment, or Due is opened, so opening the App is not blocked.
-      } else {
-        const revision = await getSnapshotRevision();
-        if (snapshotIsCurrent(profile, revision)) {
-          merged = { staff: readJSON(STORAGE_KEYS.STAFF, []) };
-        } else {
-          const data = await loadCloudPages();
-          await new Promise(resolve => setTimeout(resolve, 0));
-          merged = applyCloudData(data, profile);
-          rememberVerifiedSnapshot(profile, revision, data, merged);
-        }
-        cloudSharedLastRefreshAt = Date.now();
-        cloudAgentLastRefreshAt = Date.now();
-      }
+      // Load the complete role-appropriate workspace before opening the Desk.
+      // The Welcome screen remains for at least five seconds, so later pages
+      // can render from local memory without starting another cloud load.
+      const data = role === "STAFF"
+        ? await loadCloudPages({ staffOnly: true })
+        : await loadCloudPages();
+      merged = applyCloudData(data, profile);
+      if (role === "STAFF") staffDataLoadedForSession = true;
+      rememberVerifiedSnapshot(profile, null, data, merged);
+      cloudSharedLastRefreshAt = Date.now();
+      cloudAgentLastRefreshAt = Date.now();
       await welcomeMinimum;
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
@@ -2107,6 +2100,7 @@ function ensureAgentRegistered(agentName) {
     try { await callCloudApi("logout"); } catch (error) { console.warn("D1 logout request failed:", error); }
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+    staffDataLoadedForSession = false;
     adminUnlocked = false;
     adminSessionPin = "";
     document.getElementById("adminPanelModal").classList.add("hidden");
