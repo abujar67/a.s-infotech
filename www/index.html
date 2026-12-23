@@ -1417,6 +1417,57 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 #deskMonthlyCards .desk-metric-card:nth-child(10){--glass:#c7f3d5;--ink:#087342}
 #deskMonthlyCards .desk-metric-card:nth-child(11){--glass:#ffd8e0;--ink:#bd2347}
 #deskMonthlyCards .desk-metric-card:nth-child(12){--glass:#ffe2c7;--ink:#b34217}
+</style><style id="payment-history-full-height-final">
+@media(max-width:700px){
+  html body #mainApp #tabPayment.payment-single-screen:not(.hidden){
+    height:calc(100dvh - 150px)!important;
+    max-height:calc(100dvh - 150px)!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:4px!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-due-compact,
+  html body #mainApp #tabPayment .payment-cleared-compact{
+    display:none!important;
+  }
+  html body #mainApp #tabPayment .payment-entry-compact{
+    flex:0 0 auto!important;
+    padding-bottom:13px!important;
+    overflow:visible!important;
+  }
+  html body #mainApp #tabPayment .payment-inline-save{
+    position:relative!important;
+    top:8px!important;
+  }
+  html body #mainApp #tabPayment .payment-recent-compact{
+    display:flex!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+    margin:0!important;
+    padding:0 2px!important;
+  }
+  html body #mainApp #tabPayment #paymentHistoryList{
+    display:block!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-table-wrap{
+    height:100%!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  html body #mainApp #tabPayment #paymentCombinedPager{
+    flex:0 0 auto!important;
+    padding:4px 0 2px!important;
+  }
+}
 </style></body>
 </html>
 
