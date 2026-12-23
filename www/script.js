@@ -6416,8 +6416,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     cloudSharedLastRefreshAt = now;
     try {
       const revision = await getSnapshotRevision();
-      if (snapshotIsCurrent(profile, revision)) return;
-      const result = await callCloudApi("load");
+      const staffNeedsDelta = String(profile.role || "").toUpperCase() === "STAFF" &&
+        staffIncrementalFromDate() !== todayDateKey();
+      if (snapshotIsCurrent(profile, revision) && !staffNeedsDelta) return;
+      const result = String(profile.role || "").toUpperCase() === "STAFF"
+        ? { data: await loadCloudPages({ staffOnly: true, fromDate: staffIncrementalFromDate() }) }
+        : await callCloudApi("load");
       const before = [
         STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
         STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
