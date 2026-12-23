@@ -461,6 +461,33 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
 #quickReportPager button{border:1px solid #bdd9ef;border-radius:8px;background:#e7f2ff;color:#15528d;min-width:40px;height:28px;font-size:20px}
 #quickReportPager button:disabled{opacity:.35}
 </style>
+<style id="payment-one-screen-rebuild">
+@media(max-width:700px){
+ html,body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)),body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)) #mainApp{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important}
+ #mainApp #tabPayment.payment-single-screen:not(.hidden){height:calc(100dvh - 150px)!important;max-height:calc(100dvh - 150px)!important;min-height:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:4px!important;padding:4px!important;margin:0!important;overflow:hidden!important}
+ #tabPayment .payment-entry-compact{flex:0 0 auto!important;margin:0!important;padding:5px!important;min-height:0!important;overflow:hidden!important}
+ #tabPayment .payment-inline-form{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.62fr)!important;gap:4px!important;align-items:center!important}
+ #tabPayment .payment-inline-form .form-group{margin:0!important;min-width:0!important}
+ #tabPayment .payment-inline-form .payment-field-wrap,#tabPayment .payment-inline-form select,#tabPayment .payment-inline-form input{height:32px!important;min-height:32px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:4px 6px!important;font-size:11px!important}
+ #tabPayment .payment-inline-save{grid-column:1/-1!important;height:30px!important;min-height:30px!important;padding:3px!important;font-size:11px!important}
+ #tabPayment .payment-due-compact,#tabPayment .payment-cleared-compact,#tabPayment .payment-recent-compact{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;margin:0!important;padding:0 2px!important}
+ #tabPayment .payment-due-compact{flex:0 0 26%!important}
+ #tabPayment .payment-cleared-compact{flex:0 0 18%!important}
+ #tabPayment .payment-recent-compact{flex:1 1 0!important}
+ #tabPayment .form-title{font-size:11px!important;line-height:1!important;margin:0 0 3px!important;flex:0 0 auto!important}
+ #tabPayment #paymentAgentsSummary,#tabPayment #recentDueClearedList,#tabPayment #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:100%!important;overflow:hidden!important}
+ #tabPayment .payment-table-wrap{height:100%!important;max-height:100%!important;overflow:hidden!important}
+ #tabPayment .payment-data-table{width:100%!important;font-size:8px!important;line-height:1.05!important;border-spacing:0!important}
+ #tabPayment .payment-data-table th,#tabPayment .payment-data-table td{padding:2px 3px!important;white-space:nowrap!important}
+ #tabPayment .payment-data-table th{font-size:8px!important}
+ #tabPayment .payment-data-table tbody tr{height:16px!important}
+ #tabPayment .payment-history-table{display:none!important}
+ #tabPayment .payment-mini-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important;gap:2px!important}
+ #tabPayment .payment-mini-card{min-width:0!important;min-height:0!important;overflow:hidden!important;border:1px solid #cbd9e8!important;border-radius:5px!important;padding:2px 4px!important;font-size:8px!important;line-height:1.1!important;display:flex!important;justify-content:center!important;flex-direction:column!important}
+ #tabPayment .payment-mini-card strong{font-size:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ #tabPayment .payment-mini-card span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+}
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -795,62 +822,35 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
       </section>
 
       <!-- 3. PAYMENT TAB -->
-      <section id="tabPayment" class="tab-panel hidden">
-        <div id="crystalPaymentTotals" class="crystal-payment-totals"></div><div class="payment-section-tabs" id="paymentSectionTabs" style="border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important;" role="tablist" aria-label="Payment sections">
-          <button type="button" class="payment-section-tab active" data-payment-section="entry" role="tab" aria-selected="true">Payment</button>
-          <button type="button" class="payment-section-tab" data-payment-section="due" role="tab" aria-selected="false">Dues</button>
-          <button type="button" class="payment-section-tab" data-payment-section="paid" role="tab" aria-selected="false">History</button>
-        </div>
-        <div id="paymentSectionEntry" class="payment-section-panel" style="background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;">
-        <div class="payment-action-grid" style="background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;">
-        <div class="card">
-          <h3 class="form-title payment-box-title">Record Payment Made / Received</h3>
+      <section id="tabPayment" class="tab-panel hidden payment-single-screen">
+        <div class="payment-entry-compact card">
           <form id="paymentForm" class="payment-inline-form">
             <div class="form-group payment-inline-associate">
               <label class="visually-hidden" for="payAgentSelect">Associate *</label>
-              <div class="payment-field-wrap"><select id="payAgentSelect" required>
-                <option value="">Select</option>
-              </select></div>
+              <div class="payment-field-wrap"><select id="payAgentSelect" required><option value="">Select Associate</option></select></div>
             </div>
             <div class="form-group payment-inline-amount">
-              <label class="visually-hidden" for="payAmount">Amount (&#8377;) *</label>
-              <div class="payment-field-wrap"><input type="number" id="payAmount" min="0" step="0.01" placeholder="" required /></div>
+              <label class="visually-hidden" for="payAmount">Amount (₹) *</label>
+              <div class="payment-field-wrap"><input type="number" id="payAmount" min="0" step="0.01" inputmode="decimal" placeholder="Amount" required /></div>
             </div>
-            <button type="submit" id="submitPaymentBtn" class="btn btn-primary payment-inline-save">Save</button>
+            <button type="submit" id="submitPaymentBtn" class="btn btn-primary payment-inline-save">Save Payment</button>
           </form>
-          <div id="payAgentSnapshot" class="snapshot-box hidden" style="background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;"></div>
+          <div id="payAgentSnapshot" class="snapshot-box hidden"></div>
           <div id="payAgentWaiveAction"></div>
         </div>
-
-        <div class="card admin-waive-card" id="adminWaiveCard" hidden style="display:none!important">
-          <h3 class="form-title waive-box-title">Waive Associate Due</h3>
-          <div class="admin-waive-controls">
-            <div class="admin-waive-fields">
-              <div class="payment-field-wrap"><select id="adminWaiveAssociateSelect" aria-label="Select Assoc. to waive due">
-                <option value="">Select</option>
-              </select></div>
-              <div class="payment-field-wrap"><input type="number" id="adminWaiveAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="" aria-label="Waiver amount in rupees" /></div>
-            </div>
-            <button type="button" id="adminWaiveSelectedBtn" class="btn btn-primary" disabled>Save Waiver</button>
-          </div>
+        <div class="payment-due-compact">
+          <h3 class="form-title">Outstanding Due</h3>
+          <div id="paymentAgentsSummary" class="due-summary-list payment-table-host"></div>
         </div>
+        <div class="payment-cleared-compact">
+          <h3 class="form-title">Recently Due Cleared</h3>
+          <div id="recentDueClearedList" class="payment-mini-grid"></div>
         </div>
+        <div class="payment-recent-compact">
+          <h3 class="form-title">Last 20 Payments</h3>
+          <div id="paymentHistoryList" class="entries-list payment-table-host"></div>
         </div>
-
-        <div id="paymentSectionDue" class="payment-section-panel hidden" style="background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;">
-          <div class="card">
-            <h3 class="form-title">Outstanding Due</h3>
-            <div id="paymentAgentsSummary" class="due-summary-list payment-table-host"></div>
-          </div>
-        </div>
-
-        <div id="paymentSectionPaid" class="payment-section-panel hidden" style="background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;">
-          <div class="card">
-            <h3 class="form-title">Paid History</h3>
-            <div id="paymentHistoryList" class="entries-list payment-table-host"></div>
-          </div>
-        </div>
-    </section>
+      </section>
 
     <section id="tabSalary" class="tab-panel hidden">
       <div class="page-heading">
