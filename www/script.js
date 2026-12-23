@@ -6018,11 +6018,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const affectedPayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(x=>x&&(normalizeKey(x.agentKey||x.agentName)===key));
       let cloudSaved=false;
       try{
-        for(let offset=0;offset<affectedEntries.length||offset===0;offset+=500){
-          const chunk=affectedEntries.slice(offset,offset+500);
-          await callCloudApi("adminSync",{version:3,syncedAt:new Date().toISOString(),agents:data,entries:chunk,payments:offset===0?affectedPayments:[]});
-          if(affectedEntries.length===0)break;
-        }
+        await callCloudApi("updateAssociate",{oldKey,name,rate:newRate});
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
         cloudSaved=true;
       }catch(error){
