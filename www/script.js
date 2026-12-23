@@ -1885,7 +1885,8 @@ function ensureAgentRegistered(agentName) {
   }
 
   function showLoginLoadingWelcome(name) {
-    const estimate = 5;
+    const previousLoad = Number(localStorage.getItem("asLoginLoadSeconds") || 0);
+    const estimate = Number.isFinite(previousLoad) && previousLoad > 0 ? Math.max(1, Math.ceil(previousLoad)) : 5;
     const overlay = document.createElement("div");
     overlay.id = "loginLoadingWelcome";
     overlay.setAttribute("role", "status");
