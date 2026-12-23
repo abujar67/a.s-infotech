@@ -1885,7 +1885,7 @@ function ensureAgentRegistered(agentName) {
   }
 
   function showLoginLoadingWelcome(name) {
-    const estimate = 5;
+    const estimate = 1;
     const overlay = document.createElement("div");
     overlay.id = "loginLoadingWelcome";
     overlay.setAttribute("role", "status");
@@ -2025,7 +2025,7 @@ function ensureAgentRegistered(agentName) {
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       button.textContent = "Loading workspace…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
-      const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 5000));
+      const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 1000));
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       let merged;
