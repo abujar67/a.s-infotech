@@ -547,20 +547,15 @@
 
     if (APP_MODE === "staff" && String(profile?.role || "").toUpperCase() !== "ADMIN") {
       const today = todayDateKey();
-      const todayDate = new Date(today + "T12:00:00");
-      const sevenDayStart = new Date(todayDate);
-      sevenDayStart.setDate(sevenDayStart.getDate() - 6);
-      const sevenStart = sevenDayStart.getFullYear() + "-" + String(sevenDayStart.getMonth() + 1).padStart(2, "0") + "-" + String(sevenDayStart.getDate()).padStart(2, "0");
-      const monthStart = today.slice(0, 7) + "-01";
-      entries = entries.filter((item) => {
-        const date = recordDateKey(item);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return false;
-        return date >= sevenStart;
-      });
-      payments = payments.filter((item) => {
-        const date = recordDateKey(item);
-        return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= sevenStart && date <= today;
-      });
+      // Staff workspace shows the latest working day, not only today's date.
+      // This keeps the app useful when today has no entry yet.
+      const availableDates = entries
+        .map(item => recordDateKey(item))
+        .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
+        .sort();
+      const lastWorkingDate = availableDates.length ? availableDates[availableDates.length - 1] : today;
+      entries = entries.filter((item) => recordDateKey(item) === lastWorkingDate);
+      payments = payments.filter((item) => recordDateKey(item) === lastWorkingDate);
     }
 
     const agents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
