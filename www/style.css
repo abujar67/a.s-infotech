@@ -15343,3 +15343,13 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   position:relative !important;
   top:24px !important;
 }
+
+/* Remove the outer capsule under Staff Payment/Dues/History tabs. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
