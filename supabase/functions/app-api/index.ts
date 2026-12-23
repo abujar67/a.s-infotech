@@ -140,7 +140,12 @@ async function main(req:Request){
         if(admin)return true;
         if(ADMIN_ONLY.has(name))return false;
         if(name==="staff"||name==="agents")return true;
-        const value=row.payload_json||{};
+        const value={...(row.payload_json||{})};
+        // Use indexed row metadata when a legacy payload omitted Staff/scope fields.
+        if(!value.staffId&&row.staff_id)value.staffId=row.staff_id;
+        if(!value.staffMobileNumber&&row.staff_id)value.staffMobileNumber=row.staff_id;
+        if(!value.bankName&&row.bank_name)value.bankName=row.bank_name;
+        if(!value.branchName&&row.branch_name)value.branchName=row.branch_name;
         // Staff receives only the current month's entries. Older records remain
         // safely stored in Supabase and remain fully available to Admin.
         if(!admin && name==="entries"){
@@ -159,7 +164,14 @@ async function main(req:Request){
           if(!ownerIsStaff)return true;
         }
         return belongs(value,user)||sameBranch(value,user,staffRows);
-      }).map(row=>({id:row.record_id,value:name==="staff"?safeProfile(row.payload_json):row.payload_json}));
+      }).map(row=>{
+        const value={...(row.payload_json||{})};
+        if(!value.staffId&&row.staff_id)value.staffId=row.staff_id;
+        if(!value.staffMobileNumber&&row.staff_id)value.staffMobileNumber=row.staff_id;
+        if(!value.bankName&&row.bank_name)value.bankName=row.bank_name;
+        if(!value.branchName&&row.branch_name)value.branchName=row.branch_name;
+        return {id:row.record_id,value:name==="staff"?safeProfile(value):value};
+      });
     };
     if(action==="me")return json({success:true,profile:user});
     if(action==="dataRevision"){
