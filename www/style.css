@@ -15408,3 +15408,22 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentForm .payment-field-wrap
   background:transparent !important;
   box-shadow:none !important;
 }
+
+/* Staff Payment tab clipping and excessive gap fix. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  height:auto !important;
+  min-height:0 !important;
+  overflow:visible !important;
+  align-items:stretch !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab {
+  height:auto !important;
+  min-height:39px !important;
+  line-height:1.15 !important;
+  overflow:visible !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  top:8px !important;
+}
