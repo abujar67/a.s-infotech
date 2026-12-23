@@ -15078,3 +15078,20 @@ body[data-as-app-mode="staff"] .staff-report-result-text small {
 }
 body[data-as-app-mode="staff"] .staff-report-result-text strong { font-size:10px; color:#173f68; }
 body[data-as-app-mode="staff"] .staff-report-result-text small { font-size:9px; color:#63819d; font-weight:800; }
+
+/* Staff Payment: only Payment, Dues and History tabs. */
+body[data-as-app-mode="staff"] #adminWaiveCard { display:none !important; }
+body[data-as-app-mode="staff"] #tabPayment .payment-action-grid { grid-template-columns:1fr !important; }
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab {
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  min-width:0 !important;
+}
+body[data-as-app-mode="staff"] #tabPayment .payment-section-panel:not(.hidden) { display:block !important; }
