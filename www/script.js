@@ -5988,9 +5988,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
     if(ratesRepaired&&adminUnlocked){writeJSON(STORAGE_KEYS.AGENTS,activeAgents);queueCloudAutoSync(300);}
     const sorted=Object.entries(activeAgents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
-    const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior), editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
+    const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior), editing=!!chosen, item=editing?chosen[1]:{};
     box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Assoc.</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Assoc. --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
-    <button type="button" class="btn btn-outline btn-block admin-edit-master-btn" id="adminEditAssociateBtn">Edit Associate</button>
+    
     ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen[1].name||chosen[0])}</strong><span class="badge badge-agent">Rate: ${formatMoney(chosen[1].rate||0)}</span></div></div>`:"<div class='empty-state'>No associates available.</div>"}
     <form class="admin-form-box admin-associate-form ${editing?"":"hidden"}" id="adminAssociateForm"><h4>Edit Associate</h4><input type="hidden" id="associateOriginalKey" value="${editing?escapeHtml(chosen[0]):""}">
     <div class="form-group"><label for="associateNameInput">Associate Name *</label><input id="associateNameInput" required value="${escapeHtml(item.name||"")}" placeholder="Enter Associate Name"></div>
@@ -6002,8 +6002,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       box.dataset.editingAssociate=select.value?"1":"0";
       renderAdminAgentRatesTab();
     });
-    const associateEditBtn=box.querySelector("#adminEditAssociateBtn");
-    if(associateEditBtn){associateEditBtn.addEventListener("click",()=>{if(chosen){box.dataset.editingAssociate="1";renderAdminAgentRatesTab();}else{showToast("প্রথমে একজন Associate select করুন.","error");}});}
     box.querySelector("[data-edit-associate]")?.addEventListener("click",()=>{box.dataset.editingAssociate="1";renderAdminAgentRatesTab();});
     box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
     const rate=box.querySelector("#associateRateInput");
