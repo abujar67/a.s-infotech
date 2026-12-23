@@ -454,6 +454,9 @@
         const staffProfiles = Array.isArray(staff) ? staff : [];
         const canonicalBranch = (value) => normalizeKey(String(value || "").replace(/[._-]+/g, " ").replace(/\s+branch$/i, "").trim());
         const inSameScope = (item) => {
+          // Own Staff records must remain visible even if legacy rows lack
+          // normalized Bank/Branch fields.
+          if (belongsToProfile(item)) return true;
           let itemBank = item.bankName || item.bank || "";
           let itemBranch = item.branchName || item.branch || "";
           if (!itemBank || !itemBranch) {
