@@ -14987,3 +14987,27 @@ body[data-as-app-mode="staff"] #staffLastDayEditList { margin: 8px 0 84px; }
 body[data-as-app-mode="staff"] .staff-edit-row { display:flex; align-items:center; gap:8px; padding:8px 10px; margin:5px 0; border-radius:14px; background:rgba(255,255,255,.72); box-shadow:0 5px 15px rgba(20,54,92,.12); }
 body[data-as-app-mode="staff"] .staff-edit-row .staff-edit-text { flex:1; min-width:0; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 body[data-as-app-mode="staff"] .staff-edit-row .staff-edit-btn { flex:0 0 auto; min-height:30px; padding:5px 10px; border:0; border-radius:999px; background:linear-gradient(135deg,#52b6ff,#1266bd); color:#fff; font-size:10px; font-weight:800; }
+
+
+/* Final Staff mobile navigation alignment. */
+body[data-as-app-mode="staff"] #bottomNav {
+  left: 0 !important;
+  right: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+  box-sizing: border-box !important;
+}
+body[data-as-app-mode="staff"] #bottomNav .nav-item {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 2px !important;
+  padding-left: 1px !important;
+  padding-right: 1px !important;
+  justify-self: stretch !important;
+}
