@@ -38,59 +38,9 @@
   </style>
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
-<style>
-html body #adminPanelModal#adminPanelModal .modal-header #closeAdminPanelBtn#closeAdminPanelBtn {position:static!important;margin-left:auto!important;flex:0 0 auto!important;width:auto!important;padding:8px 10px!important;color:#b00035!important;font-weight:850!important;font-size:12px!important;border-radius:11px!important}
-html body #adminPanelModal#adminPanelModal .modal-header h3 {min-width:0!important;font-size:clamp(14px,4vw,21px)!important}
-</style>
-<style>
-html body #adminPanelModal#adminPanelModal #adminTabReports > .admin-form-box:first-child,
-html body #adminPanelModal#adminPanelModal #tabLogs > .page-heading,
-html body #adminPanelModal#adminPanelModal #weeklyClosingCapture > .page-heading,
-html body #adminPanelModal#adminPanelModal #tabPayment > .page-heading {display:none!important}
-html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs,#weeklyClosingCapture,#adminTabReports) {padding:4px!important;margin:0!important;gap:6px!important;min-height:0!important}
-html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) .card {padding:8px!important;margin:4px 0!important;gap:6px!important}
-html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) .form-group {margin:0!important;gap:3px!important}
-html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) :is(input:not([type=hidden]),select) {min-height:36px!important;padding:6px 8px!important}
-html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) .btn {min-height:34px!important;padding:6px 8px!important}
-html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) :is(.form-title,.weekly-report-heading,h4) {margin:3px 0!important;line-height:1.2!important}
-html body #adminPanelModal#adminPanelModal :is(.weekly-select-grid,.weekly-closing-actions,.payment-action-grid,.payment-section-tabs,.accounting-cards) {gap:6px!important;margin-block:4px!important}
-html body #adminPanelModal#adminPanelModal #tabLogs .page-heading p {display:none!important}
-html body #adminPanelModal#adminPanelModal #tabLogs .weekly-closing-table :is(td,th) {padding:5px 6px!important}
-</style>
-<style>
-html body #adminPanelModal#adminPanelModal .modal-card {row-gap:4px!important}
-html body #adminPanelModal#adminPanelModal .modal-header {margin-bottom:0!important}
-html body #adminPanelModal#adminPanelModal #adminSectionTop {margin-top:0!important;margin-bottom:4px!important}
-html body #adminPanelModal#adminPanelModal .admin-tab-content {margin-top:0!important;padding-top:0!important}
-html body #adminPanelModal#adminPanelModal :is(#adminViewDeskHost,#adminFinancePaymentHost,#adminSubNav,#tabView,#tabPayment,#tabLogs) {margin-top:0!important;padding-top:0!important}
-html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {margin-top:0!important}
 
-</style><style id="admin-layout-clean">
-#adminPanelModal>.modal-card{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:0!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;min-height:0!important}
-#adminPanelModal .modal-header{order:0;flex:0 0 auto}
-#adminPanelModal #adminSectionTop{order:1;flex:0 0 auto;margin:0!important;padding:5px 10px}
-#adminPanelModal #adminNewBackBtn,#adminPanelModal #adminHomeWelcome,#adminPanelModal #managementChoiceScreen{display:none!important}
-#adminPanelModal #adminSubNav{order:2!important;flex:0 0 auto!important;position:static!important;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;margin:0!important;padding:4px 6px;transform:none!important}
-#adminPanelModal #adminSubNav.hidden{display:none!important}
-#adminPanelModal #adminSubNav .admin-sub-nav-item{flex:1 0 auto;white-space:nowrap;padding:7px 5px;font-size:11px}
-#adminPanelModal .admin-tab-content:not(.hidden){order:3!important;display:block!important;flex:1 1 0!important;min-height:0!important;overflow:hidden!important;position:static!important;transform:none!important;margin:0!important;padding:4px 8px!important;align-self:stretch!important;align-content:start!important;justify-content:flex-start!important}
-#adminPanelModal .admin-tab-content:not(.hidden)>:first-child{margin-top:0!important}
-#adminPanelModal #adminPager{order:4!important;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:#eaf4fc}
-#adminPanelModal #adminPager.hidden{display:none!important}
-#adminPanelModal #adminPager button{border:1px solid #b7d9ee;background:white;color:#185b8e;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700}
-#adminPanelModal #adminPager button:disabled{opacity:.35}
-#adminPanelModal #adminPageCount{font-size:11px}
-#adminPanelModal .admin-page-hidden{display:none!important}
-#adminPanelModal #adminPrimaryNav{order:5!important;display:flex!important;flex-wrap:nowrap!important;position:static!important;flex:0 0 auto!important;gap:3px!important;width:100%;padding:5px 3px;background:rgba(239,248,255,.97);margin:0!important}
-#adminPanelModal #adminPrimaryNav .admin-primary-item{flex:1 1 0!important;min-width:0!important;width:20%!important;padding:7px 1px!important}
-#adminPanelModal #adminPrimaryNav .admin-primary-item strong{font-size:9px!important}
-#adminPanelModal .settings-launch-grid:not(.hidden){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#adminPanelModal .settings-launch-grid .settings-launch-btn{min-width:0;padding:9px 2px;display:flex;justify-content:center;text-align:center}
-#adminPanelModal .settings-launch-grid .settings-launch-btn strong{font-size:10px;overflow-wrap:anywhere}
-#adminPanelModal .settings-launch-grid .settings-launch-btn small,#adminPanelModal .settings-launch-grid .settings-launch-arrow{display:none}
-#adminPanelModal .admin-settings-log-tabs{display:flex;gap:8px}
-#adminPanelModal .admin-settings-log-tabs button{flex:1;min-width:0}
-</style>
+
+
 <style>
 /* Keep the Report page within the mobile viewport. */
 html:has(#mainApp:not(.hidden) #tabDue:not(.hidden)),
