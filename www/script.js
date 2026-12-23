@@ -340,6 +340,11 @@
   }
 
   async function loadCloudPages(options = {}) {
+    if (options.staffOnly && APP_MODE === "staff") {
+      const start = new Date(todayDateKey() + "T12:00:00Z");
+      start.setUTCDate(start.getUTCDate() - 6);
+      options = { ...options, fromDate: start.toISOString().slice(0, 10) };
+    }
     const names = options.staffOnly ? ["staff","entries","agents","payments"] : ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
     const data = { version: 3, syncedAt: new Date().toISOString() };
     let index = 0;
@@ -542,7 +547,7 @@
       entries = entries.filter((item) => {
         const date = String(item?.dateKey || item?.date || "").slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return false;
-        return item?.type === "bgl" ? date >= monthStart : date >= sevenStart;
+        return date >= sevenStart;
       });
       payments = payments.filter((item) => {
         const date = String(item?.dateKey || item?.timestamp || "").slice(0, 10);
