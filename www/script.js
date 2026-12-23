@@ -4652,7 +4652,15 @@ function handleAgentEntrySubmit(e) {
     const historySection = historyEl?.closest(".payment-recent-compact");
     if (dueSection) dueSection.style.display = "none";
     if (clearedSection) clearedSection.style.display = "none";
-    if (historySection) { historySection.style.flex = "1 1 100%"; historySection.style.width = "100%"; }
+    // Place the associate payment history immediately below the Save Payment form.
+    const paymentEntry = document.querySelector("#tabPayment .payment-entry-compact");
+    if (historySection && paymentEntry && paymentEntry.parentNode) {
+      paymentEntry.insertAdjacentElement("afterend", historySection);
+      historySection.style.display = "block";
+      historySection.style.flex = "1 1 100%";
+      historySection.style.width = "100%";
+      historySection.style.marginTop = "8px";
+    }
     const paymentHeading = historySection?.querySelector(".form-title");
     if (paymentHeading) paymentHeading.textContent = "Assoc. Payment history";
 
@@ -4682,12 +4690,12 @@ function handleAgentEntrySubmit(e) {
       historyEl.style.display = "block";
       historyEl.innerHTML = visibleRows.length ? `
         <div class="payment-table-wrap">
-          <table class="payment-data-table">
-            <thead><tr><th>No.</th><th>Associate</th><th>Amt</th><th>Paid</th><th>Due</th></tr></thead>
+          <table class="payment-data-table" style="width:100%;table-layout:fixed;border-collapse:collapse">
+            <colgroup><col style="width:43%"><col style="width:19%"><col style="width:19%"><col style="width:19%"></colgroup>
+            <thead><tr><th style="text-align:left;padding-left:6px">Name</th><th>Amt.</th><th>Paid</th><th>Due</th></tr></thead>
             <tbody>${visibleRows.map((row,index) => `
               <tr>
-                <td>${String(page*pageSize+index+1).padStart(2,"0")}</td>
-                <td class="payment-name-cell">${escapeHtml(row.name)}</td>
+                <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(page*pageSize+index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
                 <td>${formatMoney(row.amount)}</td>
                 <td>${formatMoney(row.paid)}</td>
                 <td class="payment-due-value">${row.due>0?formatMoney(row.due):"₹0"}</td>
