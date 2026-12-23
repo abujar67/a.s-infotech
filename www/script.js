@@ -4655,13 +4655,6 @@ function handleAgentEntrySubmit(e) {
     if (historySection) { historySection.style.flex = "1 1 100%"; historySection.style.width = "100%"; }
     const paymentHeading = historySection?.querySelector(".form-title");
     if (paymentHeading) paymentHeading.textContent = "Outstanding Due & Last 7 Days Payments";
-    if (historyEl) {
-      historyEl.classList.add("payment-mini-grid");
-      historyEl.style.display = "grid";
-      historyEl.style.gridTemplateColumns = "repeat(2,minmax(0,1fr))";
-      historyEl.style.setProperty("grid-template-rows", "repeat(10,minmax(0,1fr))", "important");
-      historyEl.style.gap = "4px";
-    }
 
     const paymentDate = (p) => {
       const raw = p.timestamp || p.dateKey || p.date || p.paymentDate || "";
@@ -4677,48 +4670,61 @@ function handleAgentEntrySubmit(e) {
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const sevenDaysAgo = new Date(startOfToday);
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-    const dueRows = sorted.filter(a => Number(a.dueAmount) > 0).map(a => ({
-      kind:"due", name:a.name, amount:Number(a.dueAmount)||0, detail:"OUTSTANDING DUE",
-      sortDate:0, associate:a
-    }));
-    const recentPayments = readJSON(STORAGE_KEYS.PAYMENTS, [])
+    const endOfToday = new Date(startOfToday.getTime() + 86400000);
+    const paymentTotals = new Map();
+    readJSON(STORAGE_KEYS.PAYMENTS, [])
       .filter(p => registeredAssociateKeys.has(normalizeKey(p.agentName)))
-      .map(p => ({...p, _paymentDate:paymentDate(p)}))
-      .filter(p => p._paymentDate && p._paymentDate >= sevenDaysAgo && p._paymentDate < new Date(startOfToday.getTime()+86400000))
-      .sort((a,b) => b._paymentDate-a._paymentDate)
-      .map(p => ({
-        kind:"payment", name:p.agentName||"-",
-        amount:Number(p.type==="waiver" ? p.waivedAmount : p.amount)||0,
-        detail:(p.type==="waiver" ? "WAIVED " : "PAID ") + formatMoney(Number(p.type==="waiver" ? p.waivedAmount : p.amount)||0),
-        date:p._paymentDate, sortDate:p._paymentDate.getTime(), payment:p
-      }));
-    const combinedRows = [...dueRows, ...recentPayments];
+      .forEach(p => {
+        const date = paymentDate(p);
+        if (!date || date < sevenDaysAgo || date >= endOfToday) return;
+        const key = normalizeKey(p.agentName);
+        const amount = Number(p.type === "waiver" ? p.waivedAmount : p.amount) || 0;
+        const current = paymentTotals.get(key) || { amount:0, latest:null };
+        current.amount += amount;
+        if (!current.latest || date > current.latest) current.latest = date;
+        paymentTotals.set(key,current);
+      });
+    const combinedRows = sorted.map(a => {
+      const payment = paymentTotals.get(normalizeKey(a.name)) || {amount:0,latest:null};
+      return {name:a.name,due:Math.max(0,Number(a.dueAmount)||0),paid:payment.amount,latest:payment.latest};
+    }).filter(row => row.due > 0 || row.paid > 0)
+      .sort((a,b) => (b.due>0)-(a.due>0) || b.due-a.due || (b.latest?.getTime()||0)-(a.latest?.getTime()||0) || a.name.localeCompare(b.name));
+
     let pager = document.getElementById("paymentCombinedPager");
-    if (!pager && historyEl) {
+    if (!pager && historySection) {
       pager = document.createElement("div");
       pager.id = "paymentCombinedPager";
-      pager.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px";
-      historySection?.appendChild(pager);
+      pager.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px";
+      historySection.appendChild(pager);
     }
     const pageSize = 20;
-    const pageCount = Math.max(1, Math.ceil(combinedRows.length/pageSize));
-    window.__asPaymentCombinedPage = Math.min(Math.max(0, Number(window.__asPaymentCombinedPage)||0), pageCount-1);
+    const pageCount = Math.max(1,Math.ceil(combinedRows.length/pageSize));
+    window.__asPaymentCombinedPage = Math.min(Math.max(0,Number(window.__asPaymentCombinedPage)||0),pageCount-1);
     const page = window.__asPaymentCombinedPage;
     const visibleRows = combinedRows.slice(page*pageSize,(page+1)*pageSize);
     if (historyEl) {
-      historyEl.innerHTML = visibleRows.length ? visibleRows.map((row,index) => {
-        const number = page*pageSize+index+1;
-        const dateText = row.kind==="due" ? "STILL DUE" : row.date.toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit"});
-        return '<div class="payment-mini-card" style="min-height:0"><strong>'+String(number).padStart(2,"0")+'. '+escapeHtml(row.name)+'</strong><span style="color:'+(row.kind==="due"?'#dc2626':'#15803d')+'">'+escapeHtml(row.kind==="due" ? "DUE "+formatMoney(row.amount) : dateText+" · "+row.detail)+'</span></div>';
-      }).join("") : '<div class="empty-state">No outstanding due or payments in the last 7 days.</div>';
+      historyEl.classList.remove("payment-mini-grid");
+      historyEl.style.display = "block";
+      historyEl.innerHTML = visibleRows.length ? `
+        <div class="payment-table-wrap">
+          <table class="payment-data-table">
+            <thead><tr><th>Associate</th><th>Due</th><th>Paid (7 Days)</th></tr></thead>
+            <tbody>${visibleRows.map((row,index) => `
+              <tr>
+                <td class="payment-name-cell">${String(page*pageSize+index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
+                <td class="payment-due-value">${row.due>0?formatMoney(row.due):"—"}</td>
+                <td>${row.paid>0?formatMoney(row.paid):"—"}</td>
+              </tr>`).join("")}</tbody>
+          </table>
+        </div>` : '<div class="empty-state">No outstanding due or payments in the last 7 days.</div>';
     }
     if (pager) {
-      pager.innerHTML = '<span>Showing '+(combinedRows.length ? page*pageSize+1 : 0)+'–'+Math.min((page+1)*pageSize,combinedRows.length)+' of '+combinedRows.length+'</span><span style="display:flex;gap:6px"><button type="button" class="btn btn-sm" data-payment-page="prev" '+(page===0?'disabled':'')+'>PREVIOUS</button><button type="button" class="btn btn-primary btn-sm" data-payment-page="next" '+(page>=pageCount-1?'disabled':'')+'>NEXT</button></span>';
+      pager.innerHTML = '<span>Showing '+(combinedRows.length?page*pageSize+1:0)+'–'+Math.min((page+1)*pageSize,combinedRows.length)+' of '+combinedRows.length+'</span><span style="display:flex;gap:6px"><button type="button" class="btn btn-sm" data-payment-page="prev" '+(page===0?'disabled':'')+'>PREVIOUS</button><button type="button" class="btn btn-primary btn-sm" data-payment-page="next" '+(page>=pageCount-1?'disabled':'')+'>NEXT</button></span>';
       if (pager.dataset.bound!=="1") {
         pager.dataset.bound="1";
         pager.addEventListener("click",e=>{
           const b=e.target.closest("[data-payment-page]");
-          if(!b || b.disabled)return;
+          if(!b||b.disabled)return;
           window.__asPaymentCombinedPage=Math.max(0,(Number(window.__asPaymentCombinedPage)||0)+(b.dataset.paymentPage==="next"?1:-1));
           renderPaymentTab();
         });
