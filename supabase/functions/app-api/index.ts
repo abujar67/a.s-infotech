@@ -203,7 +203,7 @@ async function main(req:Request){
       const {data:oldRow,error:oldError}=await db.from("app_records").select("payload_json").eq("collection","agents").eq("record_id",oldKey).maybeSingle();
       if(oldError)throw oldError;
       const oldValue=oldRow?.payload_json||{};
-      const value={...oldValue,id:newKey,name,rate,ratePolicyVersion:"v2",discountPercent:Math.max(0,(300-rate)/300*100),testOnly:false};
+      const value={...oldValue,id:newKey,name,rate,ratePolicyVersion:"flat-250-2026-12-21",discountPercent:Math.max(0,(300-rate)/300*100),testOnly:false};
       const {error:agentError}=await db.from("app_records").upsert({
         collection:"agents",record_id:newKey,record_type:"agents",payload_json:value,updated_at:new Date().toISOString()
       },{onConflict:"collection,record_id"});
