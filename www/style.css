@@ -15353,3 +15353,29 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   background:transparent !important;
   box-shadow:none !important;
 }
+
+/* Staff flat glass card treatment: tabs, associate selector and details. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  gap:8px !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab,
+html body[data-as-app-mode="staff"] #tabPayment #payAgentSelect,
+html body[data-as-app-mode="staff"] #tabPayment #payAmount {
+  border-radius:14px !important;
+  border:1px solid rgba(160,201,229,.72) !important;
+  background:rgba(255,255,255,.76) !important;
+  box-shadow:0 7px 16px rgba(32,80,125,.12), inset 0 1px 0 rgba(255,255,255,.92) !important;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+html body[data-as-app-mode="staff"] #tabPayment #tabPayment .payment-section-tab.active,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab.active {
+  box-shadow:0 8px 18px rgba(28,91,147,.22), inset 0 1px 0 rgba(255,255,255,.68) !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #payAgentSnapshot:not(.hidden) {
+  border:1px solid rgba(153,199,224,.72) !important;
+  border-radius:16px !important;
+  background:rgba(255,255,255,.72) !important;
+  box-shadow:0 8px 18px rgba(32,80,125,.12), inset 0 1px 0 rgba(255,255,255,.9) !important;
+  padding:10px 12px !important;
+}
