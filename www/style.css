@@ -15232,3 +15232,52 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   transform: none !important;
   margin-top: 0 !important;
 }
+
+/* Staff Payment tabs: separate capsule buttons, no outer capsule. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:9px !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab {
+  min-height:39px !important;
+  border:1px solid transparent !important;
+  border-radius:999px !important;
+  font-size:.78rem !important;
+  font-weight:900 !important;
+  letter-spacing:.01em;
+  box-shadow:0 7px 14px rgba(27,70,111,.16), inset 0 1px 0 rgba(255,255,255,.82) !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="entry"] {
+  color:#075aa8 !important; -webkit-text-fill-color:#075aa8 !important;
+  background:linear-gradient(145deg,#e9f7ff,#8bd2ff) !important;
+  border-color:#72bce9 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="due"] {
+  color:#a53555 !important; -webkit-text-fill-color:#a53555 !important;
+  background:linear-gradient(145deg,#fff0f4,#ffb1c1) !important;
+  border-color:#e697aa !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="paid"] {
+  color:#087b55 !important; -webkit-text-fill-color:#087b55 !important;
+  background:linear-gradient(145deg,#eafff5,#9ee7c5) !important;
+  border-color:#75cda8 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab.active {
+  color:#fff !important; -webkit-text-fill-color:#fff !important;
+  transform:translateY(-1px);
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="entry"].active {
+  background:linear-gradient(135deg,#39b8ff,#0765b7) !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="due"].active {
+  background:linear-gradient(135deg,#ff7791,#b52f51) !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="paid"].active {
+  background:linear-gradient(135deg,#42cf92,#078052) !important;
+}
