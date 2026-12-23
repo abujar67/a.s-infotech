@@ -14950,3 +14950,40 @@ html body #adminPanelModal #adminPageNext{min-height:36px!important;touch-action
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) { #toast.toast { animation: none; } }
+
+
+/* Separate Staff App: fixed shell, sticky navigation, no browser-level scrolling. */
+body[data-as-app-mode="staff"] {
+  overflow: hidden !important;
+  height: 100dvh !important;
+  overscroll-behavior: none !important;
+}
+body[data-as-app-mode="staff"] #mainApp {
+  height: calc(100dvh - 76px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+body[data-as-app-mode="staff"] #mainApp > .tab-panel:not(.hidden) {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  scrollbar-width: none !important;
+}
+body[data-as-app-mode="staff"] #mainApp > .tab-panel:not(.hidden)::-webkit-scrollbar { display: none !important; }
+body[data-as-app-mode="staff"] #bottomNav {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 1000 !important;
+  margin: 0 !important;
+  padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+}
+body[data-as-app-mode="staff"] .as-mode-hidden { display: none !important; }
+body[data-as-app-mode="staff"] #staffLastDayEditList { margin: 8px 0 84px; }
+body[data-as-app-mode="staff"] .staff-edit-row { display:flex; align-items:center; gap:8px; padding:8px 10px; margin:5px 0; border-radius:14px; background:rgba(255,255,255,.72); box-shadow:0 5px 15px rgba(20,54,92,.12); }
+body[data-as-app-mode="staff"] .staff-edit-row .staff-edit-text { flex:1; min-width:0; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+body[data-as-app-mode="staff"] .staff-edit-row .staff-edit-btn { flex:0 0 auto; min-height:30px; padding:5px 10px; border:0; border-radius:999px; background:linear-gradient(135deg,#52b6ff,#1266bd); color:#fff; font-size:10px; font-weight:800; }
