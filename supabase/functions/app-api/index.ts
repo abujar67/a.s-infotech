@@ -477,6 +477,33 @@ async function main(req:Request){
       if(error)throw error;return json({success:true,data:value});
     }
     if(action==="adminD1PrimaryReadiness")return admin?json({success:true,data:{readyForCutoverReview:false,note:"Supabase is the new primary store. Legacy D1 cutover checks do not apply.",collectionChecks:{},safetyChecks:{}}}):requireAdmin();
+    if(action==="adminRecoveryImport"){
+      if(!admin)return requireAdmin();
+      const d=body.data||{},items=d.entries,mode=d.mode;
+      if(!["preview","execute"].includes(mode)||!Array.isArray(items)||items.length<1||items.length>100||d.date!=="2026-12-23")return json({success:false,message:"Invalid recovery batch."},400);
+      const staff=await getStaffRows(db);
+      const matches=staff.filter((v:any)=>norm(v.name)==="ripon"&&norm(v.bankName||v.bank)==="union bank of india"&&norm(v.branchName||v.branch)==="suri"&&norm(v.status)==="active");
+      if(matches.length!==1||!matches[0].id)return json({success:false,message:"Exactly one active RIPON staff profile in SURI is required."},409);
+      const owner=matches[0],ids=new Set<string>(),rows:any[]=[];
+      for(const v of items){
+        if(!v||typeof v.id!=="string"||!v.id||v.id.length>200||ids.has(v.id)||v.dateKey!==d.date||!["agent","bank","bgl"].includes(v.type)||norm(v.bankName)!=="union bank of india"||norm(v.branchName)!=="suri"||v.staffId!=="46a7f54f-cf9e-428f-b170-d903816a8f29")return json({success:false,message:"Invalid or duplicate source entry."},400);
+        ids.add(v.id);
+        const value={...v,staffId:owner.id,staffName:owner.name};
+        for(const k of ["slipData","slipImage","slipBase64","bglSlipData","bglSlipImage"])delete value[k];
+        if(JSON.stringify(value).length>50000)return json({success:false,message:"Oversized entry; review image separately."},400);
+        rows.push({collection:"entries",record_id:v.id,staff_id:owner.id,bank_name:v.bankName,branch_name:v.branchName,record_type:v.type,payload_json:value});
+      }
+      const {data:existing,error:readError}=await db.from("app_records").select("record_id").eq("collection","entries").in("record_id",[...ids]);
+      if(readError)throw readError;
+      const seen=new Set((existing||[]).map((v:any)=>v.record_id)),pending=rows.filter(v=>!seen.has(v.record_id));
+      let inserted=0;
+      if(mode==="execute"&&pending.length){
+        const {data:written,error}=await db.from("app_records").upsert(pending,{onConflict:"collection,record_id",ignoreDuplicates:true}).select("record_id");
+        if(error)throw error;inserted=(written||[]).length;
+        await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:"ADMIN_RECOVERY_IMPORT",details_json:{date:d.date,inserted}});
+      }
+      return json({success:true,total:rows.length,existing:seen.size,pending:pending.length,inserted,staffName:owner.name});
+    }
     if(action==="adminSheetExportCollection"){if(!admin)return requireAdmin();return json({success:true,data:await exportSheetCollection(db,String(body.data?.collection||""))});}
     if(action==="adminSheetSyncStatus")return admin?json({success:true,data:{d1Entries:0,outbox:{},pending:0,lastError:"Google Sheets delivery adapter not configured yet."}}):requireAdmin();
     if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
