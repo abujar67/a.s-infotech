@@ -15664,3 +15664,21 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table tbody tr {
   border:0 !important;
 }
+
+
+/* STAFF PAYMENT HEADING-TABLE GAP v32 */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-box-title,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .form-title,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .form-title {
+  margin:0 0 3px !important;
+  padding:0 0 3px !important;
+  line-height:1.15 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  padding:4px 0 10px !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-table-wrap,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-table-wrap {
+  margin-top:0 !important;
+}
