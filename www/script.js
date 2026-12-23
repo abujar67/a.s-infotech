@@ -6032,6 +6032,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();
       showToast(cloudSaved?"Associate and related entries updated in Supabase.":"Associate saved locally; cloud sync is pending.",cloudSaved?"success":"error");
     });
+    const associateUpdateButton=box.querySelector("#adminAssociateForm button[type='submit']");
+    const associateForm=box.querySelector("#adminAssociateForm");
+    if(associateUpdateButton&&associateForm){
+      associateUpdateButton.type="button";
+      associateUpdateButton.addEventListener("click",(event)=>{
+        event.preventDefault();
+        event.stopPropagation();
+        associateForm.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
+      });
+    }
   }
 
   // Capture Associate management clicks before panel overlays or nested handlers.
@@ -6051,15 +6061,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         renderAdminAgentRatesTab();
         return;
       }
-      const updateButton = target && target.closest("#adminAssociateForm button[type='submit']");
-      if (updateButton) {
-        const form = updateButton.closest("form");
-        if (!form) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        if (typeof form.requestSubmit === "function") form.requestSubmit();
-      }
+
     }, true);
   }
 
