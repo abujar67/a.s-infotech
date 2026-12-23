@@ -532,6 +532,24 @@
       }
     }
 
+    if (APP_MODE === "staff" && String(profile?.role || "").toUpperCase() !== "ADMIN") {
+      const today = todayDateKey();
+      const todayDate = new Date(today + "T12:00:00");
+      const sevenDayStart = new Date(todayDate);
+      sevenDayStart.setDate(sevenDayStart.getDate() - 6);
+      const sevenStart = sevenDayStart.getFullYear() + "-" + String(sevenDayStart.getMonth() + 1).padStart(2, "0") + "-" + String(sevenDayStart.getDate()).padStart(2, "0");
+      const monthStart = today.slice(0, 7) + "-01";
+      entries = entries.filter((item) => {
+        const date = String(item?.dateKey || item?.date || "").slice(0, 10);
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date > today) return false;
+        return item?.type === "bgl" ? date >= monthStart : date >= sevenStart;
+      });
+      payments = payments.filter((item) => {
+        const date = String(item?.dateKey || item?.timestamp || "").slice(0, 10);
+        return /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date >= sevenStart && date <= today;
+      });
+    }
+
     const agents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
       ? remoteData.agents
       : localAgents;
