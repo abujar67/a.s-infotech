@@ -1109,7 +1109,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-60').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-61').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1403,8 +1403,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 #tabDashboard .desk-section-heading{flex:0 0 auto!important}
 #tabDashboard :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards){flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;grid-template-rows:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;padding-bottom:5px!important}
 #tabDashboard :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card{height:100%!important;min-height:0!important;box-sizing:border-box!important;container-type:size}
-#tabDashboard :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy>span{font-size:clamp(12px,min(27cqh,11cqw),23px)!important}
-#tabDashboard :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{font-size:clamp(18px,min(48cqh,17cqw),40px)!important}
+#tabDashboard :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy>span{font-size:clamp(14px,min(30cqh,13cqw),28px)!important}
+#tabDashboard :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{font-size:clamp(22px,min(53cqh,21cqw),48px)!important}
 </style><script>
 (()=>{const desk=document.getElementById("tabDashboard"),nav=document.getElementById("bottomNav");if(!desk||!nav)return;let queued=false;function fit(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(desk.classList.contains("hidden"))return;const top=desk.getBoundingClientRect().top,bottom=Math.min(window.visualViewport?.height||innerHeight,nav.getBoundingClientRect().top);if(bottom>top)desk.style.setProperty("--desk-fit-height",Math.floor(bottom-top-4)+"px");});}window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);new MutationObserver(fit).observe(desk,{attributes:true,attributeFilter:["class"]});desk.addEventListener("click",fit);fit();})();
 </script></body>
