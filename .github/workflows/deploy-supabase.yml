@@ -1,6 +1,10 @@
 name: Deploy Supabase Backend
 
 on:
+  push:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/deploy-supabase.yml'
   workflow_dispatch:
 
 permissions:
