@@ -197,14 +197,14 @@ async function main(req:Request){
             (!!(value.staffMobileNumber||value.staffId)&&mobile(member.mobileNumber||member.id)===mobile(value.staffMobileNumber||value.staffId)) ||
             (!!value.staffName&&norm(member.name)===norm(value.staffName))
           );
-          // Admin-entered Associate settlements have no Staff owner and are global;
-          // Staff-entered payments remain restricted to the Staff branch.
-          if(!ownerIsStaff)return true;
+          // Admin-entered settlements without Bank/Branch are global;
+          // branch-tagged payments follow the same Bank + Branch scope as entries.
+          if(!ownerIsStaff)return (!value.bankName && !value.branchName) || sameBranch(value,user,staffRows);
         }
-        // Staff must receive every current-month Entry/Payment record from
-        // the shared desk. The date restriction above remains active for
-        // Entries; Admin-only collections are still blocked.
-        if(name==="entries" || name==="payments")return true;
+        // Staff visibility is scoped by Bank + Branch. Multiple Staff
+        // accounts in the same branch must see the same shared records.
+        if(name==="entries")return sameBranch(value,user,staffRows);
+        if(name==="payments")return (!value.bankName && !value.branchName) || sameBranch(value,user,staffRows);
         return belongs(value,user)||sameBranch(value,user,staffRows);
       }).map(row=>{
         const value={...(row.payload_json||{})};
