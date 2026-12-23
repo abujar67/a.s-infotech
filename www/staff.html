@@ -440,6 +440,15 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
   box-shadow: none !important;
 }
 </style>
+<style id="restoredReportTiles">
+#tabDue #quickReportPage .staff-report-search,#tabDue #quickReportPage .staff-last-day-edit-box,#tabDue #staffReportSearchResults{display:none!important}
+#tabDue #quickReportGrid{display:grid!important;flex:1;min-height:0;overflow:hidden!important;gap:6px}
+#tabDue #quickReportGrid .quick-report-card{min-height:0!important;overflow:hidden!important}
+#quickReportPager{display:flex;align-items:center;justify-content:center;gap:12px;flex:none;font-weight:700;color:#15528d}
+#quickReportPager[hidden]{display:none!important}
+#quickReportPager button{border:1px solid #bdd9ef;border-radius:8px;background:#e7f2ff;color:#15528d;min-width:40px;height:28px;font-size:20px}
+#quickReportPager button:disabled{opacity:.35}
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -923,6 +932,7 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
     <input type="search" id="staffReportSearchInput" aria-label="Search Associate, Bank, BGL or Expenses" placeholder="Search Associate / Bank / BGL / Expenses" autocomplete="off">
   </div>
   <div id="quickReportGrid" aria-live="polite"></div>
+  <div id="quickReportPager" hidden><button type="button" id="quickReportPrev">‹</button><span id="quickReportPageLabel"></span><button type="button" id="quickReportNext">›</button></div>
   <div id="staffReportSearchResults" aria-live="polite" class="hidden"></div>
   <section class="staff-last-day-edit-box" aria-label="Last day's entry edit">
     <div class="desk-section-heading">LAST DAY ENTRY EDIT</div>
@@ -1168,7 +1178,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-mobile-reset-48').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-51').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1178,7 +1188,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   const picker = document.getElementById("quickReportDate");
   const grid = document.getElementById("quickReportGrid");
   const totals = document.getElementById("quickReportTotals");
-  let userSelectedDate = false, lastData = "", lastSelected = "";
+  let userSelectedDate = false, lastData = "", lastSelected = "", reportPage = 0;
+  const pager=document.getElementById("quickReportPager"), prev=document.getElementById("quickReportPrev"), next=document.getElementById("quickReportNext"), pageLabel=document.getElementById("quickReportPageLabel");
   const searchInput = document.getElementById("staffReportSearchInput");
   const searchResults = document.getElementById("staffReportSearchResults");
   function reportTypeLabel(type) { return type==="agent" ? "ASSOCIATE" : type==="bank" ? "BANK" : type==="bgl" ? "BGL" : type==="expense" ? "EXPENSES" : "ENTRY"; }
@@ -1255,6 +1266,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const date=picker.value||localDate();
     resizePanel();
     if(!force&&raw===lastData&&date===lastSelected) return;
+    if(lastSelected!==date) reportPage=0;
     lastData=raw; lastSelected=date;
     const query=String(searchInput?.value||"").trim().toLowerCase();
     const searching=Boolean(query);
@@ -1291,9 +1303,12 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
     const items=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
     grid.replaceChildren();
-    grid.style.gridTemplateRows=items.length?"repeat("+Math.ceil(items.length/2)+", minmax(0, 1fr))":"1fr";
+    const pageSize=window.innerHeight<=680?10:12, pages=Math.max(1,Math.ceil(items.length/pageSize));
+    reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
+    pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
+    grid.style.gridTemplateRows="repeat("+Math.max(1,Math.ceil(shown.length/2))+", minmax(0, 1fr))";
     if(!items.length){const empty=document.createElement("div");empty.className="quick-report-empty";empty.textContent="No Associate entries for this date.";grid.appendChild(empty);return;}
-    items.forEach((item,index)=>{
+    shown.forEach((item,localIndex)=>{const index=reportPage*pageSize+localIndex;
       const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
       const button=document.createElement("button");button.type="button";button.className="quick-report-card";button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Share PNG");
       const serial=document.createElement("span");serial.className="quick-report-orb quick-report-serial";serial.textContent=countText(index+1);serial.setAttribute("aria-hidden","true");
@@ -1313,8 +1328,9 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   }
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
   searchInput?.addEventListener("input",()=>render(true));
+  prev.addEventListener("click",()=>{reportPage=Math.max(0,reportPage-1);render(true);}); next.addEventListener("click",()=>{reportPage++;render(true);});
   new MutationObserver(()=>{if(!panel.classList.contains("hidden"))render(true);}).observe(panel,{attributes:true,attributeFilter:["class"]});
-  window.addEventListener("resize",resizePanel);
+  window.addEventListener("resize",()=>render(true));
   window.setInterval(()=>{if(!document.hidden)render(false);},3000);
 })();
 </script>
