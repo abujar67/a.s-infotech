@@ -1224,10 +1224,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
         row.append(text,button); editHost.appendChild(row);
       });
     }
-    const agents=day.filter(e=>e.type==="agent");
-    const rejected=agents.filter(e=>["rejected","reject"].includes(String(e.status||"").toLowerCase())).length;
-    const counts=[["ASSOCIATE ENTRY",agents.length],["REJECT ENTRY",rejected],["TOTAL ENTRY",agents.length]];
-    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJECT ENTRY")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
+    const agents=day.filter(e=>e.type==="agent"), banks=day.filter(e=>e.type==="bank");
+    const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
+    const counts=[["BANK",banks.length],["ASSOC",agents.length],["REJ",rejected],["TOTAL",banks.length+agents.length]];
+    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJ")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
     const groups=new Map();
     agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
     const items=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
@@ -1235,7 +1235,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const pageSize=window.innerHeight<=680?10:12, pages=Math.max(1,Math.ceil(items.length/pageSize));
     reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
     pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
-    const showBank=false;
+    const showBank=shown.length%2===1;
     grid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
     grid.style.gridTemplateRows="repeat("+Math.max(1,Math.ceil(shown.length/2))+", minmax(0, 1fr))";
     if(!items.length){const empty=document.createElement("div");empty.className="quick-report-empty";empty.textContent="No Associate entries for this date.";grid.appendChild(empty);return;}
@@ -1249,7 +1249,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
       button.append(serial,title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
     });
-
+    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);for(const [cl,value] of [["bank-entry",countText(banks.length)],["bank-amount","₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2})]]){const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=value;info.appendChild(v);}card.append(title,info);grid.appendChild(card);}
   }
   async function shareReport(item,date) {
     if (typeof window.shareQuickAssociateReport !== "function") {
