@@ -541,12 +541,12 @@
       const monthStart = today.slice(0, 7) + "-01";
       entries = entries.filter((item) => {
         const date = String(item?.dateKey || item?.date || "").slice(0, 10);
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date > today) return false;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return false;
         return item?.type === "bgl" ? date >= monthStart : date >= sevenStart;
       });
       payments = payments.filter((item) => {
         const date = String(item?.dateKey || item?.timestamp || "").slice(0, 10);
-        return /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date >= sevenStart && date <= today;
+        return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= sevenStart && date <= today;
       });
     }
 
