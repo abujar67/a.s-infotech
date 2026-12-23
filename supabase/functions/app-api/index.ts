@@ -188,6 +188,55 @@ async function main(req:Request){
       const page=all.filter(r=>String(r.id)>after).slice(0,pageSize);
       return json({success:true,rows:page,next:page.length===pageSize?page[page.length-1].id:null});
     }
+    if(action==="updateAssociate"){
+      if(!admin)return requireAdmin();
+      const d=body.data||{};
+      const oldKey=norm(d.oldKey||"");
+      const name=String(d.name||"").trim();
+      const newKey=norm(name);
+      const rate=Number(d.rate);
+      if(!oldKey||!name||!Number.isFinite(rate)||rate<0)return json({success:false,message:"Enter a valid Associate name and rate."},400);
+      if(oldKey!==newKey){
+        const {data:duplicate}=await db.from("app_records").select("record_id").eq("collection","agents").eq("record_id",newKey).maybeSingle();
+        if(duplicate)return json({success:false,message:"This Associate name already exists."},409);
+      }
+      const {data:oldRow,error:oldError}=await db.from("app_records").select("payload_json").eq("collection","agents").eq("record_id",oldKey).maybeSingle();
+      if(oldError)throw oldError;
+      const oldValue=oldRow?.payload_json||{};
+      const value={...oldValue,id:newKey,name,rate,ratePolicyVersion:"v2",discountPercent:Math.max(0,(300-rate)/300*100),testOnly:false};
+      const {error:agentError}=await db.from("app_records").upsert({
+        collection:"agents",record_id:newKey,record_type:"agents",payload_json:value,updated_at:new Date().toISOString()
+      },{onConflict:"collection,record_id"});
+      if(agentError)throw agentError;
+      if(oldKey!==newKey){
+        const {error:deleteError}=await db.from("app_records").delete().eq("collection","agents").eq("record_id",oldKey);
+        if(deleteError)throw deleteError;
+      }
+      const oldName=norm(oldValue.name||"");
+      const updateCollection=async(collection:string)=>{
+        const {data:rows,error}=await db.from("app_records").select("record_id,payload_json").eq("collection",collection).limit(10000);
+        if(error)throw error;
+        const changed:any[]=[];
+        for(const row of rows||[]){
+          const current=row.payload_json||{};
+          const matches=collection==="entries"
+            ? (String(current.type||"").toLowerCase()==="agent" &&
+              (norm(current.agentKey||"")===oldKey||norm(current.agentName||"")===oldKey||(!current.agentKey&&oldName&&norm(current.agentName)===oldName)))
+            : (norm(current.agentKey||"")===oldKey||norm(current.agentName||"")===oldKey||(!current.agentKey&&oldName&&norm(current.agentName)===oldName));
+          if(!matches)continue;
+          const next={...current,agentKey:newKey,agentName:name};
+          changed.push({collection,record_id:String(row.record_id),record_type:String(next.type||collection),payload_json:next,updated_at:new Date().toISOString()});
+        }
+        for(let offset=0;offset<changed.length;offset+=500){
+          const {error}=await db.from("app_records").upsert(changed.slice(offset,offset+500),{onConflict:"collection,record_id"});
+          if(error)throw error;
+        }
+        return changed.length;
+      };
+      const [entriesUpdated,paymentsUpdated]=await Promise.all([updateCollection("entries"),updateCollection("payments")]);
+      await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:"ASSOCIATE_UPDATED",collection:"agents",record_id:newKey,details_json:{oldKey,name,entriesUpdated,paymentsUpdated}});
+      return json({success:true,associate:value,entriesUpdated,paymentsUpdated});
+    }
     if(action==="deleteEntry"){
       if(!admin)return requireAdmin();
       const id=String(body.data?.id||"");
