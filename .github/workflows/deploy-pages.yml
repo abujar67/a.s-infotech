@@ -27,10 +27,21 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Verify Staff-only JavaScript and page shell
+        run: |
+          node --check www/script.js
+          node --check www/sw.js
+          test -f www/index.html
+          test ! -e www/admin.html
+          test ! -e www/setup-admin.html
+          ! grep -q 'id="adminPanelModal"' www/index.html
+          ! grep -q 'id="adminPanelModal"' www/staff.html
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./www
+      - name: Allow Pages artifact metadata to propagate
+        run: sleep 15
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
