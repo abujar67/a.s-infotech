@@ -3469,7 +3469,7 @@ function handleAgentEntrySubmit(e) {
     const today = todayDateKey();
     const latestAvailableDate = allEntries
       .map(recordDateKey)
-      .filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date <= today)
+      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
       .sort()
       .pop() || today;
     const viewDateFilter = document.getElementById("filterEntryDate");
@@ -4667,7 +4667,7 @@ function handleAgentEntrySubmit(e) {
       const raw = p.timestamp || p.dateKey || p.date || p.paymentDate || "";
       if (!raw) return null;
       let d = new Date(raw);
-      if (Number.isNaN(d.getTime()) && /^\\d{2}[/-]\\d{2}[/-]\\d{4}$/.test(String(raw))) {
+      if (Number.isNaN(d.getTime()) && /^\d{2}[/-]\d{2}[/-]\d{4}$/.test(String(raw))) {
         const parts = String(raw).split(/[/-]/);
         d = new Date(Number(parts[2]), Number(parts[1])-1, Number(parts[0]));
       }
