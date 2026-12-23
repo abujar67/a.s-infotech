@@ -3843,7 +3843,7 @@ function handleAgentEntrySubmit(e) {
       (currentMatchesEntry ? currentStaff.mobileNumber : "") ||
       "—"
     );
-    const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL DATES";
+    const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL DATES";
     const rejected = entries.filter(entry => String(entry.status || "").toLowerCase() === "rejected").length;
     const executed = entries.length - rejected;
     const count = value => String(value).padStart(2,"0");
@@ -3910,11 +3910,11 @@ function handleAgentEntrySubmit(e) {
     rounded(240,184,420,51,22,"#d9f2ff","#a6dffa",true);
     centered(selectedName.toUpperCase(),width/2,219,"bold 30px Arial, sans-serif","#0c3264",400);
     rounded(135,247,630,40,18,"rgba(238,249,255,.96)","#c5e6f5",true);
-    centered("DATE: "+dateText.toUpperCase()+"   |   SHARE BY: "+staffName.toUpperCase()+" • "+staffMobile,width/2,273,"bold 15px Arial, sans-serif","#103965",610);
+    centered(dateText.toUpperCase()+"   |   SHARE BY: "+staffName.toUpperCase()+" • "+staffMobile,width/2,273,"bold 15px Arial, sans-serif","#103965",610);
 
     rounded(margin,302,width-2*margin,76,18,"rgba(255,255,255,.92)","#c3e9f9",true);
     const statGap=12, statWidth=(width-2*margin-36-2*statGap)/3;
-    const stats=[["TOTAL",count(entries.length),"#e0f3ff","#1265ab"],["EXECUTED",count(executed),"#dcf9e8","#078043"],["REJECTED",count(rejected),"#ffeaee","#bc263b"]];
+    const stats=[["ASSOCIATE ENTRY",count(executed),"#dcf9e8","#078043"],["REJECT ENTRY",count(rejected),"#ffeaee","#bc263b"],["TOTAL ENTRY",count(entries.length),"#e0f3ff","#1265ab"]];
     stats.forEach((stat,i)=>{
       const x=margin+18+i*(statWidth+statGap);
       rounded(x,312,statWidth,56,12,stat[2],null);
@@ -3965,7 +3965,7 @@ function handleAgentEntrySubmit(e) {
       const blob=await canvasToBlob(canvas,"image/png");
       const reportFile=new File([blob],filename,{type:"image/png"});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[reportFile]})){
-        const caption="Share by "+staffName.toUpperCase()+" • "+staffMobile+"\nDate: "+dateText+"\nEntry: Total "+count(entries.length)+" • Reject "+count(rejected);
+        const caption="Share by "+staffName.toUpperCase()+" • "+staffMobile+"\n"+dateText+"\nAssociate Entry: "+count(executed)+" • Reject Entry: "+count(rejected)+" • Total Entry: "+count(entries.length);
         try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(caption); } catch (_) {}
         await navigator.share({files:[reportFile],title:"AS Aadhaar Desk Service Activity Report",text:caption});
         showToast("Report ready. Select WhatsApp and send it to your contact.");
