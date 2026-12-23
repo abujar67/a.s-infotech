@@ -4,7 +4,7 @@
 <script>window.__AS_APP_MODE__ = "staff";</script>
 <script>
 (function () {
-  var key = "as_hard_cache_reset_v71";
+  var key = "as_hard_cache_reset_v72";
   if (sessionStorage.getItem(key) === "done") return;
   sessionStorage.setItem(key, "done");
   var jobs = [];
@@ -850,6 +850,24 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
     max-height:100%!important;
     overflow:hidden!important;
   }
+}
+</style>
+<style id="staff-payment-hard-flat">
+html body[data-as-app-mode="staff"] #tabPayment,
+html body[data-as-app-mode="staff"] #paymentSectionEntry,
+html body[data-as-app-mode="staff"] #paymentSectionDue,
+html body[data-as-app-mode="staff"] #paymentSectionPaid,
+html body[data-as-app-mode="staff"] #paymentSectionEntry .payment-action-grid,
+html body[data-as-app-mode="staff"] #paymentSectionEntry .payment-action-grid > .card,
+html body[data-as-app-mode="staff"] #paymentSectionEntry #paymentForm,
+html body[data-as-app-mode="staff"] #paymentSectionEntry #payAgentSnapshot:not(.hidden),
+html body[data-as-app-mode="staff"] #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 </style>
 </head>
