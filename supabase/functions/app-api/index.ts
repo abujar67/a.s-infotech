@@ -262,6 +262,21 @@ async function main(req:Request){
           const {error}=await db.from("app_records").upsert(toUpsert.slice(offset,offset+500),{onConflict:"collection,record_id"});
           if(error)throw error;
         }
+        // Imported Staff rows also need an app profile so Admin can set/reset
+        // their PIN without violating app_auth_credentials' foreign key.
+        if(name==="staff"){
+          for(const row of toUpsert){
+            const value=row.payload_json||{};
+            const accountId=String(value.id||row.record_id);
+            const {error}=await db.from("app_profiles").upsert({
+              account_id:accountId,
+              role:"STAFF",
+              mobile_number:mobile(value.mobileNumber||value.id),
+              profile_json:safeProfile(value)
+            },{onConflict:"account_id"});
+            if(error)throw error;
+          }
+        }
         totals[name]={upserted:toUpsert.length,skipped,duplicates};
       }
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
