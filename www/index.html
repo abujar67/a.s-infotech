@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+(function () {
+  var key = "as_hard_cache_reset_v70";
+  if (sessionStorage.getItem(key) === "done") return;
+  sessionStorage.setItem(key, "done");
+  var jobs = [];
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rows) {
+      return Promise.all(rows.map(function (row) { return row.unregister(); }));
+    }));
+  }
+  if (window.caches && window.caches.keys) {
+    jobs.push(window.caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (name) { return window.caches.delete(name); }));
+    }));
+  }
+  Promise.all(jobs).then(function () { window.location.reload(); });
+}());
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
