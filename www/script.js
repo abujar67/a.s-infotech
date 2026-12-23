@@ -5929,7 +5929,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
     const rate=box.querySelector("#associateRateInput");
     box.querySelector("#adminAssociateForm")?.addEventListener("submit",e=>{
-      e.preventDefault();if(!adminUnlocked){showToast("Unlock Admin before saving Associate details.","error");return;}
+      e.preventDefault();if(!adminUnlocked && String(getCurrentStaff()?.role || "").toUpperCase() !== "ADMIN"){showToast("Admin login is required before saving Associate details.","error");return;}
       const name=document.getElementById("associateNameInput").value.trim(),newRate=Number(rate.value),oldKey=document.getElementById("associateOriginalKey").value,key=normalizeKey(name);
       if(!name||!Number.isFinite(newRate)||newRate<0){showToast("Enter Associate Name and a valid Rate.","error");return;}
       const data={...activeAgents};if(Object.entries(data).some(([k,v])=>k!==oldKey&&v&&normalizeKey(v.name)===key)){showToast("This Associate name already exists.","error");return;}
