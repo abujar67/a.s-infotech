@@ -6637,6 +6637,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
   }
 
+  // Allow the staff report panel to request a fresh shared snapshot when opened.
+  window.refreshStaffReportCloudData = () => refreshCloudSharedData(true);
+
   // ---------- Automatic Cloud Associate Refresh ----------
   let cloudAgentRefreshInFlight = false;
   let cloudAgentLastRefreshAt = 0;
