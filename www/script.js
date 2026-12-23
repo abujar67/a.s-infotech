@@ -423,7 +423,11 @@
     const staffSource = Array.isArray(remoteData.staff) ? remoteData.staff : readJSON(STORAGE_KEYS.STAFF, []);
     const staff = staffSource.map(({ pin, ...member }) => member);
     const pendingLocal = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
-    let entries = Array.isArray(remoteData.entries) && !pendingLocal ? remoteData.entries : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
+    // Staff loads can be incremental, so never discard the local month cache.
+    // Admin receives the complete remote collection and may use it authoritatively.
+    let entries = Array.isArray(remoteData.entries) && !pendingLocal && profile?.role === "ADMIN"
+      ? remoteData.entries
+      : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
     let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
@@ -607,7 +611,7 @@
   }
 
   function nextDateKey(dateKey) {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(dateKey || ""))) return "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ""))) return "";
     const d = new Date(dateKey + "T12:00:00");
     if (Number.isNaN(d.getTime())) return "";
     d.setDate(d.getDate() + 1);
@@ -623,7 +627,7 @@
     const cached = readJSON(STORAGE_KEYS.ENTRIES, []);
     const dates = Array.isArray(cached) ? cached
       .map(item => String(item?.dateKey || "").slice(0, 10))
-      .filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date >= monthStart && date <= today)
+      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= monthStart && date <= today)
       .sort() : [];
     if (!dates.length) return monthStart;
     const latest = dates[dates.length - 1];
