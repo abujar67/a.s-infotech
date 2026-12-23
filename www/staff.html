@@ -1937,15 +1937,18 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const limited=rows.slice(0,20);
     if (!limited.length) { const empty=document.createElement("div"); empty.className="quick-report-empty"; empty.textContent="No matching entries."; searchResults.appendChild(empty); return; }
     limited.forEach((entry,index)=>{
+      const rejected=String(entry.status||"").toLowerCase()==="rejected"||String(entry.status||"").toLowerCase()==="reject";
       const row=document.createElement("div"); row.className="staff-report-result-row"; row.tabIndex=0; row.setAttribute("role","button");
+      const bar=document.createElement("span"); bar.className="staff-report-status-bar "+(rejected?"is-rejected":"is-executed"); bar.setAttribute("aria-hidden","true");
       const text=document.createElement("div"); text.className="staff-report-result-text";
       const line1=document.createElement("strong");
-      const primary=entry.type==="agent" ? entry.agentName : entry.type==="bank" ? (entry.bankName||entry.bank||"Bank") : reportTypeLabel(entry.type);
-      line1.textContent=(index+1)+". "+reportTypeLabel(entry.type)+" · "+(primary||"Entry");
+      const customer=entry.customerName||reportTypeLabel(entry.type);
+      const work=(entry.workDetails||[]).join(", ")||reportTypeLabel(entry.type);
+      line1.textContent=(index+1)+". "+customer+" - "+work;
       const line2=document.createElement("small");
-      const details=[(entry.workDetails||[]).join(", "),entry.status||"",reportAmount(entry)].filter(Boolean);
-      line2.textContent=details.join(" · ")||"Tap to edit";
-      text.append(line1,line2); row.appendChild(text);
+      const owner=entry.type==="agent"?(entry.agentName||"Associate"):reportTypeLabel(entry.type);
+      line2.textContent=owner+" - EDIT";
+      text.append(line1,line2); row.append(bar,text);
       const openEdit=()=>{if(window.asEditEntryRecord) window.asEditEntryRecord(entry.id);};
       row.addEventListener("click",openEdit); row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openEdit();}});
       searchResults.appendChild(row);
