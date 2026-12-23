@@ -122,6 +122,8 @@ async function main(req:Request){
     }
     user={...user,id:user.id||session.account_id,role:session.role,mobileNumber:user.mobileNumber||profileRow?.mobile_number};
     const admin=user.role==="ADMIN";
+    const indiaToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const currentMonthStart=indiaToday.slice(0,7)+"-01";
     const requireAdmin=()=>json({success:false,message:"Admin access required."},403);
     const loadCollection=async(name:string)=>{
       const {data,error}=await db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name").eq("collection",name).order("record_id").limit(10000);
@@ -132,6 +134,12 @@ async function main(req:Request){
         if(ADMIN_ONLY.has(name))return false;
         if(name==="staff"||name==="agents")return true;
         const value=row.payload_json||{};
+        // Staff receives only the current month's entries. Older records remain
+        // safely stored in Supabase and remain fully available to Admin.
+        if(!admin && name==="entries"){
+          const entryDate=String(value.dateKey||value.date||value.createdAt||"").slice(0,10);
+          if(/^\\d{4}-\\d{2}-\\d{2}$/.test(entryDate) && entryDate<currentMonthStart)return false;
+        }
         if(name==="payments"){
           const ownerIsStaff=staffRows.some(member=>
             (!!value.staffId&&String(member.id||"").toLowerCase()===String(value.staffId).toLowerCase()) ||
