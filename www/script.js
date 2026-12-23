@@ -2779,8 +2779,22 @@ function handleAgentEntrySubmit(e) {
 
   // ---------- View Tab Logic ----------
   let crystalRecordType = "all";
+  function latestStaffEntryDate(user) {
+    if (!user) return "";
+    return readJSON(STORAGE_KEYS.ENTRIES, [])
+      .filter(item => item && String(item.staffId || "") === String(user.id || "") && /^\d{4}-\d{2}-\d{2}$/.test(String(item.dateKey || "")))
+      .map(item => String(item.dateKey))
+      .sort()
+      .pop() || todayDateKey();
+  }
   function crystalCanEdit(entry, user) {
-    return !!user && (String(user.role).toUpperCase()==="ADMIN" || (String(user.role).toUpperCase()==="STAFF" && !!entry.staffId && !!user.id && String(entry.staffId)===String(user.id)));
+    if (!user) return false;
+    const role=String(user.role||"").toUpperCase();
+    if (role==="ADMIN") return true;
+    if (role!=="STAFF" || !entry.staffId || !user.id || String(entry.staffId)!==String(user.id)) return false;
+    // Staff may edit only the latest working day's entry. Older BGL records
+    // remain the sole exception for a correction; Staff can never delete.
+    return entry.type==="bgl" || String(entry.dateKey||"")===latestStaffEntryDate(user);
   }
   function renderCrystalRecord(e) {
     const user = getCurrentStaff(), admin=String(user?.role).toUpperCase()==="ADMIN";
