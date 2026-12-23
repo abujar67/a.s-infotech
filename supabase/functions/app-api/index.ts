@@ -38,7 +38,8 @@ function sameBranch(record:any,user:any,staff:any[]){
 }
 function belongs(record:any,user:any){
   return String(record.staffId||"")===String(user.id||"") ||
-    mobile(record.staffMobileNumber||"")===mobile(user.mobileNumber||"");
+    mobile(record.staffMobileNumber||"")===mobile(user.mobileNumber||"") ||
+    (!!record.staffName && !!user.name && norm(record.staffName)===norm(user.name));
 }
 function recordId(r:any){return String(r?.id||"").trim();}
 function rowsFor(data:any,name:string){
