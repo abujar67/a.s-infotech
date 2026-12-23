@@ -15095,3 +15095,25 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-
   min-width:0 !important;
 }
 body[data-as-app-mode="staff"] #tabPayment .payment-section-panel:not(.hidden) { display:block !important; }
+
+/* Keep Staff Payment tabs visible while the payment panel is viewed. */
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
+  position:sticky !important;
+  top:0 !important;
+  z-index:50 !important;
+  margin-top:0 !important;
+  background:rgba(242,246,251,.97) !important;
+  box-shadow:0 4px 10px rgba(30,76,120,.10) !important;
+}
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab {
+  position:relative !important;
+  z-index:51 !important;
+  color:#173d70 !important;
+  -webkit-text-fill-color:#173d70 !important;
+  background:#fff !important;
+}
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab.active {
+  color:#fff !important;
+  -webkit-text-fill-color:#fff !important;
+  background:linear-gradient(110deg,#168de0,#075eb1) !important;
+}
