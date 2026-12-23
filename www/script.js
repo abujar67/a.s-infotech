@@ -6030,6 +6030,35 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
   }
 
+  // Capture Associate management clicks before panel overlays or nested handlers.
+  if (!window.__asAssociateEditCaptureBound) {
+    window.__asAssociateEditCaptureBound = true;
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const editButton = target && target.closest("#adminEditAssociateBtn");
+      if (editButton) {
+        const box = document.getElementById("adminAgentRatesList");
+        const select = box?.querySelector("[data-associate-select]");
+        if (!select?.value) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        box.dataset.editingAssociate = "1";
+        renderAdminAgentRatesTab();
+        return;
+      }
+      const updateButton = target && target.closest("#adminAssociateForm button[type='submit']");
+      if (updateButton) {
+        const form = updateButton.closest("form");
+        if (!form) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        if (typeof form.requestSubmit === "function") form.requestSubmit();
+      }
+    }, true);
+  }
+
   function switchStaffManagementView(view) {
     const add = view === "add";
     document.querySelector(".staff-management-switch")?.classList.add("hidden");
