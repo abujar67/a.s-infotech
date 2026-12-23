@@ -136,7 +136,7 @@ html body #loginSection#loginSection #loginBtn {
 html body #loginSection#loginSection #loginPin:disabled { opacity:.7; cursor:wait; }
 </style>
 <style>
-#tabDue#tabDue #quickReportGrid button.quick-report-card {
+#tabDue#tabDue #quickReportGrid .quick-report-card {
   background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(217,238,255,.94))!important;
   border:1px solid #a5cfea!important;
   box-shadow:0 4px 9px rgba(26,75,122,.19),inset 0 2px 2px rgba(255,255,255,.98),inset 0 -2px 4px rgba(82,144,196,.13)!important;
@@ -1092,7 +1092,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 }
 </style>
 <style id="quickReportOrbDesign">
-#tabDue#tabDue #quickReportGrid button.quick-report-card{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:3px!important;padding:4px 6px!important;border:1px solid #b5cce4!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#eaf5ff 45%,#c8e1fa)!important;box-shadow:inset 0 1px 2px #fff,2px 3px 5px #9db5ce!important;overflow:hidden!important}
+#tabDue#tabDue #quickReportGrid .quick-report-card{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:3px!important;padding:4px 6px!important;border:1px solid #b5cce4!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#eaf5ff 45%,#c8e1fa)!important;box-shadow:inset 0 1px 2px #fff,2px 3px 5px #9db5ce!important;overflow:hidden!important}
 #tabDue#tabDue #quickReportGrid .quick-report-name{position:static!important;transform:none!important;width:100%!important;text-align:center!important;font-size:clamp(10px,3.5vw,16px)!important;line-height:1.1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--associate-ink,#7139b5)!important}
 #tabDue#tabDue #quickReportGrid .quick-report-serial{display:none!important}
 #tabDue#tabDue #quickReportGrid .quick-report-counts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
@@ -1109,7 +1109,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-54').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-55').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1237,7 +1237,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const pageSize=window.innerHeight<=680?10:12, pages=Math.max(1,Math.ceil(items.length/pageSize));
     reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
     pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
-    grid.style.gridTemplateColumns=shown.length===1?"minmax(0,1fr)":"repeat(2,minmax(0,1fr))";
+    const showBank=shown.length%2===1;
+    grid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
     grid.style.gridTemplateRows="repeat("+Math.max(1,Math.ceil(shown.length/2))+", minmax(0, 1fr))";
     if(!items.length){const empty=document.createElement("div");empty.className="quick-report-empty";empty.textContent="No Associate entries for this date.";grid.appendChild(empty);return;}
     shown.forEach((item,localIndex)=>{const index=reportPage*pageSize+localIndex;
@@ -1250,6 +1251,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
       button.append(serial,title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
     });
+    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);for(const [cl,value] of [["bank-entry",countText(banks.length)],["bank-amount","₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2})]]){const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=value;info.appendChild(v);}card.append(title,info);grid.appendChild(card);}
   }
   async function shareReport(item,date) {
     if (typeof window.shareQuickAssociateReport !== "function") {
@@ -1356,12 +1358,18 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 #tabDue:not(.hidden):has(#quickReportPage){box-sizing:border-box!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
 #tabDue #quickReportPage{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important}
 #tabDue #quickReportGrid{flex:1 1 0!important;min-height:0!important;height:0!important;grid-auto-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:5px!important;padding:2px!important;box-sizing:border-box!important}
-#tabDue#tabDue #quickReportGrid button.quick-report-card{height:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;box-sizing:border-box!important;container-type:size!important;padding:3px!important;gap:2px!important}
+#tabDue#tabDue #quickReportGrid .quick-report-card{height:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;box-sizing:border-box!important;container-type:size!important;padding:3px!important;gap:2px!important}
 #tabDue#tabDue #quickReportGrid .quick-report-name{font-size:clamp(13px,min(29cqh,15cqw),46px)!important;line-height:1.05!important;font-weight:900!important;flex:none!important}
 #tabDue#tabDue #quickReportGrid .quick-report-counts{min-height:0!important;max-height:70%!important;gap:3px!important}
 #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-size:clamp(9px,min(20cqh,15cqw),42px)!important;min-height:0!important;padding:1px!important}
 #tabDue .quick-report-counts .quick-report-orb:after{font-size:clamp(6px,min(9cqh,7cqw),13px)!important}
 #quickReportPager{flex:none!important}
+</style>
+<style>
+#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)!important}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-orb{background:#e1efff!important;color:#0865cf!important;font-size:clamp(8px,min(19cqh,9cqw),28px)!important;white-space:nowrap}
+#tabDue .quick-bank-card .bank-entry:after{content:"BANK ENTRY"}
+#tabDue .quick-bank-card .bank-amount:after{content:"AMOUNT"}
 </style>
 </body>
 </html>
