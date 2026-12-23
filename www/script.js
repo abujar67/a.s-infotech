@@ -5544,19 +5544,19 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("editStaffOriginalId").value = "";
     document.getElementById("staffPhotoData").value = "";
     document.getElementById("staffPhotoPreview").src = "";
-    document.getElementById("staffPhotoPreview").classList.add("hidden");
+    document.getElementById("staffPhotoPreview")?.classList.add("hidden");
     document.getElementById("staffPhotoHint").textContent = "A compressed photo is saved with the staff profile.";
-    document.getElementById("staffBranchFields").classList.remove("hidden");
-    document.getElementById("staffPinFields").classList.remove("hidden");
+    document.getElementById("staffBranchFields")?.classList.remove("hidden");
+    document.getElementById("staffPinFields")?.classList.remove("hidden");
     document.getElementById("staffAppPin").required=true;
     document.getElementById("staffAppPin").placeholder="Enter 4-digit PIN";
     document.getElementById("staffFormHeading").textContent = "Add New Staff";
     document.getElementById("saveStaffBtn").textContent = "Add Staff";
-    document.getElementById("cancelEditStaffBtn").classList.add("hidden");
+    document.getElementById("cancelEditStaffBtn")?.classList.add("hidden");
     document.getElementById("staffStatusSelect").value = "Active";
     document.getElementById("staffRoleSelect").value = "STAFF";
     document.getElementById("staffSalaryRateInput").required = true;
-    document.getElementById("adminStaffError").classList.add("hidden");
+    document.getElementById("adminStaffError")?.classList.add("hidden");
   }
 
   function compressStaffPhoto(file) {
@@ -6142,8 +6142,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   function switchStaffManagementView(view) {
     const add = view === "add";
     document.querySelector(".staff-management-switch")?.classList.add("hidden");
-    document.getElementById("staffAddPanel").classList.toggle("hidden", !add);
-    document.getElementById("staffManagePanel").classList.toggle("hidden", add);
+    document.getElementById("staffAddPanel")?.classList.toggle("hidden", !add);
+    document.getElementById("staffManagePanel")?.classList.toggle("hidden", add);
     if (!add) renderAdminStaffList();
   }
 
@@ -7349,14 +7349,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           document.getElementById("staffPhotoHint").textContent = s.photo
             ? "Current photo is saved. Choose another image to replace it."
             : "A compressed photo is saved with the staff profile.";
-          document.getElementById("staffBranchFields").classList.remove("hidden");
-          document.getElementById("staffPinFields").classList.remove("hidden");
+          document.getElementById("staffBranchFields")?.classList.remove("hidden");
+          document.getElementById("staffPinFields")?.classList.remove("hidden");
           document.getElementById("staffAppPin").value="";
           document.getElementById("staffAppPin").placeholder="Leave blank to keep current PIN";
           document.getElementById("staffAppPin").required=false;
           document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
           document.getElementById("saveStaffBtn").textContent = "Update Staff";
-          document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
+          document.getElementById("cancelEditStaffBtn")?.classList.remove("hidden");
           switchStaffManagementView("add");
         } else if (toggleId) {
           const staffList = readJSON(STORAGE_KEYS.STAFF, []);
@@ -7987,19 +7987,19 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (e.key === STORAGE_KEYS.STAFF || e.key === STORAGE_KEYS.CURRENT_STAFF || e.key === null) {
         updateAuthUI();
         if (document.getElementById("adminStaffList")) renderAdminStaffList();
-        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary").classList.contains("hidden")) {
+        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary")?.classList.contains("hidden")) {
           renderStaffSalaryTab();
         }
       }
       if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === STORAGE_KEYS.PAYMENTS || e.key === null) {
         refreshAllViews();
-        if (document.getElementById("adminTabRates") && !document.getElementById("adminTabRates").classList.contains("hidden")) {
+        if (document.getElementById("adminTabRates") && !document.getElementById("adminTabRates")?.classList.contains("hidden")) {
           renderAdminAgentRatesTab();
         }
       }
       if (e.key === STORAGE_KEYS.ATTENDANCE || e.key === STORAGE_KEYS.SALARY_PAYMENTS || e.key === null) {
         refreshAllViews();
-        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary").classList.contains("hidden")) renderStaffSalaryTab();
+        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary")?.classList.contains("hidden")) renderStaffSalaryTab();
       }
     });
   });
