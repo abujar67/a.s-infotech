@@ -15181,3 +15181,19 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-due-value
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-history-amount {
   color:#148758 !important;
 }
+
+/* Staff Payment/Dues/History aligned card position and row separators. */
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  margin-top: 40px !important;
+}
+body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody tr {
+  border-bottom: 1px solid rgba(131,171,204,.62) !important;
+}
+body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody tr:last-child {
+  border-bottom: 1px solid rgba(131,171,204,.62) !important;
+}
+body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody td {
+  border-bottom: 1px solid rgba(131,171,204,.46) !important;
+}
