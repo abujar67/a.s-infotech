@@ -1513,6 +1513,7 @@ function ensureAgentRegistered(agentName) {
   function populateAccountingPeriodSelectors() {
     const monthSelect = document.getElementById("dashboardMonth");
     const yearSelect = document.getElementById("dashboardYear");
+    if (!monthSelect || !yearSelect) return;
     const now = new Date();
     const months = Array.from({ length: 12 }, (_, index) =>
       new Date(2000, index, 1).toLocaleString("en-IN", { month: "long" })
@@ -2248,7 +2249,7 @@ function ensureAgentRegistered(agentName) {
         document.getElementById("tabDashboard")?.classList.add("hidden");
         document.getElementById("bottomNav")?.classList.add("hidden");
         document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
-        document.getElementById("adminPanelModal").classList.remove("hidden");
+        document.getElementById("adminPanelModal")?.classList.remove("hidden");
         switchAdminTab("viewdesk");
       } else {
         switchMainTab("dashboard");
@@ -2276,7 +2277,7 @@ function ensureAgentRegistered(agentName) {
     staffDataLoadedForSession = false;
     adminUnlocked = false;
     adminSessionPin = "";
-    document.getElementById("adminPanelModal").classList.add("hidden");
+    document.getElementById("adminPanelModal")?.classList.add("hidden");
     updateAuthUI();
     showToast("Logged out successfully.");
   }
@@ -7336,7 +7337,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("staffManageBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
     const staffListContainer = document.getElementById("adminStaffList");
     if (staffListContainer) {
-      document.getElementById("adminStaffList").addEventListener("click", async (e) => {
+      document.getElementById("adminStaffList")?.addEventListener("click", async (e) => {
         const target = e.target.closest("[data-edit-staff], [data-set-staff-pin], [data-toggle-staff], [data-del-staff], [data-restore-staff], [data-permanent-delete-staff]");
         if (!target) return;
         const editId = target.getAttribute("data-edit-staff");
@@ -7467,7 +7468,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       sessionStorage.removeItem("as_refresh_to_first_page");
       switchMainTab("dashboard");
     }
-    if (startupProfile && startupProfile.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (APP_MODE !== "staff" && startupProfile && startupProfile.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
       adminUnlocked = true;
       adminSessionPin = "SESSION";
       document.getElementById("staffWelcomeScreen")?.classList.add("hidden");
@@ -7763,9 +7764,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       showToast("Local performance history cleared.");
     });
 
-    document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
-      document.getElementById("adminStartChoiceModal").classList.add("hidden");
-      document.getElementById("adminPanelModal").classList.remove("hidden");
+    document.getElementById("adminStartPanelBtn")?.addEventListener("click", () => {
+      document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
+      document.getElementById("adminPanelModal")?.classList.remove("hidden");
       showAdminHome();
     });
     document.getElementById("brandAction").addEventListener("click", () => {
@@ -7773,7 +7774,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
         adminUnlocked = true;
         adminSessionPin = "SESSION";
-        document.getElementById("adminPanelModal").classList.remove("hidden");
+        document.getElementById("adminPanelModal")?.classList.remove("hidden");
         showAdminHome();
       }
     });
@@ -7934,9 +7935,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       renderLedgerTab();
     });
     document.getElementById("exportLedgerBtn")?.addEventListener("click", exportLedgerCsv);
-    document.getElementById("reportGroupBy").addEventListener("change", renderReportsTab);
-    document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
-    document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);
+    document.getElementById("reportGroupBy")?.addEventListener("change", renderReportsTab);
+    document.getElementById("backupJsonBtn")?.addEventListener("click", exportJsonBackup);
+    document.getElementById("restoreJsonInput")?.addEventListener("change", restoreJsonBackup);
     document.getElementById("importRestoredBackupBtn")?.addEventListener("click", importRestoredBackupToCloud);
     renderLocalRestoreStatus();
     document.getElementById("downloadDailySalaryJpgBtn").addEventListener("click", () => exportDailySalary("jpg"));
@@ -7952,45 +7953,45 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => loadAdminReportLogs("login"));
     document.getElementById("refreshAuditHistoryBtn")?.addEventListener("click", () => loadAdminReportLogs("audit"));
 
-    document.getElementById("closeAdminPanelBtn").addEventListener("click", () => {
-      document.getElementById("adminPanelModal").classList.add("hidden");
+    document.getElementById("closeAdminPanelBtn")?.addEventListener("click", () => {
+      document.getElementById("adminPanelModal")?.classList.add("hidden");
       adminUnlocked = false;
       adminSessionPin = "";
       refreshAllViews();
     });
 
 
-    document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
-    document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
-    document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
-    document.getElementById("investmentForm").addEventListener("submit", handleInvestmentSubmit);
-    document.getElementById("investmentHistoryList").addEventListener("click", (event) => {
+    document.getElementById("staffNameInput")?.addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
+    document.getElementById("staffPhotoInput")?.addEventListener("change", handleStaffPhotoChange);
+    document.getElementById("salaryPaymentForm")?.addEventListener("submit", handleStaffSalaryPaymentSubmit);
+    document.getElementById("investmentForm")?.addEventListener("submit", handleInvestmentSubmit);
+    document.getElementById("investmentHistoryList")?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-delete-investment]");
       if (button) deleteInvestmentRecord(button.dataset.deleteInvestment);
     });
-    document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
-    document.getElementById("salaryWorkedDays").addEventListener("input", updateSalaryCalculatedAmount);
-    document.getElementById("salaryPaidAmount").addEventListener("input", updateSalaryCalculatedAmount);
-    document.getElementById("ledgerAgentSelect").addEventListener("change", () => {
+    document.getElementById("salaryStaffSelect")?.addEventListener("change", renderStaffSalaryTab);
+    document.getElementById("salaryWorkedDays")?.addEventListener("input", updateSalaryCalculatedAmount);
+    document.getElementById("salaryPaidAmount")?.addEventListener("input", updateSalaryCalculatedAmount);
+    document.getElementById("ledgerAgentSelect")?.addEventListener("change", () => {
       document.getElementById("ledgerTypeSelect").value = "agent";
       renderLedgerTab();
     });
-    document.getElementById("ledgerStaffSelect").addEventListener("change", () => {
+    document.getElementById("ledgerStaffSelect")?.addEventListener("change", () => {
       document.getElementById("ledgerTypeSelect").value = "staff";
       renderLedgerTab();
     });
-    document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
+    document.getElementById("salaryStaffSummaryList")?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
       if (!button) return;
       document.getElementById("salaryStaffSelect").value = button.dataset.salaryStaff;
       renderStaffSalaryTab();
     });
-    document.getElementById("salaryPaymentDate").addEventListener("change", (event) => {
+    document.getElementById("salaryPaymentDate")?.addEventListener("change", (event) => {
       if (event.target.value) renderStaffSalaryTab();
     });
-    document.getElementById("downloadSalaryJpgBtn").addEventListener("click", () => exportStaffSalary("jpg"));
-    document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
-    document.getElementById("cancelEditStaffBtn").addEventListener("click", () => { resetStaffForm(); switchStaffManagementView("add"); });
+    document.getElementById("downloadSalaryJpgBtn")?.addEventListener("click", () => exportStaffSalary("jpg"));
+    document.getElementById("downloadSalaryPdfBtn")?.addEventListener("click", () => exportStaffSalary("pdf"));
+    document.getElementById("cancelEditStaffBtn")?.addEventListener("click", () => { resetStaffForm(); switchStaffManagementView("add"); });
 
 
     document.getElementById("confirmYesBtn").addEventListener("click", (event) => {
@@ -8012,20 +8013,20 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEYS.STAFF || e.key === STORAGE_KEYS.CURRENT_STAFF || e.key === null) {
         updateAuthUI();
-        renderAdminStaffList();
-        if (!document.getElementById("adminTabSalary").classList.contains("hidden")) {
+        if (document.getElementById("adminStaffList")) renderAdminStaffList();
+        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary").classList.contains("hidden")) {
           renderStaffSalaryTab();
         }
       }
       if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === STORAGE_KEYS.PAYMENTS || e.key === null) {
         refreshAllViews();
-        if (!document.getElementById("adminTabRates").classList.contains("hidden")) {
+        if (document.getElementById("adminTabRates") && !document.getElementById("adminTabRates").classList.contains("hidden")) {
           renderAdminAgentRatesTab();
         }
       }
       if (e.key === STORAGE_KEYS.ATTENDANCE || e.key === STORAGE_KEYS.SALARY_PAYMENTS || e.key === null) {
         refreshAllViews();
-        if (!document.getElementById("adminTabSalary").classList.contains("hidden")) renderStaffSalaryTab();
+        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary").classList.contains("hidden")) renderStaffSalaryTab();
       }
     });
   });

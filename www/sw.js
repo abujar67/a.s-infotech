@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-sheet-sync-v48-staff-refresh";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v49";
 const ASSETS = [
   './',
   './index.html',
@@ -10,10 +10,7 @@ const ASSETS = [
   './script.js',
   './entry-scroll-fit.js',
   './manifest.json',
-  './A.S.jpg',
   './as-infotech-logo.png',
-  './icon-192.jpg',
-  './icon-512.jpg',
   './vendor/html2canvas.js',
   './vendor/jspdf.umd.min.js'
 ];
