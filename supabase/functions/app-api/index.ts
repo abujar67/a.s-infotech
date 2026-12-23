@@ -11,6 +11,11 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 });
 const norm = (v: unknown) => String(v ?? "").trim().replace(/\s+/g," ").toLowerCase();
 const mobile = (v: unknown) => String(v ?? "").replace(/\D/g,"").slice(-10);
+const bankNorm = (v: unknown) => norm(v).replace(/[^a-z0-9]+/g,"").replace(/^the/,"");
+const bankMatches = (a: unknown,b: unknown) => {
+  const left=bankNorm(a), right=bankNorm(b);
+  return !!left && !!right && (left===right || left.startsWith(right) || right.startsWith(left));
+};
 const branchNorm = (v: unknown) => norm(v).replace(/[._-]+/g," ").replace(/\s+branch$/i,"").replace(/\s+/g," ").trim();
 const enc = new TextEncoder();
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
@@ -34,7 +39,7 @@ function sameBranch(record:any,user:any,staff:any[]){
       (!!record.staffName&&norm(m.name)===norm(record.staffName)));
     if(owner){bank=bank||owner.bankName||owner.bank||"";branch=branch||owner.branchName||owner.branch||"";}
   }
-  return !!norm(user.bankName)&&!!norm(user.branchName)&&norm(bank)===norm(user.bankName)&&branchNorm(branch)===branchNorm(user.branchName);
+  return !!norm(user.bankName)&&!!norm(user.branchName)&&bankMatches(bank,user.bankName)&&branchNorm(branch)===branchNorm(user.branchName);
 }
 function belongs(record:any,user:any){
   return String(record.staffId||"")===String(user.id||"") ||
