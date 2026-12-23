@@ -4661,34 +4661,31 @@ function handleAgentEntrySubmit(e) {
     }
 
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, [])
-      .filter((payment) => registeredAssociateKeys.has(normalizeKey(payment.agentName)))
-      .filter((payment) => {
-        if (APP_MODE !== "staff") return true;
-        const raw = String(payment.dateKey || payment.timestamp || "").slice(0, 10);
-        const now = new Date(); now.setHours(0, 0, 0, 0);
-        const start = new Date(now); start.setDate(start.getDate() - 6);
-        const min = start.getFullYear() + "-" + String(start.getMonth() + 1).padStart(2, "0") + "-" + String(start.getDate()).padStart(2, "0");
-        const max = todayDateKey();
-        return raw >= min && raw <= max;
-      });
+      .filter((payment) => registeredAssociateKeys.has(normalizeKey(payment.agentName)));
+    const clearedEl = document.getElementById("recentDueClearedList");
+    if (clearedEl) {
+      const clearedKeys = new Set();
+      const recentCleared = payments.slice().sort((a,b)=>new Date(b.timestamp||b.dateKey)-new Date(a.timestamp||a.dateKey))
+        .filter(p => {
+          const key=normalizeKey(p.agentName);
+          const associate=sorted.find(a=>normalizeKey(a.name)===key);
+          if(!associate || Number(associate.dueAmount)>0 || clearedKeys.has(key)) return false;
+          clearedKeys.add(key); return true;
+        }).slice(0,10);
+      clearedEl.innerHTML = recentCleared.length ? recentCleared.map(p => {
+        const associate=sorted.find(a=>normalizeKey(a.name)===normalizeKey(p.agentName));
+        return '<div class="payment-mini-card"><strong>'+escapeHtml(p.agentName||"-")+'</strong><span>Cleared · '+formatMoney(associate?.paidAmount||p.amount||0)+'</span></div>';
+      }).join("") : '<div class="empty-state">No recent due cleared.</div>';
+    }
+
     const historyEl = document.getElementById("paymentHistoryList");
+    if (historyEl) historyEl.classList.add("payment-mini-grid");
     if (payments.length === 0) {
       historyEl.innerHTML = `<div class="empty-state">No payments recorded yet.</div>`;
     } else {
-      historyEl.innerHTML = `
-        <div class="payment-table-wrap">
-          <table class="payment-data-table payment-history-table">
-            <thead><tr><th>Name</th><th>Date</th><th>By</th><th>Amount</th></tr></thead>
-            <tbody>${payments.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 10).map((p, index) => `
-              <tr>
-                <td class="payment-name-cell">${String(index + 1).padStart(2, "0")}. ${escapeHtml(p.agentName || "-")}</td>
-                <td>${escapeHtml((() => { const d = new Date(p.timestamp); return Number.isNaN(d.getTime()) ? p.timestamp : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }); })())}</td>
-                <td>${p.type === "waiver" ? "Admin (Waiver)" : escapeHtml(p.staffName || "-")}</td>
-                <td class="payment-history-amount"><strong>${p.type === "waiver" ? "Waived " + formatMoney(p.waivedAmount) : formatMoney(p.amount)}</strong>${isAdminPaymentManager() && p.type !== "waiver" ? ` <button type="button" class="btn btn-outline btn-xs payment-edit-compact" data-admin-edit-payment="${escapeHtml(p.id)}">Edit</button>` : ""}${p.note ? `<span class="payment-history-note">${escapeHtml(p.note)}</span>` : ""}</td>
-              </tr>
-            `).join("")}</tbody>
-          </table>
-        </div>`;
+      historyEl.innerHTML = payments.slice().sort((a,b)=>new Date(b.timestamp||b.dateKey)-new Date(a.timestamp||a.dateKey)).slice(0,20).map((p,index)=>`
+        <div class="payment-mini-card"><strong>${String(index+1).padStart(2,"0")}. ${escapeHtml(p.agentName||"-")}</strong><span>${escapeHtml((()=>{const d=new Date(p.timestamp||p.dateKey);return Number.isNaN(d.getTime())?p.dateKey:d.toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit"});})())} · ${p.type==="waiver"?"Waived ":""}${formatMoney(p.type==="waiver"?p.waivedAmount:p.amount)}</span></div>
+      `).join("");
     }
   }
 
