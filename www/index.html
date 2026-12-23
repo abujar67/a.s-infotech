@@ -1167,13 +1167,23 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const d = new Date();
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   }
+  function reportEntryDateKey(entry) {
+    const raw=String(entry && (entry.dateKey||entry.date||entry.entryDate)||"").trim();
+    const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(iso) return iso[1]+"-"+iso[2]+"-"+iso[3];
+    const indian=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if(indian) return indian[3]+"-"+indian[2].padStart(2,"0")+"-"+indian[1].padStart(2,"0");
+    const timestamp=String(entry && (entry.timestamp||entry.createdAt)||"").slice(0,10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(timestamp)?timestamp:"";
+  }
   function records() {
     try {
       const data=JSON.parse(localStorage.getItem("as_entries")||"[]");
       if (!Array.isArray(data)) return [];
-      // Use every locally synced entry. Restricting this list to seven days
-      // caused the Report page to hide newer records when device dates differed.
-      return data.filter(e=>e && typeof e==="object" && /^\d{4}-\d{2}-\d{2}$/.test(String(e.dateKey||"")));
+      // Normalize legacy date fields too, so records saved with date/entryDate
+      // or a timestamp are not silently omitted from the Report page.
+      return data.filter(e=>e && typeof e==="object").map(e=>({...e,dateKey:reportEntryDateKey(e)}))
+        .filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.dateKey));
     } catch (_) { return []; }
   }
   function latestDate(all) {
