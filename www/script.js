@@ -1598,8 +1598,8 @@ function ensureAgentRegistered(agentName) {
         ["BGL Due",formatMoney(bglDue),"orange","clock"],
         ["Expenses",formatMoney(expenses),"orange","wallet"]
       ];
-      const money=n=>"₹ "+String(Math.round((Number(n)||0)*100)/100);
-      const entry=n=>"📝 "+n;
+      const money=n=>"₹ "+(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+      const entry=n=>String(n);
       const cards = period.host==="deskBglCards" ? [["BGL Entry",bglEntries.length,"purple","receipt"],...all.slice(8,11)] : [
       ["ASSOC ENTRY",entry(agentEntries.length),"green","users"],["ASSOC AMT",money(associateAmount),"green","money"],["BANK ENTRY",entry(bankTotalCount),"blue","bank"],["BANK AMT",money(bankAmount),"blue","money"],["TOTAL ENTRY",entry(count+bankTotalCount),"indigo","grid"],["TOTAL AMT",money(associateAmount+bankAmount),"indigo","money"],["COLLECTED",money(associatePaid),"teal","check"],["DUES",money(associateDue),"red","clock"],["BGL AMT",money(bglAmount),"blue","receipt"],["BGL DUES",money(bglDue),"red","clock"]];
       const paths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",cross:"m6 6 12 12M18 6 6 18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
