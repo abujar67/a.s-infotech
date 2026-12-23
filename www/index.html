@@ -1109,7 +1109,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-53').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-54').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1357,9 +1357,9 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 #tabDue #quickReportPage{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important}
 #tabDue #quickReportGrid{flex:1 1 0!important;min-height:0!important;height:0!important;grid-auto-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:5px!important;padding:2px!important;box-sizing:border-box!important}
 #tabDue#tabDue #quickReportGrid button.quick-report-card{height:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;box-sizing:border-box!important;container-type:size!important;padding:3px!important;gap:2px!important}
-#tabDue#tabDue #quickReportGrid .quick-report-name{font-size:clamp(9px,min(10cqh,11cqw),30px)!important;line-height:1.1!important;flex:none!important}
+#tabDue#tabDue #quickReportGrid .quick-report-name{font-size:clamp(13px,min(29cqh,15cqw),46px)!important;line-height:1.05!important;font-weight:900!important;flex:none!important}
 #tabDue#tabDue #quickReportGrid .quick-report-counts{min-height:0!important;max-height:70%!important;gap:3px!important}
-#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-size:clamp(9px,min(24cqh,15cqw),42px)!important;min-height:0!important;padding:1px!important}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-size:clamp(9px,min(20cqh,15cqw),42px)!important;min-height:0!important;padding:1px!important}
 #tabDue .quick-report-counts .quick-report-orb:after{font-size:clamp(6px,min(9cqh,7cqw),13px)!important}
 #quickReportPager{flex:none!important}
 </style>
