@@ -304,8 +304,8 @@
     }
   }
 
-  async function loadCloudPages() {
-    const names = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
+  async function loadCloudPages(options = {}) {
+    const names = options.staffOnly ? ["staff","entries","agents","payments"] : ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
     const data = { version: 3, syncedAt: new Date().toISOString() };
     let index = 0;
     async function readPages(name, range = "") {
@@ -1974,6 +1974,29 @@ function ensureAgentRegistered(agentName) {
     }
   }
 
+  let staffPageRefreshPromise = null;
+  async function refreshStaffPageData() {
+    const current = getCurrentStaff();
+    if (!current || String(current.role || "").toUpperCase() === "ADMIN") return;
+    if (staffPageRefreshPromise) return staffPageRefreshPromise;
+    staffPageRefreshPromise = (async () => {
+      try {
+        const data = await loadCloudPages({ staffOnly: true });
+        const refreshed = applyCloudData(data, current);
+        cloudSharedLastRefreshAt = Date.now();
+        cloudAgentLastRefreshAt = Date.now();
+        refreshAllViews();
+        return refreshed;
+      } catch (error) {
+        console.warn("Staff page data refresh pending:", error);
+        return null;
+      } finally {
+        staffPageRefreshPromise = null;
+      }
+    })();
+    return staffPageRefreshPromise;
+  }
+
   async function handleLogin(e) {
     e.preventDefault();
     const pinInput = document.getElementById("loginPin");
@@ -2011,22 +2034,8 @@ function ensureAgentRegistered(agentName) {
         // complete D1 history. Use the authenticated profile immediately, then
         // refresh shared data in the background.
         merged = { staff: [profile] };
-        window.setTimeout(async () => {
-          try {
-            const revision = await getSnapshotRevision();
-            if (!snapshotIsCurrent(profile, revision)) {
-              const data = await loadCloudPages();
-              const refreshed = applyCloudData(data, profile);
-              rememberVerifiedSnapshot(profile, revision, data, refreshed);
-            }
-            cloudSharedLastRefreshAt = Date.now();
-            cloudAgentLastRefreshAt = Date.now();
-            refreshAllViews();
-          } catch (error) {
-            console.warn("Background D1 refresh pending:", error);
-            // Keep the verified Staff session and locally saved work available.
-          }
-        }, 500);
+        // Staff login stays local-first. Large cloud history is loaded only when
+        // View, Payment, or Due is opened, so opening the App is not blocked.
       } else {
         const revision = await getSnapshotRevision();
         if (snapshotIsCurrent(profile, revision)) {
@@ -2158,10 +2167,13 @@ function ensureAgentRegistered(agentName) {
       }
     } else if (tabName === "view") {
       renderViewTab();
+      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
     } else if (tabName === "due") {
       renderDueTab();
+      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
     } else if (tabName === "payment") {
       renderPaymentTab();
+      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
     } else if (tabName === "salary") {
       renderSalaryTab();
     } else if (tabName === "logs") {
