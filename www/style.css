@@ -15335,3 +15335,11 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-in
   background:transparent !important;
   box-shadow:none !important;
 }
+
+/* Staff Payment content boxes: requested 24px separation below tabs. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  position:relative !important;
+  top:24px !important;
+}
