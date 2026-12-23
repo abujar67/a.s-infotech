@@ -5094,6 +5094,55 @@ function handleAgentEntrySubmit(e) {
     reader.readAsText(file);
   }
 
+  async function importRestoredBackupToCloud() {
+    const currentUser = getCurrentStaff() || {};
+    if (String(currentUser.role || "").toUpperCase() !== "ADMIN") {
+      showToast("Only Admin can import a backup to Supabase.", "error");
+      return;
+    }
+    const button = document.getElementById("importRestoredBackupBtn");
+    const status = document.getElementById("cloudImportStatus");
+    if (button) { button.disabled = true; button.textContent = "Importing…"; }
+    if (status) status.textContent = "Preparing restored backup…";
+    try {
+      const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+      const staff = readJSON(STORAGE_KEYS.STAFF, []);
+      const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+      const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+      const salaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
+      const attendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
+      const investments = readJSON(STORAGE_KEYS.INVESTMENTS, []);
+      const weeklyFundEvents = readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []);
+      const weeklyClosings = readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, []);
+      if (!Array.isArray(entries) || !Array.isArray(staff) || !agents || typeof agents !== "object") {
+        throw new Error("Restored backup data is invalid. Restore the JSON again.");
+      }
+      const chunkSize = 2000;
+      const total = Math.max(1, Math.ceil(entries.length / chunkSize));
+      const totals = [];
+      for (let offset = 0; offset < entries.length || (entries.length === 0 && offset === 0); offset += chunkSize) {
+        const chunk = entries.slice(offset, offset + chunkSize);
+        const payload = offset === 0
+          ? { version: 3, syncedAt: new Date().toISOString(), staff, entries: chunk, agents, payments, salaryPayments, attendance, investments, weeklyFundEvents, weeklyClosings }
+          : { version: 3, syncedAt: new Date().toISOString(), entries: chunk };
+        if (status) status.textContent = "Importing batch " + (Math.floor(offset / chunkSize) + 1) + " of " + total + "…";
+        const result = await callCloudApi("adminSync", payload);
+        totals.push(result && result.totals ? result.totals : {});
+        if (entries.length === 0) break;
+      }
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map(entry => String(entry.id || "")).filter(Boolean));
+      if (status) status.textContent = "Supabase import complete: " + entries.length.toLocaleString() + " entries, " + staff.length.toLocaleString() + " staff, " + Object.keys(agents).length.toLocaleString() + " associates.";
+      showToast("Restored backup imported to Supabase successfully.");
+      await refreshAllViews();
+    } catch (error) {
+      console.error("Restored backup cloud import failed:", error);
+      if (status) status.textContent = "Import failed: " + String(error.message || error);
+      showToast("Supabase import failed: " + String(error.message || error), "error");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "Import Restored Backup to Supabase"; }
+    }
+  }
+
   function exportLedgerCsv() {
     if (document.getElementById("ledgerTypeSelect").value === "staff") {
       const staffId = document.getElementById("ledgerStaffSelect").value;
@@ -7607,7 +7656,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("exportLedgerBtn")?.addEventListener("click", exportLedgerCsv);
     document.getElementById("reportGroupBy").addEventListener("change", renderReportsTab);
     document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
-    document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);
+    document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);\n    document.getElementById("importRestoredBackupBtn")?.addEventListener("click", importRestoredBackupToCloud);
     document.getElementById("downloadDailySalaryJpgBtn").addEventListener("click", () => exportDailySalary("jpg"));
     document.getElementById("downloadDailySalaryPdfBtn").addEventListener("click", () => exportDailySalary("pdf"));
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
