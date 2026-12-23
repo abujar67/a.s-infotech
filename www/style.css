@@ -15602,3 +15602,65 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table tbody tr + tr {
   border-top:0 !important;
 }
+
+
+/* STAFF PAYMENT HEADING + REAL TABLE WRAP FIX v31 */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-box-title,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .form-title,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .form-title {
+  width:100% !important;
+  text-align:center !important;
+  margin:0 0 10px !important;
+  padding:0 0 8px !important;
+  border:0 !important;
+  color:#173f73 !important;
+  -webkit-text-fill-color:#173f73 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
+  border:0 !important;
+  border-radius:16px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  padding:10px 0 14px !important;
+  min-height:0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-table-wrap,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-table-wrap {
+  display:block !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:1.5px solid rgba(110,177,219,.78) !important;
+  border-radius:16px !important;
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(231,247,255,.78)) !important;
+  box-shadow:0 12px 24px rgba(30,89,137,.16),inset 0 1px 0 rgba(255,255,255,.96) !important;
+  overflow:hidden !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table {
+  width:100% !important;
+  margin:0 !important;
+  border:0 !important;
+  border-collapse:collapse !important;
+  background:transparent !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table th,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table th {
+  background:rgba(191,228,248,.54) !important;
+  border:0 !important;
+  text-align:center !important;
+  padding:8px 4px !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table td,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table td {
+  background:transparent !important;
+  border:0 !important;
+  padding:9px 4px !important;
+  text-align:center !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .payment-data-table tbody tr,
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-data-table tbody tr {
+  border:0 !important;
+}
