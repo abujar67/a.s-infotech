@@ -5117,7 +5117,7 @@ function handleAgentEntrySubmit(e) {
       if (!Array.isArray(entries) || !Array.isArray(staff) || !agents || typeof agents !== "object") {
         throw new Error("Restored backup data is invalid. Restore the JSON again.");
       }
-      const chunkSize = 2000;
+      const chunkSize = 500;
       const total = Math.max(1, Math.ceil(entries.length / chunkSize));
       const totals = [];
       for (let offset = 0; offset < entries.length || (entries.length === 0 && offset === 0); offset += chunkSize) {
@@ -5126,7 +5126,19 @@ function handleAgentEntrySubmit(e) {
           ? { version: 3, syncedAt: new Date().toISOString(), staff, entries: chunk, agents, payments, salaryPayments, attendance, investments, weeklyFundEvents, weeklyClosings }
           : { version: 3, syncedAt: new Date().toISOString(), entries: chunk };
         if (status) status.textContent = "Importing batch " + (Math.floor(offset / chunkSize) + 1) + " of " + total + "…";
-        const result = await callCloudApi("adminSync", payload);
+        let result;
+        let lastError;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            result = await callCloudApi("adminSync", payload);
+            lastError = null;
+            break;
+          } catch (error) {
+            lastError = error;
+            if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 700 * attempt));
+          }
+        }
+        if (lastError) throw lastError;
         totals.push(result && result.totals ? result.totals : {});
         if (entries.length === 0) break;
       }
