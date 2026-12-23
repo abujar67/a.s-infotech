@@ -4693,14 +4693,14 @@ function handleAgentEntrySubmit(e) {
         <div class="payment-table-wrap">
           <table class="payment-data-table" style="width:100%;table-layout:fixed;border-collapse:collapse">
             <colgroup><col style="width:34%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"></colgroup>
-            <thead><tr><th style="text-align:left;padding-left:6px">Name</th><th>Amt.</th><th>Paid</th><th>Waive</th><th>Due</th></tr></thead>
+            <thead><tr><th style="text-align:center!important;padding-left:0">Name</th><th style="text-align:center">Amt.</th><th style="text-align:center">Paid</th><th style="text-align:center">Waive</th><th style="text-align:center">Due</th></tr></thead>
             <tbody>${visibleRows.map((row,index) => `
               <tr>
                 <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(page*pageSize+index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
-                <td>${formatMoney(row.amount)}</td>
-                <td>${formatMoney(row.paid)}</td>
-                <td>${row.waived>0?formatMoney(row.waived):"₹0"}</td>
-                <td class="payment-due-value">${row.due>0?formatMoney(row.due):"₹0"}</td>
+                <td style="text-align:center;color:#1672e8;font-weight:800">${formatMoney(row.amount)}</td>
+                <td style="text-align:center;color:#159447;font-weight:800">${formatMoney(row.paid)}</td>
+                <td style="text-align:center;color:#ed8a12;font-weight:800">${row.waived>0?formatMoney(row.waived):"₹0"}</td>
+                <td class="payment-due-value" style="text-align:center;color:#ff1738;font-weight:900">${row.due>0?formatMoney(row.due):"₹0"}</td>
               </tr>`).join("")}</tbody>
           </table>
         </div>` : '<div class="empty-state">No associate amount, payment or due found.</div>';
