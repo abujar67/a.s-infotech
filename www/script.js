@@ -500,8 +500,11 @@
         // Share every entry type (Associate, Bank, BGL, Expenses) and
         // Associate payments within the exact Bank + Branch, matching the
         // server-side dataForRole_ access policy.
-        entries = sameBank && sameBranch ? entries.filter(inSameScope) : [];
-        payments = sameBank && sameBranch ? payments.filter(item => inSameScope(item, true)) : [];
+        // The API already limits Staff to the current month. Keep the
+        // returned shared Entry/Payment set intact so mobile cannot hide
+        // records because of legacy or missing branch metadata.
+        entries = entries;
+        payments = payments;
         salaryPayments = [];
         attendance = [];
       } else {
