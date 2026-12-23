@@ -2028,30 +2028,74 @@ function ensureAgentRegistered(agentName) {
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       button.textContent = "Loading workspace…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
-      const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 5000));
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      let merged;
-      // Load the complete role-appropriate workspace before opening the Desk.
-      // The Welcome screen remains for at least five seconds, so later pages
-      // can render from local memory without starting another cloud load.
       let data;
-      if (role === "STAFF") {
-        const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
-        const firstStaffLoad = localStorage.getItem(initialKey) !== "1";
-        data = await loadCloudPages({ staffOnly: true, fromDate: firstStaffLoad ? "" : todayDateKey() });
-        if (!firstStaffLoad) {
-          const monthStart = todayDateKey().slice(0, 7) + "-01";
-          const cachedMonthEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(item =>
-            item && String(item.dateKey || "") >= monthStart
-          );
-          data.entries = mergeCloudRecords(data.entries, cachedMonthEntries, item => String(item.id || ""));
-        }
-        localStorage.setItem(initialKey, "1");
+      let merged;
+      const cachedProfile = readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
+      const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, null);
+      const cacheMatches = cachedProfile &&
+        String(cachedProfile.role || "").toUpperCase() === role &&
+        (role === "ADMIN" || String(cachedProfile.id || "") === String(profile.id || "")) &&
+        Array.isArray(cachedEntries) &&
+        Array.isArray(readJSON(STORAGE_KEYS.STAFF, null)) &&
+        readJSON(STORAGE_KEYS.AGENTS, null) &&
+        typeof readJSON(STORAGE_KEYS.AGENTS, null) === "object";
+      const refreshInBackground = () => {
+        window.setTimeout(async () => {
+          try {
+            const fresh = await loadCloudPages(role === "STAFF" ? { staffOnly: true, fromDate: todayDateKey() } : {});
+            const refreshed = applyCloudData(fresh, profile);
+            cloudSharedLastRefreshAt = Date.now();
+            cloudAgentLastRefreshAt = Date.now();
+            refreshAllViews();
+            rememberVerifiedSnapshot(profile, null, fresh, refreshed);
+          } catch (error) {
+            console.warn("Background workspace refresh pending:", error);
+          }
+        }, 0);
+      };
+      if (cacheMatches) {
+        data = {
+          version: 3,
+          syncedAt: new Date().toISOString(),
+          staff: readJSON(STORAGE_KEYS.STAFF, []),
+          entries: cachedEntries,
+          agents: readJSON(STORAGE_KEYS.AGENTS, {}),
+          payments: readJSON(STORAGE_KEYS.PAYMENTS, []),
+          salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
+          attendance: readJSON(STORAGE_KEYS.ATTENDANCE, []),
+          investments: readJSON(STORAGE_KEYS.INVESTMENTS, []),
+          weeklyFundEvents: readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []),
+          weeklyClosings: readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, [])
+        };
+        merged = applyCloudData(data, profile);
+        const label = document.querySelector("#loginLoadingWelcome [data-loading-label]");
+        if (label) label.textContent = "Opening saved workspace…";
+        await new Promise(resolve => setTimeout(resolve, 700));
+        refreshInBackground();
       } else {
-        data = await loadCloudPages();
+        const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 5000));
+        let fullData;
+        if (role === "STAFF") {
+          const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
+          const firstStaffLoad = localStorage.getItem(initialKey) !== "1";
+          fullData = await loadCloudPages({ staffOnly: true, fromDate: firstStaffLoad ? "" : todayDateKey() });
+          if (!firstStaffLoad) {
+            const monthStart = todayDateKey().slice(0, 7) + "-01";
+            const cachedMonthEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(item =>
+              item && String(item.dateKey || "") >= monthStart
+            );
+            fullData.entries = mergeCloudRecords(fullData.entries, cachedMonthEntries, item => String(item.id || ""));
+          }
+          localStorage.setItem(initialKey, "1");
+        } else {
+          fullData = await loadCloudPages();
+        }
+        data = fullData;
+        merged = applyCloudData(data, profile);
+        await welcomeMinimum;
       }
-      merged = applyCloudData(data, profile);
       if (role === "STAFF") staffDataLoadedForSession = true;
       rememberVerifiedSnapshot(profile, null, data, merged);
       cloudSharedLastRefreshAt = Date.now();
