@@ -3,6 +3,14 @@
 <head>
 <script>
 (function () {
+  if ((location.pathname === "/" || location.pathname === "/index.html") && !location.pathname.endsWith("/staff.html")) {
+    location.replace("/staff.html");
+    return;
+  }
+})();
+</script>
+<script>
+(function () {
   var key = "as_hard_cache_reset_v70";
   if (sessionStorage.getItem(key) === "done") return;
   sessionStorage.setItem(key, "done");
