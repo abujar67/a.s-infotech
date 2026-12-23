@@ -1948,7 +1948,7 @@ function ensureAgentRegistered(agentName) {
     const timer = setInterval(()=>{
       const remaining=Math.max(0,estimate-Math.floor((performance.now()-started)/1000));
       if(!animated && remaining!==last && remaining){digits.replaceChildren();draw(remaining,0).style.opacity="1";}
-      if(!remaining) label.textContent="Finalizing workspace...";
+      if(!remaining) label.textContent="Still loading data… Please wait";
       last=remaining;
     },100);
     if(!animated) draw(estimate,0).style.opacity="1";
