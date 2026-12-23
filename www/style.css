@@ -15281,3 +15281,29 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-sec
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab[data-payment-section="paid"].active {
   background:linear-gradient(135deg,#42cf92,#078052) !important;
 }
+
+/* Remove extra Staff Payment capsule wrappers. */
+html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-field-wrap {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  padding:0 !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #payAgentSelect,
+html body[data-as-app-mode="staff"] #tabPayment #payAmount {
+  border-radius:9px !important;
+  box-shadow:none !important;
+  background:rgba(255,255,255,.9) !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #submitPaymentBtn {
+  border-radius:10px !important;
+}
+html body[data-as-app-mode="staff"] #tabPayment #payAgentSnapshot:not(.hidden) {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  padding:6px 8px !important;
+  margin-top:4px !important;
+}
