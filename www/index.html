@@ -1109,7 +1109,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-62').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-63').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1396,6 +1396,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(9){--glass:#c7efff;--ink:#087ba5}
 :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(10){--glass:#ffe2c7;--ink:#b34217}
 :is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy>span,:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;text-shadow:0 1px 0 #fff,0 2px 1px #ffffffaa,0 3px 3px #20334b35!important;font-weight:900!important}
+</style><style id="lastDayDesk63">
+#tabDashboard .desk-date-toolbar,#tabDashboard .desk-weekly-report,#tabDashboard .desk-monthly-report,#tabDashboard .desk-daily-bgl-section{display:none!important}
+#tabDashboard .desk-daily-report{display:block!important}
+#tabDashboard #deskDailyCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important}
 </style></body>
 </html>
 
