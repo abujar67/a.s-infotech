@@ -504,6 +504,19 @@ async function main(req:Request){
       }
       return json({success:true,total:rows.length,existing:seen.size,pending:pending.length,inserted,staffName:owner.name});
     }
+    if(action==="adminDriveAccessTest"){
+      if(!admin)return requireAdmin();
+      const client_id=Deno.env.get("GOOGLE_DRIVE_CLIENT_ID")||"",client_secret=Deno.env.get("GOOGLE_DRIVE_CLIENT_SECRET")||"",refresh_token=Deno.env.get("GOOGLE_DRIVE_REFRESH_TOKEN")||"";
+      if(!client_id||!client_secret||!refresh_token)return json({success:false,message:"Drive OAuth secrets missing."},503);
+      const t=await fetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:"refresh_token"}),signal:AbortSignal.timeout(12000)});
+      if(!t.ok)return json({success:false,message:"Drive OAuth refresh failed (HTTP "+t.status+")."},502);
+      const access=(await t.json()).access_token;
+      if(!access)return json({success:false,message:"Drive access token missing."},502);
+      const f=await fetch("https://www.googleapis.com/drive/v3/files/1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI?fields=id,name,mimeType,trashed,capabilities(canAddChildren)",{headers:{Authorization:"Bearer "+access},signal:AbortSignal.timeout(12000)});
+      if(!f.ok)return json({success:false,message:"Drive folder access failed (HTTP "+f.status+"). Check OAuth scope and folder ownership."},502);
+      const folder=await f.json();
+      return json({success:true,data:{folderName:folder.name,canAddChildren:folder.mimeType==="application/vnd.google-apps.folder"&&!folder.trashed&&folder.capabilities?.canAddChildren===true,uploadTested:false}});
+    }
     if(action==="adminSheetExportCollection"){if(!admin)return requireAdmin();return json({success:true,data:await exportSheetCollection(db,String(body.data?.collection||""))});}
     if(action==="adminSheetSyncStatus")return admin?json({success:true,data:{d1Entries:0,outbox:{},pending:0,lastError:"Google Sheets delivery adapter not configured yet."}}):requireAdmin();
     if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
