@@ -45,6 +45,7 @@
   const CLOUD_SYNC_PENDING_KEY = "as_cloud_sync_pending";
   const CLOUD_LOCAL_REVISION_KEY = "as_cloud_local_revision_v1";
   const LOGIN_SNAPSHOT_KEY = "as_verified_login_snapshot_v2";
+  const LOGIN_CACHE_PROFILE_KEY = "as_login_cache_profile_v1";
   const CLOUD_SYNC_DATA_KEYS = new Set([
     STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
     STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
@@ -2056,7 +2057,10 @@ function ensureAgentRegistered(agentName) {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       let data;
       let merged;
-      const cachedProfile = readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
+      // CURRENT_STAFF is cleared on logout/page start for auth safety. Keep a
+      // separate verified profile only to decide whether the local workspace cache
+      // can open immediately; the PIN is still verified by Supabase every login.
+      const cachedProfile = readJSON(LOGIN_CACHE_PROFILE_KEY, null) || readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
       const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, null);
       const cacheMatches = cachedProfile &&
         String(cachedProfile.role || "").toUpperCase() === role &&
@@ -2130,7 +2134,7 @@ function ensureAgentRegistered(agentName) {
         String(staff.customId || "").trim().toLowerCase() === String(profile.customId || "").trim().toLowerCase()
       );
       if (!matched) throw new Error("Login succeeded but the Staff profile was not returned.");
-      writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
+      const verifiedWorkspaceProfile = {
         id: matched.id || profile.id,
         name: matched.name || profile.name,
         mobileNumber: matched.mobileNumber || profile.mobileNumber || matched.id,
@@ -2140,7 +2144,9 @@ function ensureAgentRegistered(agentName) {
         branch: matched.branchName || matched.branch || profile.branchName || "",
         photo: matched.photo || "",
         role
-      });
+      };
+      writeJSON(STORAGE_KEYS.CURRENT_STAFF, verifiedWorkspaceProfile);
+      try { localStorage.setItem(LOGIN_CACHE_PROFILE_KEY, JSON.stringify(verifiedWorkspaceProfile)); } catch (_) {}
       adminUnlocked = role === "ADMIN";
       adminSessionPin = role === "ADMIN" ? "SESSION" : "";
       document.getElementById("loginForm").reset();
