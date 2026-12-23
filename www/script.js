@@ -6583,7 +6583,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const revision = await getSnapshotRevision();
       const staffNeedsDelta = String(profile.role || "").toUpperCase() === "STAFF" &&
         staffIncrementalFromDate() !== todayDateKey();
-      if (snapshotIsCurrent(profile, revision) && !staffNeedsDelta) return;
+      if (!force && snapshotIsCurrent(profile, revision) && !staffNeedsDelta) return;
       const result = String(profile.role || "").toUpperCase() === "STAFF"
         ? { data: await loadCloudPages({ staffOnly: true, fromDate: staffIncrementalFromDate() }) }
         : await callCloudApi("load");
@@ -6621,7 +6621,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           updateAuthUI();
         }
       }
-      if (changed) {
+      if (changed || force) {
         populateAgentDatalist();
         refreshAllViews();
         renderAdminStaffList();
@@ -6637,8 +6637,27 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
   }
 
-  // Allow the staff report panel to request a fresh shared snapshot when opened.
+  // Refresh shared Staff data whenever the Desk or Report screen is opened.
+  // A forced screen refresh must bypass the cached snapshot shortcut.
   window.refreshStaffReportCloudData = () => refreshCloudSharedData(true);
+  window.refreshStaffDeskCloudData = () => refreshCloudSharedData(true);
+  function bindStaffScreenCloudRefresh(id, label) {
+    const panel = document.getElementById(id);
+    if (!panel || panel.dataset.cloudRefreshBound === "1") return;
+    panel.dataset.cloudRefreshBound = "1";
+    let pending = false;
+    const refresh = () => {
+      if (panel.classList.contains("hidden") || pending) return;
+      pending = true;
+      Promise.resolve(refreshCloudSharedData(true))
+        .catch(error => console.warn(label + " cloud refresh failed:", error))
+        .finally(() => { pending = false; });
+    };
+    new MutationObserver(refresh).observe(panel, { attributes: true, attributeFilter: ["class"] });
+    if (!panel.classList.contains("hidden")) refresh();
+  }
+  bindStaffScreenCloudRefresh("tabDashboard", "Staff Desk");
+  bindStaffScreenCloudRefresh("tabDue", "Staff Report");
 
   // ---------- Automatic Cloud Associate Refresh ----------
   let cloudAgentRefreshInFlight = false;
