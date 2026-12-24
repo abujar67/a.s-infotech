@@ -59,6 +59,11 @@ function rowsFor(data:any,name:string){
 
 const SHEET_TABS:Record<string,string>={entries:"MASTER ENTRIES",agents:"ASSOCIATES",payments:"PAYMENTS",staff:"STAFF",salaryPayments:"SALARY",attendance:"ATTENDANCE",investments:"INVESTMENTS",weeklyFundEvents:"WEEKLY FUND",weeklyClosings:"WEEKLY CLOSING",dailyClosings:"DAILY CLOSING"};
 const SHEET_FIELDS=["dateKey","date","timestamp","type","status","customerName","workDetail","workDetails","agentName","associateName","agentKey","name","rate","staffId","staffName","bankName","branchName","amount","bglAmount","bglDeposit","waivedAmount","paymentMode","category","note","remarks","role","workedDays","earnedAmount","kind","openingBalance","closingBalance","weekStart","weekEnd","slipUrl"];
+async function telegramNotify(text:string){
+ const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
+ if(!bot||!chat)return false;
+ try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});return r.ok;}catch{return false;}
+}
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
  if(!id)throw new Error("GOOGLE_SHEET_ID is not configured.");
@@ -173,6 +178,7 @@ async function main(req:Request){
         db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
       ]);
       if(sessionResult.error)throw sessionResult.error;
+      await telegramNotify("🔐 LOGIN SUCCESS\\n"+(profile.name||"User")+" • "+cred.role+"\\n"+(profile.mobileNumber||""));
       return json({success:true,sessionToken:token,profile,expiresAt});
     }
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
@@ -518,6 +524,7 @@ async function main(req:Request){
         totals[name]={upserted:toUpsert.length,skipped,duplicates};
       }
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
+      await telegramNotify("📝 DATA SYNC\\n"+(user.name||"User")+" • "+(admin?"Admin":"Staff")+"\\n"+JSON.stringify(totals));
       return json({success:true,totals});
     }
     if(action==="adminReportsLoad"){
@@ -656,7 +663,8 @@ async function main(req:Request){
       return json({success:true,data:{folderName:folder.name,canAddChildren:folder.mimeType==="application/vnd.google-apps.folder"&&!folder.trashed&&folder.capabilities?.canAddChildren===true,uploadTested:false}});
     }
     if(action==="adminSheetExportCollection"){if(!admin)return requireAdmin();return json({success:true,data:await exportSheetCollection(db,String(body.data?.collection||""))});}
-    if(action==="adminSheetSyncAll"){if(!admin)return requireAdmin();const result:any={};for(const name of Object.keys(SHEET_TABS)){result[name]=await exportSheetCollection(db,name);}return json({success:true,data:{collections:result,completedAt:new Date().toISOString()}});}
+    if(action==="adminSheetSyncAll"){if(!admin)return requireAdmin();const result:any={};for(const name of Object.keys(SHEET_TABS)){result[name]=await exportSheetCollection(db,name);}await telegramNotify("📊 GOOGLE SHEET SYNC\\n"+(user.name||"Admin")+" • "+Object.keys(result).length+" collections exported");
+      return json({success:true,data:{collections:result,completedAt:new Date().toISOString()}});}
     if(action==="adminSheetSyncStatus"){if(!admin)return requireAdmin();try{await sheetAccess();return json({success:true,data:{connected:true,pending:0,lastError:"",message:"Google Sheet connection is active."}});}catch(e){return json({success:true,data:{connected:false,pending:0,lastError:String((e as any)?.message||e),message:"Google Sheet connection needs configuration."}});}}
     if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
     if(action==="telegramTest")return admin?json({success:false,message:"Telegram integration is not configured yet."},503):requireAdmin();
