@@ -1671,7 +1671,7 @@ function ensureAgentRegistered(agentName) {
       },0);
       const bglAmount = bglEntries.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
       const bglDeposit = bglEntries.reduce((sum,e)=>sum+(Number(e.bglDeposit)||0),0);
-      const expenses = expenseEntries.reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||0),0)
+      const expenses = expenseEntries.reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)||Number(e.fuel)||Number(e.stationery)||0),0)
         + bglEntries.reduce((sum,e)=>sum+(Number(e.expenses)||0),0);
       const associatePayments = records.payments.filter(p=>p.type!=="waiver" && (p.agentKey || p.agentName));
       const associatePaid = associatePayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
@@ -1777,7 +1777,7 @@ function ensureAgentRegistered(agentName) {
     const welfare = expenseEntries.reduce((sum,e) => sum + (Number(e.welfare)||0),0);
     const fuel = expenseEntries.reduce((sum,e) => sum + (Number(e.fuel)||0),0);
     const stationery = expenseEntries.reduce((sum,e) => sum + (Number(e.stationery)||0),0);
-    const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||0),0);
+    const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)+Number(e.fuel)+Number(e.stationery)||0),0);
     document.getElementById("dailyAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(todayRecords,today));
 
     const quickStats = [
