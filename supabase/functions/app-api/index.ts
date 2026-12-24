@@ -184,7 +184,7 @@ async function main(req:Request){
         db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
       ]);
       if(sessionResult.error)throw sessionResult.error;
-      await telegramNotify("🔐 AS AADHAAR DESK\\nLOGIN SUCCESS\\nStaff: "+(profile.name||"User")+"\\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\\nRole: "+cred.role+"\\nBank: "+(profile.bankName||"—")+"\\nBranch: "+(profile.branchName||"—"));
+      await telegramNotify("🔐 AS AADHAAR DESK\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—"));
       return json({success:true,sessionToken:token,profile,expiresAt});
     }
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
@@ -490,11 +490,11 @@ async function main(req:Request){
           let value={...item};
           if(name==="entries"){
             const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
-            const msg=(kind==="agent"?"🆕 AS AADHAAR DESK\\nNEW ENTRY\\nType: Associate\\n":kind==="bank"?"🆕 AS AADHAAR DESK\\nNEW ENTRY\\nType: Bank\\n":kind==="bgl"?"🧾 AS AADHAAR DESK\\nBGL SLIP UPLOADED\\n":"💰 AS AADHAAR DESK\\nEXPENSE ENTRY\\n")+("Date: "+(value.dateKey||"—")+"\\nCustomer: "+(value.customerName||"—")+"\\nMobile: "+(value.mobileNumber||value.customerMobile||"—")+"\\nWork: "+(value.workDetail||value.workDetails||"—")+"\\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\\nStatus: "+(value.status||"—")+"\\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\\nDeposit: ₹"+(value.bglDeposit||0)+"\\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\\n":"Category: "+(value.category||value.expenseCategory||"—")+"\\nAmount: ₹"+(value.amount||value.total||0)+"\\n")+"Bank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nStaff: "+(value.staffName||user.name||"");
+            const msg=(kind==="agent"?"🆕 AS AADHAAR DESK\nNEW ENTRY\nType: Associate\n":kind==="bank"?"🆕 AS AADHAAR DESK\nNEW ENTRY\nType: Bank\n":kind==="bgl"?"🧾 AS AADHAAR DESK\nBGL SLIP UPLOADED\n":"💰 AS AADHAAR DESK\nEXPENSE ENTRY\n")+("Date: "+(value.dateKey||"—")+"\nCustomer: "+(value.customerName||"—")+"\nMobile: "+(value.mobileNumber||value.customerMobile||"—")+"\nWork: "+(value.workDetail||value.workDetails||"—")+"\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\nStatus: "+(value.status||"—")+"\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0)+"\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\n":"Category: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\n")+"Bank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||"");
             await telegramNotify(msg);
           }
-          if(name==="entries"&&String(value.type||"").toLowerCase()==="bgl"){const photo=String(value.slipData||value.slipImage||value.slipBase64||"");if(photo)await telegramSendPhoto(photo,"🧾 AS AADHAAR DESK\\nBGL SLIP UPLOADED\\nStaff: "+(value.staffName||user.name||"")+"\\nBank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nBGL Amount: ₹"+(value.bglAmount||0)+"\\nDeposit: ₹"+(value.bglDeposit||0));}
-          if(name==="entries"&&["expense","expenses"].includes(String(value.type||"").toLowerCase()))await telegramNotify("💰 AS AADHAAR DESK\\nEXPENSE ENTRY\\nDate: "+(value.dateKey||"—")+"\\nCategory: "+(value.category||value.expenseCategory||"—")+"\\nAmount: ₹"+(value.amount||value.total||0)+"\\nBank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nStaff: "+(value.staffName||user.name||""));
+          if(name==="entries"&&String(value.type||"").toLowerCase()==="bgl"){const photo=String(value.slipData||value.slipImage||value.slipBase64||"");if(photo)await telegramSendPhoto(photo,"🧾 AS AADHAAR DESK\nBGL SLIP UPLOADED\nStaff: "+(value.staffName||user.name||"")+"\nBank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nBGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0));}
+          if(name==="entries"&&["expense","expenses"].includes(String(value.type||"").toLowerCase()))await telegramNotify("💰 AS AADHAAR DESK\nEXPENSE ENTRY\nDate: "+(value.dateKey||"—")+"\nCategory: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\nBank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||""));
           if(!admin){
             if(!["entries","payments"].includes(name)){skipped++;continue;}
             if(!user.bankName||!user.branchName)throw new Error("Staff Bank and Branch are not assigned. Contact Admin.");
@@ -540,8 +540,8 @@ async function main(req:Request){
       }
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
       const pad=(n:any)=>String(Number(n)||0).padStart(2," ").padEnd(3," ");
-      const syncText="AS Aadhaar Desk • DATA SYNC\\nStaff: "+(user.name||"User")+" ("+(admin?"ADMIN":user.role)+")\\n---------------------------\\nType     | Upd | Skip | Dup\\n---------+-----+------+----\\nEntries  | "+pad(totals.entries?.upserted)+" | "+pad(totals.entries?.skipped)+" | "+pad(totals.entries?.duplicates)+"\\nPayments | "+pad(totals.payments?.upserted)+" | "+pad(totals.payments?.skipped)+" | "+pad(totals.payments?.duplicates)+"\\n---------------------------\\nStatus: Sync Complete";
-      await telegramNotify("📊 AS AADHAAR DESK\\n<pre>"+syncText+"</pre>");
+      const syncText="AS Aadhaar Desk • DATA SYNC\nStaff: "+(user.name||"User")+" ("+(admin?"ADMIN":user.role)+")\n---------------------------\nType     | Upd | Skip | Dup\n---------+-----+------+----\nEntries  | "+pad(totals.entries?.upserted)+" | "+pad(totals.entries?.skipped)+" | "+pad(totals.entries?.duplicates)+"\nPayments | "+pad(totals.payments?.upserted)+" | "+pad(totals.payments?.skipped)+" | "+pad(totals.payments?.duplicates)+"\n---------------------------\nStatus: Sync Complete";
+      await telegramNotify("📊 AS AADHAAR DESK\n<pre>"+syncText+"</pre>");
       return json({success:true,totals});
     }
     if(action==="adminReportsLoad"){
@@ -680,7 +680,7 @@ async function main(req:Request){
       return json({success:true,data:{folderName:folder.name,canAddChildren:folder.mimeType==="application/vnd.google-apps.folder"&&!folder.trashed&&folder.capabilities?.canAddChildren===true,uploadTested:false}});
     }
     if(action==="adminSheetExportCollection"){if(!admin)return requireAdmin();return json({success:true,data:await exportSheetCollection(db,String(body.data?.collection||""))});}
-    if(action==="adminSheetSyncAll"){if(!admin)return requireAdmin();const result:any={};for(const name of Object.keys(SHEET_TABS)){result[name]=await exportSheetCollection(db,name);}await telegramNotify("📊 GOOGLE SHEET SYNC\\n"+(user.name||"Admin")+" • "+Object.keys(result).length+" collections exported");
+    if(action==="adminSheetSyncAll"){if(!admin)return requireAdmin();const result:any={};for(const name of Object.keys(SHEET_TABS)){result[name]=await exportSheetCollection(db,name);}await telegramNotify("📊 GOOGLE SHEET SYNC\n"+(user.name||"Admin")+" • "+Object.keys(result).length+" collections exported");
       return json({success:true,data:{collections:result,completedAt:new Date().toISOString()}});}
     if(action==="adminSheetSyncStatus"){if(!admin)return requireAdmin();try{await sheetAccess();return json({success:true,data:{connected:true,pending:0,lastError:"",message:"Google Sheet connection is active."}});}catch(e){return json({success:true,data:{connected:false,pending:0,lastError:String((e as any)?.message||e),message:"Google Sheet connection needs configuration."}});}}
     if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
