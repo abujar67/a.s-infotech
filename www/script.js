@@ -2222,6 +2222,9 @@ function ensureAgentRegistered(agentName) {
       resetStaffCacheForFreshCloudLoad(profile);
       button.textContent = "Welcome…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
+      // Open the workspace immediately after PIN verification; cloud data refresh continues below.
+      document.getElementById("loginSection")?.classList.add("hidden");
+      document.getElementById("mainApp")?.classList.remove("hidden");
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       let data;
