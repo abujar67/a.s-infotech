@@ -186,6 +186,16 @@ async function main(req:Request){
       let cursor="";
       for(let page=0;page<200;page++){
         let q=db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name").eq("collection",name).order("record_id").limit(500);
+        if(!admin && name==="entries"){
+          // Restored and new entries carry ISO dateKey. Filter at PostgREST
+          // before transferring rows, not after downloading historical data.
+          q=q.gte("payload_json->>dateKey",currentMonthStart).lte("payload_json->>dateKey",indiaToday);
+          const bank=String(user.bankName||user.bank||"").trim();
+          const branch=String(user.branchName||user.branch||"").trim().replace(/\s+branch$/i,"");
+          if(bank && branch && !/[%_*]/.test(bank+branch)){
+            q=q.ilike("bank_name",bank).ilike("branch_name",branch+"%");
+          }
+        }
         if(cursor)q=q.gt("record_id",cursor);
         const {data:chunk,error}=await q;
         if(error)throw error;
@@ -210,8 +220,7 @@ async function main(req:Request){
         // safely stored in Supabase and remain fully available to Admin.
         if(!admin && name==="entries"){
           const entryDate=String(value.dateKey||value.date||value.createdAt||"").slice(0,10);
-          const minimumDate=/^\d{4}-\d{2}-\d{2}$/.test(fromDate) ? fromDate : currentMonthStart;
-          if(/^\d{4}-\d{2}-\d{2}$/.test(entryDate) && entryDate<minimumDate)return false;
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(entryDate)||entryDate<currentMonthStart||entryDate>indiaToday)return false;
         }
         if(name==="payments"){
           const ownerIsStaff=staffRows.some(member=>
