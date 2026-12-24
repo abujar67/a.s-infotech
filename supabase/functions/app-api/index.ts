@@ -263,7 +263,7 @@ async function main(req:Request){
       // Admin pagination uses the database cursor directly. This avoids
       // client-side string-order mismatches that could skip imported records.
       if(admin){
-        let query=db.from("app_records").select("record_id,payload_json").eq("collection",name).order("record_id",{ascending:false}).limit(50);
+        let query=db.from("app_records").select("record_id,payload_json").eq("collection",name).order(name==="entries"?"updated_at":"record_id",{ascending:false}).limit(name==="entries"?100:50);
         if(after)query=query.lt("record_id",after);
         const {data,error}=await query;
         if(error)throw error;
