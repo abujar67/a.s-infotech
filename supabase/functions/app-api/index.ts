@@ -429,6 +429,25 @@ async function main(req:Request){
       await db.from("app_sessions").delete().eq("account_id",id);
       return json({success:true});
     }
+    if(action==="permanentDeleteStaff"){
+      if(!admin)return requireAdmin();
+      const id=String(body.data?.staffId||"").trim();
+      if(!id)return json({success:false,message:"Staff ID is required."},400);
+      const {data:staffRow,error:readError}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",id).maybeSingle();
+      if(readError)throw readError;
+      const staffValue=staffRow?.payload_json||{};
+      if(!staffRow||norm(staffValue.status)!=="deleted")return json({success:false,message:"Only deleted Staff can be permanently deleted."},409);
+      const tables=[
+        ["app_sessions","account_id"],
+        ["app_auth_credentials","account_id"],
+        ["app_profiles","account_id"]
+      ] as const;
+      for(const [table,column] of tables){ const {error}=await db.from(table).delete().eq(column,id); if(error)throw error; }
+      const {error:recordError}=await db.from("app_records").delete().eq("collection","staff").eq("record_id",id);
+      if(recordError)throw recordError;
+      await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:"STAFF_PERMANENTLY_DELETED",collection:"staff",record_id:id,details_json:{name:staffValue.name||"",mobileNumber:staffValue.mobileNumber||"",historyPreserved:true}});
+      return json({success:true,message:"Staff profile permanently deleted. Historical records were preserved."});
+    }
     if(action==="sync"||action==="adminSync"){
       const incoming=body.data||{};
       const names=admin?COLLECTIONS:["entries","payments"];
