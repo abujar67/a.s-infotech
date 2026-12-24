@@ -59,6 +59,7 @@ function rowsFor(data:any,name:string){
 
 const SHEET_TABS:Record<string,string>={entries:"MASTER ENTRIES",agents:"ASSOCIATES",payments:"PAYMENTS",staff:"STAFF",salaryPayments:"SALARY",attendance:"ATTENDANCE",investments:"INVESTMENTS",weeklyFundEvents:"WEEKLY FUND",weeklyClosings:"WEEKLY CLOSING",dailyClosings:"DAILY CLOSING"};
 const SHEET_FIELDS=["dateKey","date","timestamp","type","status","customerName","workDetail","workDetails","agentName","associateName","agentKey","name","rate","staffId","staffName","bankName","branchName","amount","bglAmount","bglDeposit","waivedAmount","paymentMode","category","note","remarks","role","workedDays","earnedAmount","kind","openingBalance","closingBalance","weekStart","weekEnd","slipUrl"];
+const TELEGRAM_DEPLOY_VERSION="2026-12-24-telegram-v2";
 async function telegramNotify(text:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
  if(!bot||!chat)return false;
