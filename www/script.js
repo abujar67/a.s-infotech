@@ -483,10 +483,10 @@
     // existing row while still accepting new rows from the shared cloud.
     // Once the pending upload succeeds, the cloud version becomes authoritative.
     const preserveLocalPending = pendingLocal && profile?.role !== "ADMIN";
-    let entries = Array.isArray(remoteData.entries) && !pendingLocal && profile?.role === "ADMIN"
+    let entries = Array.isArray(remoteData.entries) && !pendingLocal
       ? remoteData.entries
       : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""), preserveLocalPending);
-    let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""), preserveLocalPending);
+    let payments = Array.isArray(remoteData.payments) && !pendingLocal ? remoteData.payments : mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""), preserveLocalPending);
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
     // Financial/admin-only collections are merged only on Admin devices.
