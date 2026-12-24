@@ -667,7 +667,7 @@ async function main(req:Request){
       return json({success:true,data:{collections:result,completedAt:new Date().toISOString()}});}
     if(action==="adminSheetSyncStatus"){if(!admin)return requireAdmin();try{await sheetAccess();return json({success:true,data:{connected:true,pending:0,lastError:"",message:"Google Sheet connection is active."}});}catch(e){return json({success:true,data:{connected:false,pending:0,lastError:String((e as any)?.message||e),message:"Google Sheet connection needs configuration."}});}}
     if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
-    if(action==="telegramTest")return admin?json({success:false,message:"Telegram integration is not configured yet."},503):requireAdmin();
+    if(action==="telegramTest"){if(!admin)return requireAdmin();const sent=await telegramNotify("✅ A.S. Infotech Telegram test successful.");return sent?json({success:true,message:"Telegram notification sent."}):json({success:false,message:"Telegram credentials are missing or invalid."},503);}
     return json({success:false,message:"Unsupported action: "+action},501);
   }catch(e){return fail(e);}
 }
