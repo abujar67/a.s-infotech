@@ -61,25 +61,29 @@ const SHEET_TABS:Record<string,string>={entries:"MASTER ENTRIES",agents:"ASSOCIA
 const SHEET_FIELDS=["dateKey","date","timestamp","type","status","customerName","workDetail","workDetails","agentName","associateName","agentKey","name","rate","staffId","staffName","bankName","branchName","amount","bglAmount","bglDeposit","waivedAmount","paymentMode","category","note","remarks","role","workedDays","earnedAmount","kind","openingBalance","closingBalance","weekStart","weekEnd","slipUrl"];
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
- if(id!=="1fEJubRPgApsUmdpIXZDRXpD2wRuqtD6FnMkv7DX7BV0")throw new Error("Target Sheet ID not configured.");
+ if(!id)throw new Error("GOOGLE_SHEET_ID is not configured.");
  const rawAccount=String(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON")||"").trim();
  let account:any={};
- try{
-  if(rawAccount.startsWith("{")) account=JSON.parse(rawAccount);
-  else if(rawAccount.startsWith("base64:")) account=JSON.parse(new TextDecoder().decode(fromB64(rawAccount.slice(7))));
-  else if(rawAccount){try{account=JSON.parse(new TextDecoder().decode(fromB64(rawAccount)));}catch{account={private_key:rawAccount};}}
- }catch{account={private_key:rawAccount};}
+ if(rawAccount){try{if(rawAccount.startsWith("{"))account=JSON.parse(rawAccount);else if(rawAccount.startsWith("base64:"))account=JSON.parse(new TextDecoder().decode(fromB64(rawAccount.slice(7))));else account=JSON.parse(new TextDecoder().decode(fromB64(rawAccount)));}catch{account={};}}
  account.client_email=account.client_email||Deno.env.get("GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL")||"";
  account.private_key=account.private_key||Deno.env.get("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY")||"";
- if(!account.client_email||!account.private_key)throw new Error("Google Service Account credentials are incomplete.");
- const url="https://oauth2.googleapis.com/token",now=Math.floor(Date.now()/1000);
- const base=(v:any)=>b64(enc.encode(JSON.stringify(v))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
- const unsigned=base({alg:"RS256",typ:"JWT"})+"."+base({iss:account.client_email,scope:"https://www.googleapis.com/auth/spreadsheets",aud:url,iat:now,exp:now+3600});
- const key=await crypto.subtle.importKey("pkcs8",fromB64(String(account.private_key||"").replace(/-----[^-]+-----/g,"").replace(/\s/g,"")),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
- const sig=b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
- const token=await fetch(url,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+sig}),signal:AbortSignal.timeout(15000)});
- if(!token.ok)throw new Error("Google authentication failed: "+token.status);
- const access=(await token.json()).access_token;
+ let access="";
+ if(account.client_email&&account.private_key){
+  const url="https://oauth2.googleapis.com/token",now=Math.floor(Date.now()/1000);
+  const base=(v:any)=>b64(enc.encode(JSON.stringify(v))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+  const unsigned=base({alg:"RS256",typ:"JWT"})+"."+base({iss:account.client_email,scope:"https://www.googleapis.com/auth/spreadsheets",aud:url,iat:now,exp:now+3600});
+  const key=await crypto.subtle.importKey("pkcs8",fromB64(String(account.private_key).replace(/-----[^-]+-----/g,"").replace(/\\s/g,"")),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const sig=b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+  const token=await fetch(url,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+sig}),signal:AbortSignal.timeout(15000)});
+  if(!token.ok)throw new Error("Google Service Account authentication failed: "+token.status);
+  access=(await token.json()).access_token;
+ }else{
+  const client_id=Deno.env.get("GOOGLE_DRIVE_CLIENT_ID")||"",client_secret=Deno.env.get("GOOGLE_DRIVE_CLIENT_SECRET")||"",refresh_token=Deno.env.get("GOOGLE_DRIVE_REFRESH_TOKEN")||"";
+  if(!client_id||!client_secret||!refresh_token)throw new Error("Google OAuth credentials are incomplete.");
+  const token=await fetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:"refresh_token"}),signal:AbortSignal.timeout(15000)});
+  if(!token.ok)throw new Error("Google OAuth authentication failed: "+token.status);
+  access=(await token.json()).access_token;
+ }
  return async(path:string,body?:any)=>{const response=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+id+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(25000)});if(!response.ok)throw new Error("Google Sheets request failed: "+response.status);return await response.json();};
 }
 async function exportSheetCollection(db:any,collection:string){
