@@ -63,7 +63,7 @@ const TELEGRAM_DEPLOY_VERSION="2026-12-24-telegram-v2";
 async function telegramNotify(text:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
  if(!bot||!chat)return false;
- try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});return r.ok;}catch{return false;}
+ try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true,...(text.includes("<pre>")?{parse_mode:"HTML"}:{})}),signal:AbortSignal.timeout(10000)});return r.ok;}catch{return false;}
 }
 async function telegramSendPhoto(dataUrl:string,caption:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
