@@ -389,11 +389,14 @@ async function main(req:Request){
       const {data:staffRow}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",id).maybeSingle();
       if(!staffRow)return json({success:false,message:"Staff profile not found."},404);
       const staffValue=staffRow.payload_json||{};
+      if(norm(staffValue.status)!=="active"||staffValue.archivedAt)
+        return json({success:false,message:"Activate this Staff record before assigning a PIN."},409);
       const {error:profileError}=await db.from("app_profiles").upsert({
         account_id:id,
         role:"STAFF",
         mobile_number:mobile(staffValue.mobileNumber||staffValue.id||id),
-        profile_json:safeProfile(staffValue)
+        profile_json:safeProfile(staffValue),
+        is_active:true
       },{onConflict:"account_id"});
       if(profileError)throw profileError;
       const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
