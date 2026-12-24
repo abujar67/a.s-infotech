@@ -607,13 +607,13 @@
       const validAssoc = assocRows.filter(item => item.status !== "Rejected" && !isLegacyAssociateEntry(item));
       const bankRows = monthRows.filter(item => item.type === "bank");
       const bglRows = monthRows.filter(item => item.type === "bgl");
-      const expenseRows = monthRows.filter(item => item.type === "expense");
+      const expenseRows = monthRows.filter(item => ["expense","expenses"].includes(String(item.type||"").toLowerCase()));
       const associateAmount = validAssoc.reduce((sum, item) => sum + rateFor(item.agentName || item.associateName), 0);
       const bankAmount = bankRows.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
       const bankCount = bankRows.reduce((sum, item) => sum + (Number(item.count || item.qty || item.pcs) > 0 ? Number(item.count || item.qty || item.pcs) : 1), 0);
       const bglAmount = bglRows.reduce((sum, item) => sum + (Number(item.bglAmount) || 0), 0);
       const bglDeposit = bglRows.reduce((sum, item) => sum + (Number(item.bglDeposit) || 0), 0);
-      const expenses = expenseRows.reduce((sum, item) => sum + (Number(item.total) || Number(item.expenses) || 0), 0)
+      const expenses = expenseRows.reduce((sum, item) => sum + (Number(item.total) || Number(item.expenses) || Number(item.amount) || Number(item.welfare) + Number(item.fuel) + Number(item.stationery) || 0), 0)
         + bglRows.reduce((sum, item) => sum + (Number(item.expenses) || 0), 0);
       const associatePaid = monthPayments.filter(item => item.type !== "waiver").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
       const associateWaived = monthPayments.filter(item => item.type === "waiver").reduce((sum, item) => sum + (Number(item.waivedAmount) || 0), 0);
