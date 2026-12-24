@@ -691,8 +691,8 @@ async function main(req:Request){
       const bank=rows.filter(v=>kind(v)==="bank").length,associate=rows.filter(v=>kind(v)==="agent").length,rejects=rows.filter(v=>kind(v)==="agent"&&/reject/i.test(String(v.status||""))).length;
       const byAssociate=new Map<string,number>();for(const v of rows.filter(v=>kind(v)==="agent")){const n=String(v.agentName||v.associateName||"Unknown");byAssociate.set(n,(byAssociate.get(n)||0)+1);}
       const bgl=rows.filter(v=>kind(v)==="bgl").reduce((a,v)=>a+Number(v.bglAmount||0),0),deposited=rows.filter(v=>kind(v)==="bgl").reduce((a,v)=>a+Number(v.bglDeposit||0),0),delta=bgl-deposited;
-      const details=[...byAssociate.entries()].sort((a,b)=>b[1]-a[1]).map(([n,count])=>n+": "+count).join("\\n")||"None";
-      const message="📊 A.S. AADHAAR DESK — DAILY REPORT\\nDate: "+today+" (IST)\\nBank Entries: "+bank+"\\nAssociate Entries: "+associate+"\\nRejected: "+rejects+"\\nTotal Entries: "+rows.length+"\\n\\nAssociate Breakdown:\\n"+details+"\\n\\nBGL Amount: ₹"+bgl.toFixed(2)+"\\nDeposited: ₹"+deposited.toFixed(2)+"\\n"+(delta>0?"Due: ₹"+delta.toFixed(2):delta<0?"Extra: ₹"+Math.abs(delta).toFixed(2):"BGL: Matched");
+      const details=[...byAssociate.entries()].sort((a,b)=>b[1]-a[1]).map(([n,count])=>n+": "+count).join("\n")||"None";
+      const message="📊 A.S. AADHAAR DESK — DAILY REPORT\nDate: "+today+" (IST)\nBank Entries: "+bank+"\nAssociate Entries: "+associate+"\nRejected: "+rejects+"\nTotal Entries: "+rows.length+"\n\nAssociate Breakdown:\n"+details+"\n\nBGL Amount: ₹"+bgl.toFixed(2)+"\nDeposited: ₹"+deposited.toFixed(2)+"\n"+(delta>0?"Due: ₹"+delta.toFixed(2):delta<0?"Extra: ₹"+Math.abs(delta).toFixed(2):"BGL: Matched");
       const sent=await telegramNotify(message);if(!sent)return json({success:false,message:"Daily report could not be delivered. Check Telegram bot/chat secrets."},503);
       return json({success:true,date:today,entries:rows.length,sent:true});
     }
