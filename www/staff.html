@@ -484,14 +484,14 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
       <div class="card login-card">
         <div class="login-brand">
           <img src="as-infotech-logo.png" alt="AS Aadhaar Desk Logo" class="login-brand-logo" />
-          <div class="login-brand-name">A.S. Aadhaar Desk</div>
-          <div class="login-brand-tagline">YOUR AADHAAR, OUR RESPONSIBILITY</div>
+          <div class="login-brand-name">AS AADHAAR DESK</div>
+          <div class="login-brand-tagline">AADHAAR DATA ENTRY PORTAL</div>
         </div>
         <div id="loginFormPanel" class="login-form-panel">
           <div class="card-header login-card-heading">
-            <span class="login-role-badge">SECURE STAFF ACCESS</span>
-            <h2 id="loginHeading">Staff Login</h2>
-            <p class="subtitle">Enter your unique 4-digit Staff PIN</p>
+            <span class="login-role-badge">SECURE PIN LOGIN</span>
+            <h2 id="loginHeading">Welcome Back</h2>
+            <p class="subtitle">Enter your personal 4-digit PIN</p>
           </div>
           <form id="loginForm" autocomplete="off">
             <div class="login-field-row" id="loginPinRow">
@@ -504,7 +504,7 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
             <button type="submit" id="loginBtn" class="btn btn-primary btn-block" aria-hidden="true" tabindex="-1">LOGIN <span aria-hidden="true">→</span></button>
           </form>
         </div>
-        <p class="helper-note"><span aria-hidden="true">✓</span> ৪টি PIN দিলেই অটোমেটিক Login হবে</p>
+        <p class="helper-note">Enter your unique 4-digit Staff PIN. Login will happen automatically.</p>
         <div class="admin-support-card">
           <div class="admin-support-title"><span class="support-shield" aria-hidden="true">✦</span> ADMIN SUPPORT</div>
           <div class="admin-founder-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-7 5 7 4-3-2 12H5L3 8Z"></path><path d="M5 17h14M8 20h8"></path></svg><span>Dulcis Puer Rex</span></div>
@@ -1409,119 +1409,6 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   /* Staff login starts automatically after the fourth PIN digit; keep the submit control for the existing login handler. */
   html body #loginSection #loginBtn { display:none!important; }
 </style>
-
-<style id="staff-login-blue-white-redesign">
-/* New blue-and-white Staff Login theme. Authentication markup and PIN handler remain unchanged. */
-html body #loginSection.screen-section {
-  min-height:100svh!important; box-sizing:border-box!important;
-  display:flex!important; align-items:center!important; justify-content:center!important;
-  padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))!important;
-  background:
-    radial-gradient(circle at 88% 12%,rgba(87,163,239,.20),transparent 27%),
-    radial-gradient(circle at 10% 88%,rgba(25,112,207,.16),transparent 30%),
-    linear-gradient(150deg,#eaf5ff 0%,#f9fcff 48%,#dceeff 100%)!important;
-  position:relative!important; overflow:hidden!important;
-}
-html body #loginSection .login-card {
-  width:min(100%,480px)!important; max-width:480px!important;
-  margin:0 auto!important; padding:26px 22px 22px!important;
-  border-radius:30px!important; position:relative!important; overflow:hidden!important;
-  background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(241,248,255,.96))!important;
-  border:1px solid #c4ddf7!important;
-  box-shadow:0 22px 55px rgba(12,65,125,.20),inset 0 2px 3px #fff!important;
-}
-html body #loginSection .login-brand {
-  margin:0 -22px 24px!important; padding:24px 14px 22px!important;
-  background:linear-gradient(135deg,#073b83,#0759ae 58%,#0b3678)!important;
-  border-radius:0 0 28px 28px!important; color:#fff!important;
-  position:relative!important;
-}
-html body #loginSection img.login-brand-logo {
-  width:82px!important;height:82px!important; margin:0 auto 12px!important;
-  border-radius:18px!important; background:#fff!important; padding:5px!important;
-  object-fit:contain!important; box-shadow:0 5px 16px #001e4b55!important;
-}
-html body #loginSection .login-brand-name {
-  color:#fff!important; -webkit-text-fill-color:#fff!important;
-  font-size:clamp(25px,7vw,34px)!important; font-weight:900!important;
-  letter-spacing:-.035em!important; line-height:1.1!important;
-}
-html body #loginSection .login-brand-tagline {
-  color:#e0efff!important; -webkit-text-fill-color:#e0efff!important;
-  font-size:11px!important; font-weight:750!important; letter-spacing:.09em!important;
-  margin-top:8px!important;
-}
-html body #loginSection .login-form-panel {
-  padding:22px 16px 18px!important; border-radius:22px!important;
-  background:linear-gradient(145deg,#fff,#edf6ff)!important;
-  border:1px solid #d1e4f8!important;
-  box-shadow:0 8px 22px rgba(24,82,143,.10),inset 0 1px 2px #fff!important;
-}
-html body #loginSection .login-role-badge {
-  display:inline-flex!important; padding:6px 13px!important; border-radius:30px!important;
-  color:#0755a3!important; background:#e5f2ff!important; border:1px solid #c5def8!important;
-  font-size:10px!important; font-weight:900!important; letter-spacing:.10em!important;
-}
-html body #loginSection .login-card-heading { margin:0 0 18px!important; text-align:center!important; }
-html body #loginSection .login-card-heading h2 {
-  color:#123c70!important; font-size:30px!important; font-weight:900!important;
-  margin:10px 0 5px!important;
-}
-html body #loginSection .login-card-heading .subtitle {
-  color:#355c86!important; font-size:14px!important; font-weight:700!important;
-}
-html body #loginSection #loginPinRow {
-  display:block!important; position:relative!important; padding:0!important;
-  background:transparent!important; border:0!important; box-shadow:none!important;
-}
-html body #loginSection #loginPinRow .login-field-label { display:none!important; }
-html body #loginSection #loginPin {
-  display:block!important; width:100%!important; height:76px!important; min-height:76px!important;
-  box-sizing:border-box!important; border:0!important; outline:0!important;
-  border-radius:0!important; padding:0 8px!important;
-  color:#092f68!important; -webkit-text-fill-color:#092f68!important;
-  font-size:30px!important; font-weight:900!important; text-align:center!important;
-  letter-spacing:clamp(18px,6vw,27px)!important; text-indent:clamp(18px,6vw,27px)!important;
-  background:
-    linear-gradient(#7eb5ef,#7eb5ef) 0 0/ calc(25% - 7px) 100% no-repeat,
-    linear-gradient(#7eb5ef,#7eb5ef) 33.333% 0/calc(25% - 7px) 100% no-repeat,
-    linear-gradient(#7eb5ef,#7eb5ef) 66.666% 0/calc(25% - 7px) 100% no-repeat,
-    linear-gradient(#7eb5ef,#7eb5ef) 100% 0/calc(25% - 7px) 100% no-repeat,
-    linear-gradient(#fafdff,#edf6ff)!important;
-  border-radius:0!important;
-  filter:drop-shadow(0 3px 4px rgba(31,94,157,.10))!important;
-}
-html body #loginSection #loginPin:focus {
-  box-shadow:none!important; background-color:#fff!important;
-}
-html body #loginSection #loginPin::placeholder { color:#123c70!important; opacity:.9!important; }
-html body #loginSection .helper-note {
-  display:flex!important; align-items:center!important; justify-content:center!important;
-  gap:10px!important; margin:18px 0 0!important; padding:14px 10px!important;
-  border:1px solid #9be8ad!important; border-radius:18px!important;
-  background:linear-gradient(110deg,#e4ffe8,#d5f8dc)!important;
-  color:#08763b!important; -webkit-text-fill-color:#08763b!important;
-  font-size:clamp(14px,4vw,18px)!important; font-weight:900!important;
-  text-align:center!important;
-}
-html body #loginSection .helper-note span {
-  display:inline-flex!important; align-items:center!important; justify-content:center!important;
-  width:32px!important;height:32px!important;flex:0 0 32px!important;
-  border-radius:50%!important;background:#15964d!important;color:#fff!important;
-  font-size:21px!important;
-}
-html body #loginSection .admin-support-card { display:none!important; }
-html body #loginSection #loginBtn { display:none!important; }
-html body #loginSection #loginError { margin-top:12px!important; }
-@media(max-width:480px) {
-  html body #loginSection.screen-section { padding:14px 12px calc(18px + env(safe-area-inset-bottom,0px))!important; }
-  html body #loginSection .login-card { padding:20px 16px 18px!important; border-radius:25px!important; }
-  html body #loginSection .login-brand { margin:-20px -16px 20px!important; padding:21px 12px!important; }
-  html body #loginSection .login-form-panel { padding:18px 12px 15px!important; }
-  html body #loginSection #loginPin { height:68px!important; min-height:68px!important; }
-}
-</style>
-
 </body>
 </html>
 
