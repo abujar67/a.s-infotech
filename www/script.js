@@ -1476,7 +1476,7 @@ function ensureAgentRegistered(agentName) {
     if(!bank||!branch){summary.innerHTML="";detail.innerHTML='<div class="empty-state">প্রথমে Bank Name ও Branch Name নির্বাচন করুন।</div>';assocHost.innerHTML="";otherHost.innerHTML="";renderWeeklyClosingHistory();return;}
     const scoped=entries.filter(e=>weeklyScope(e,bank,branch)&&dateInRange(e.dateKey||"",range.start,range.end));
     const stats=getAgentStatsMap();
-    const agentEntries=scoped.filter(e=>e.type==="agent"),bankEntries=scoped.filter(e=>e.type==="bank"),bglEntries=scoped.filter(e=>e.type==="bgl"),expenses=scoped.filter(e=>e.type==="expense");
+    const agentEntries=scoped.filter(e=>e.type==="agent"),bankEntries=scoped.filter(e=>e.type==="bank"),bglEntries=scoped.filter(e=>e.type==="bgl"),expenses=scoped.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase()));
     const associateWorkAmount=agentEntries.reduce((s,e)=>s+getEntryAmount(e,stats),0),bankAmount=bankEntries.reduce((s,e)=>s+getEntryAmount(e,stats),0),bglAmount=bglEntries.reduce((s,e)=>s+(Number(e.bglAmount)||0),0),bglDeposit=bglEntries.reduce((s,e)=>s+(Number(e.bglDeposit)||0),0),expenseAmount=expenses.reduce((s,e)=>s+(Number(e.total??e.amount)||0),0);
     const associatePayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>p.type!=="waiver"&&dateInRange(p.dateKey||"",range.start,range.end)&&weeklyScope(p,bank,branch));
     const associateCollection=associatePayments.reduce((s,p)=>s+(Number(p.amount)||0),0);
@@ -1661,7 +1661,7 @@ function ensureAgentRegistered(agentName) {
       const agentEntries = records.entries.filter(e=>e.type==="agent" && e.status!=="Rejected");
       const bankEntries = records.entries.filter(e=>e.type==="bank");
       const bglEntries = records.entries.filter(e=>e.type==="bgl");
-      const expenseEntries = records.entries.filter(e=>e.type==="expense");
+      const expenseEntries = records.entries.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase()));
       const bankAmount = bankEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
       const associateOutstandingBase = agentEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
       const associateAmount = agentEntries.reduce((sum,e)=>{
@@ -1917,7 +1917,7 @@ function ensureAgentRegistered(agentName) {
       {label:"ASSOC",value:monthRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length,color:"#d5ad62"},
       {label:"BANK",value:monthRecords.entries.filter(e=>e.type==="bank").length,color:"#70a9e8"},
       {label:"BGL",value:monthRecords.entries.filter(e=>e.type==="bgl").length,color:"#70c79a"},
-      {label:"EXP.",value:monthRecords.entries.filter(e=>e.type==="expense").length,color:"#e28b82"}
+      {label:"EXP.",value:monthRecords.entries.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase())).length,color:"#e28b82"}
     ];
     const monthTypeTotal = monthTypeCounts.reduce((sum,item)=>sum+item.value,0);
     let donutOffset=0;
@@ -1957,7 +1957,7 @@ function ensureAgentRegistered(agentName) {
       : dashboardAmountSummary(monthRecords, range.end);
     document.getElementById("monthlyAccountingCards").innerHTML=renderDashboardAmountCards(monthlyCardData);
     document.getElementById("allAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(allRecords,today));
-    const allCounts=[["ASSOCIATE",allRecords.entries.filter(e=>e.type==="agent").length],["BANK",allRecords.entries.filter(e=>e.type==="bank").length],["BGL",allRecords.entries.filter(e=>e.type==="bgl").length],["EXPENSE",allRecords.entries.filter(e=>e.type==="expense").length]];
+    const allCounts=[["ASSOCIATE",allRecords.entries.filter(e=>e.type==="agent").length],["BANK",allRecords.entries.filter(e=>e.type==="bank").length],["BGL",allRecords.entries.filter(e=>e.type==="bgl").length],["EXPENSE",allRecords.entries.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase())).length]];
     document.getElementById("allOverviewCounts").innerHTML=allCounts.map(([label,count])=>'<div class="dashboard-all-count"><span>'+label+'</span><strong>'+count+'</strong></div>').join("");
     const previousDate = new Date(year,month-1,1);
     const previousRange = monthRange(previousDate.getFullYear(),previousDate.getMonth());
@@ -3070,7 +3070,7 @@ function handleAgentEntrySubmit(e) {
     const importedLegacy=e.isLegacy===true;
     const canEdit=!importedLegacy && crystalCanEdit(e,user);
     const rejected=e.status==="Rejected";
-    const title=e.customerName || (e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"Entry");
+    const title=e.customerName || (e.type==="bgl"?"BGL":["expense","expenses"].includes(String(e.type||"").toLowerCase())?"Expenses":"Entry");
     const work=(Array.isArray(e.workDetails)?e.workDetails:[e.workDetails]).filter(Boolean).join(", ");
     const entryDate = String(e.dateKey || e.date || e.createdAt || "").slice(0, 10);
     const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(entryDate) ? entryDate.split("-").reverse().join("/") : "Date unavailable";
@@ -4065,7 +4065,7 @@ function handleAgentEntrySubmit(e) {
     y+=82;
     ctx.fillStyle="#fff7ed"; ctx.fillRect(20,y,width-40,60); ctx.strokeStyle="#fed7aa"; ctx.strokeRect(20,y,width-40,60);
     ctx.fillStyle="#9a3412"; ctx.font="bold 15px sans-serif"; ctx.fillText("EXPENSES DETAILS",34,y+24);
-    ctx.font="13px sans-serif"; ctx.fillText(`Expense Records: ${filtered.filter(e=>e.type==="expense").length}   Total Expenses: ${formatMoney(expenseTotal)}`,34,y+46);
+    ctx.font="13px sans-serif"; ctx.fillText(`Expense Records: ${filtered.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase())).length}   Total Expenses: ${formatMoney(expenseTotal)}`,34,y+46);
     exportCanvas(canvas,`AS_${scope === "today" ? "Todays" : "All"}_Entry_Report_${todayDateKey()}.pdf`,"pdf");
   }
 
@@ -5247,7 +5247,7 @@ function handleAgentEntrySubmit(e) {
     const weekRange=function(key){const d=new Date(String(key||"")+"T12:00:00");if(Number.isNaN(d.getTime()))return "Unknown date";const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const e=new Date(m);e.setDate(e.getDate()+6);return dateKeyForDate(m)+" - "+dateKeyForDate(e);};
     const groupKey=function(e){if(mode==="agent")return e.type==="agent"?(e.agentName||"Unknown associate"):"OTHER ENTRIES";if(mode==="bankBranch")return (e.bankName||"Unknown bank")+" - "+(e.branchName||"Unknown branch");if(mode==="monthly")return (e.dateKey||"").slice(0,7)||"Unknown date";if(mode==="weekly")return weekRange(e.dateKey);return e.dateKey||"Unknown date";};
     const ensure=function(key){if(!groups.has(key))groups.set(key,{label:key,entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,bglEntries:0,bglAmount:0,bglDeposit:0,expenseEntries:0,expenses:0});return groups.get(key);};
-    records.entries.forEach(function(e){const g=ensure(groupKey(e));if(e.type==="agent"){g.entries++;g.associateEntries++;g.associateAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bank"){g.entries++;g.bankEntries++;g.bankAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bgl"){g.bglEntries++;g.bglAmount+=Number(e.bglAmount)||0;g.bglDeposit+=Number(e.bglDeposit)||0;}else if(e.type==="expense"){g.expenseEntries++;g.expenses+=Number(e.total)||0;}});
+    records.entries.forEach(function(e){const g=ensure(groupKey(e));if(e.type==="agent"){g.entries++;g.associateEntries++;g.associateAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bank"){g.entries++;g.bankEntries++;g.bankAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bgl"){g.bglEntries++;g.bglAmount+=Number(e.bglAmount)||0;g.bglDeposit+=Number(e.bglDeposit)||0;}else if(["expense","expenses"].includes(String(e.type||"").toLowerCase())){g.expenseEntries++;g.expenses+=Number(e.total)||0;}});
     const list=Array.from(groups.values()).map(function(g){g.totalAmount=g.associateAmount+g.bankAmount;g.bglDue=Math.max(0,g.bglAmount-g.bglDeposit);return g;}).sort(function(x,y){if(mode==="daily"||mode==="weekly"||mode==="monthly"){return String(y.label).localeCompare(String(x.label));}return x.label.localeCompare(y.label);});
     const totals={entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,totalAmount:0,bglAmount:0,bglDeposit:0,bglDue:0,expenses:0};
     list.forEach(function(g){Object.keys(totals).forEach(function(k){if(k!=="bglDue")totals[k]+=g[k]||0;});});
@@ -7112,7 +7112,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const records=accountingRecords(start,end),rows=records.entries.slice().sort((a,b)=>String(a.dateKey).localeCompare(String(b.dateKey))),stats=records.statsMap||getAgentStatsMap();
     const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
     const cash=v=>"Rs. "+(Number(v)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
-    const agent=rows.filter(e=>e.type==="agent"), bank=rows.filter(e=>e.type==="bank"), bgl=rows.filter(e=>e.type==="bgl"),expenses=rows.filter(e=>e.type==="expense");
+    const agent=rows.filter(e=>e.type==="agent"), bank=rows.filter(e=>e.type==="bank"), bgl=rows.filter(e=>e.type==="bgl"),expenses=rows.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase()));
     let y=16;
     const fit=(v,w)=>String(v??"").length>75?pdf.splitTextToSize(String(v??""),w).slice(0,2):pdf.splitTextToSize(String(v??""),w).slice(0,2);
     const header=()=>{
@@ -7129,7 +7129,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if(y+12>198){pdf.addPage();header();tableHead();}
       if(e.type==="agent")pdf.setFillColor(...(e.status==="Rejected"?[255,229,232]:[232,248,239]));else pdf.setFillColor(...(i%2?[244,249,254]:[255,255,255]));
       pdf.rect(10,y,267,12,"F");pdf.setFontSize(8);
-      const vals=[i+1,e.dateKey,e.type==="agent"?"Associate":e.type,e.customerName||(e.type==="bgl"?"BGL deposit "+cash(e.bglDeposit):e.type==="expense"?"Expense":"—"),(e.workDetails||[]).join(", "),e.agentName||"",e.status||"",cash(e.type==="expense"?e.total:getEntryAmount(e,stats)),[e.bankName,e.branchName].filter(Boolean).join(" / ")];
+      const vals=[i+1,e.dateKey,e.type==="agent"?"Associate":e.type,e.customerName||(e.type==="bgl"?"BGL deposit "+cash(e.bglDeposit):["expense","expenses"].includes(String(e.type||"").toLowerCase())?"Expense":"—"),(e.workDetails||[]).join(", "),e.agentName||"",e.status||"",cash(["expense","expenses"].includes(String(e.type||"").toLowerCase())?e.total:getEntryAmount(e,stats)),[e.bankName,e.branchName].filter(Boolean).join(" / ")];
       vals.forEach((v,j)=>pdf.text(fit(v,widths[j]-3),x[j]+2,y+4));y+=12;
     });
     pdf.save("AS_Entry_Report_"+start+"_to_"+end+".pdf");
