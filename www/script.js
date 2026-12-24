@@ -2220,7 +2220,7 @@ function ensureAgentRegistered(agentName) {
       if (APP_MODE === "staff" && role !== "STAFF") throw new Error("This is the Staff App. Use the Admin App for Admin login.");
       if (APP_MODE === "admin" && role !== "ADMIN") throw new Error("This is the Admin App. Use the Staff App for Staff login.");
       resetStaffCacheForFreshCloudLoad(profile);
-      button.textContent = "Loading workspace…";
+      button.textContent = "Welcome…";
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -2274,7 +2274,7 @@ function ensureAgentRegistered(agentName) {
         await new Promise(resolve => setTimeout(resolve, 700));
         refreshInBackground();
       } else {
-        const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 5000));
+        const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 1000));
         let fullData;
         if (role === "STAFF") {
           const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
