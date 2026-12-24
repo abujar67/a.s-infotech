@@ -3922,7 +3922,7 @@ function handleAgentEntrySubmit(e) {
 
     rounded(margin,302,width-2*margin,76,18,"rgba(255,255,255,.92)","#c3e9f9",true);
     const statGap=12, statWidth=(width-2*margin-36-2*statGap)/3;
-    const stats=[["ASSOCIATE ENTRY",count(executed),"#dcf9e8","#078043"],["REJECT ENTRY",count(rejected),"#ffeaee","#bc263b"],["TOTAL ENTRY",count(entries.length),"#e0f3ff","#1265ab"]];
+    const stats=[["EXECUTED ENTRY",count(executed),"#dcf9e8","#078043"],["REJECT ENTRY",count(rejected),"#ffeaee","#bc263b"],["TOTAL ENTRY",count(entries.length),"#e0f3ff","#1265ab"]];
     stats.forEach((stat,i)=>{
       const x=margin+18+i*(statWidth+statGap);
       rounded(x,312,statWidth,56,12,stat[2],null);
