@@ -487,6 +487,7 @@ async function main(req:Request){
           const id=recordId(item);if(!id||id.length>200){skipped++;continue;}
           let value={...item};
           if(name==="entries"&&String(value.type||"").toLowerCase()==="bgl"){const photo=String(value.slipData||value.slipImage||value.slipBase64||"");if(photo)await telegramSendPhoto(photo,"🧾 AS AADHAAR DESK\\nBGL SLIP UPLOADED\\nStaff: "+(value.staffName||user.name||"")+"\\nBank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nBGL Amount: ₹"+(value.bglAmount||0)+"\\nDeposit: ₹"+(value.bglDeposit||0));}
+          if(name==="entries"&&["expense","expenses"].includes(String(value.type||"").toLowerCase()))await telegramNotify("💰 AS AADHAAR DESK\\nEXPENSE ENTRY\\nDate: "+(value.dateKey||"—")+"\\nCategory: "+(value.category||value.expenseCategory||"—")+"\\nAmount: ₹"+(value.amount||value.total||0)+"\\nBank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nStaff: "+(value.staffName||user.name||""));
           if(!admin){
             if(!["entries","payments"].includes(name)){skipped++;continue;}
             if(!user.bankName||!user.branchName)throw new Error("Staff Bank and Branch are not assigned. Contact Admin.");
