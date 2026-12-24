@@ -539,7 +539,9 @@ async function main(req:Request){
         totals[name]={upserted:toUpsert.length,skipped,duplicates};
       }
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
-      await telegramNotify("📝 DATA SYNC\\n"+(user.name||"User")+" • "+(admin?"Admin":"Staff")+"\\n"+JSON.stringify(totals));
+      const pad=(n:any)=>String(Number(n)||0).padStart(2," ").padEnd(3," ");
+      const syncText="AS Aadhaar Desk • DATA SYNC\\nStaff: "+(user.name||"User")+" ("+(admin?"ADMIN":user.role)+")\\n---------------------------\\nType     | Upd | Skip | Dup\\n---------+-----+------+----\\nEntries  | "+pad(totals.entries?.upserted)+" | "+pad(totals.entries?.skipped)+" | "+pad(totals.entries?.duplicates)+"\\nPayments | "+pad(totals.payments?.upserted)+" | "+pad(totals.payments?.skipped)+" | "+pad(totals.payments?.duplicates)+"\\n---------------------------\\nStatus: Sync Complete";
+      await telegramNotify("📊 AS AADHAAR DESK\\n<pre>"+syncText+"</pre>");
       return json({success:true,totals});
     }
     if(action==="adminReportsLoad"){
