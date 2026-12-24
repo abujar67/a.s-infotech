@@ -448,9 +448,13 @@
     console.warn("D1 cloud sync error:", message);
   }
 
-  function mergeCloudRecords(remoteRecords, localRecords, keyFor) {
+  function mergeCloudRecords(remoteRecords, localRecords, keyFor, preferLocal = false) {
     const merged = new Map();
-    [...(Array.isArray(localRecords) ? localRecords : []), ...(Array.isArray(remoteRecords) ? remoteRecords : [])]
+    const remote = Array.isArray(remoteRecords) ? remoteRecords : [];
+    const local = Array.isArray(localRecords) ? localRecords : [];
+    // The later item wins for a duplicate ID. Prefer local only while its
+    // unsynced edits are pending; otherwise fresh cloud data wins.
+    [...(preferLocal ? [...remote, ...local] : [...local, ...remote])]
       .forEach((record) => {
         const key = keyFor(record);
         if (key) merged.set(key, record);
@@ -475,10 +479,14 @@
     const pendingLocal = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
     // Staff loads can be incremental, so never discard the local month cache.
     // Admin receives the complete remote collection and may use it authoritatively.
+    // During a pending Staff upload, keep the device's unsent version of an
+    // existing row while still accepting new rows from the shared cloud.
+    // Once the pending upload succeeds, the cloud version becomes authoritative.
+    const preserveLocalPending = pendingLocal && profile?.role !== "ADMIN";
     let entries = Array.isArray(remoteData.entries) && !pendingLocal && profile?.role === "ADMIN"
       ? remoteData.entries
-      : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
-    let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
+      : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""), preserveLocalPending);
+    let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""), preserveLocalPending);
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
     // Financial/admin-only collections are merged only on Admin devices.
@@ -6611,7 +6619,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   async function refreshCloudSharedData(force = false) {
     const profile = getCurrentStaff();
     if (!profile || !sessionStorage.getItem(CLOUD_SESSION_KEY) || cloudSharedRefreshInFlight) return;
-    if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || !navigator.onLine) return;
+    const staffSession = String(profile.role || "").toUpperCase() === "STAFF";
+    if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || !navigator.onLine) return;
 
     const now = Date.now();
     if (!force && now - cloudSharedLastRefreshAt < 60000) return;
@@ -6622,15 +6631,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const staffNeedsDelta = String(profile.role || "").toUpperCase() === "STAFF" &&
         staffIncrementalFromDate() !== todayDateKey();
       if (!force && snapshotIsCurrent(profile, revision) && !staffNeedsDelta) return;
-      const result = String(profile.role || "").toUpperCase() === "STAFF"
-        ? { data: await loadCloudPages({ staffOnly: true, fromDate: staffIncrementalFromDate() }) }
+      const result = staffSession
+        // Re-read the entire current month on each forced refresh. This heals
+        // gaps in a Staff cache instead of assuming every earlier day arrived.
+        ? { data: await loadCloudPages({ staffOnly: true, fromDate: todayDateKey().slice(0, 7) + "-01" }) }
         : await callCloudApi("load");
       const before = [
         STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
         STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
         STORAGE_KEYS.INVESTMENTS, STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS
       ].map((key) => localStorage.getItem(key) || "");
-      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
+      if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
       const merged = applyCloudData(result.data || {}, profile);
       rememberVerifiedSnapshot(profile, revision, result.data || {}, merged);
       const after = [
