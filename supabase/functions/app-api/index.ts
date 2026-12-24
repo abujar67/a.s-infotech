@@ -65,6 +65,11 @@ async function telegramNotify(text:string){
  if(!bot||!chat)return false;
  try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});return r.ok;}catch{return false;}
 }
+async function telegramSendPhoto(dataUrl:string,caption:string){
+ const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
+ if(!bot||!chat||!/^data:image\\/[^;]+;base64,/i.test(dataUrl))return false;
+ try{const m=dataUrl.match(/^data:(image\\/[^;]+);base64,(.+)$/i);if(!m)return false;const bytes=fromB64(m[2]);const form=new FormData();form.append("chat_id",chat);form.append("caption",caption);form.append("photo",new Blob([bytes],{type:m[1]}),"BGL_Slip");const r=await fetch("https://api.telegram.org/bot"+bot+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});return r.ok;}catch{return false;}
+}
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
  if(!id)throw new Error("GOOGLE_SHEET_ID is not configured.");
@@ -481,6 +486,7 @@ async function main(req:Request){
           if(!item||typeof item!=="object")continue;
           const id=recordId(item);if(!id||id.length>200){skipped++;continue;}
           let value={...item};
+          if(name==="entries"&&String(value.type||"").toLowerCase()==="bgl"){const photo=String(value.slipData||value.slipImage||value.slipBase64||"");if(photo)await telegramSendPhoto(photo,"🧾 AS AADHAAR DESK\\nBGL SLIP UPLOADED\\nStaff: "+(value.staffName||user.name||"")+"\\nBank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nBGL Amount: ₹"+(value.bglAmount||0)+"\\nDeposit: ₹"+(value.bglDeposit||0));}
           if(!admin){
             if(!["entries","payments"].includes(name)){skipped++;continue;}
             if(!user.bankName||!user.branchName)throw new Error("Staff Bank and Branch are not assigned. Contact Admin.");
