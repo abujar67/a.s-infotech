@@ -67,8 +67,8 @@ async function telegramNotify(text:string){
 }
 async function telegramSendPhoto(dataUrl:string,caption:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
- if(!bot||!chat||!/^data:image\\/[^;]+;base64,/i.test(dataUrl))return false;
- try{const m=dataUrl.match(/^data:(image\\/[^;]+);base64,(.+)$/i);if(!m)return false;const bytes=fromB64(m[2]);const form=new FormData();form.append("chat_id",chat);form.append("caption",caption);form.append("photo",new Blob([bytes],{type:m[1]}),"BGL_Slip");const r=await fetch("https://api.telegram.org/bot"+bot+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});return r.ok;}catch{return false;}
+ if(!bot||!chat||!/^data:image\/[^;]+;base64,/i.test(dataUrl))return false;
+ try{const m=dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/i);if(!m)return false;const bytes=fromB64(m[2]);const form=new FormData();form.append("chat_id",chat);form.append("caption",caption);form.append("photo",new Blob([bytes],{type:m[1]}),"BGL_Slip");const r=await fetch("https://api.telegram.org/bot"+bot+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});return r.ok;}catch{return false;}
 }
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
