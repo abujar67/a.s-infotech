@@ -285,10 +285,12 @@ async function main(req:Request){
       if(!COLLECTIONS.includes(name))return json({success:false,message:"Invalid collection."},400);
       const after=String(body.data?.after||"");
       const fromDate=String(body.data?.fromDate||"");
+      const includeAll=body.data?.all===true;
       // Admin pagination uses the database cursor directly. This avoids
       // client-side string-order mismatches that could skip imported records.
       if(admin){
         let query=db.from("app_records").select("record_id,payload_json").eq("collection",name).order(name==="entries"?"updated_at":"record_id",{ascending:false}).limit(name==="entries"?100:50);
+        if(name==="entries"&&!includeAll)query=query.gte("payload_json->>dateKey",currentMonthStart).lte("payload_json->>dateKey",indiaToday);
         if(after)query=query.lt("record_id",after);
         const {data,error}=await query;
         if(error)throw error;
