@@ -181,8 +181,20 @@ async function main(req:Request){
     const currentMonthStart=indiaToday.slice(0,7)+"-01";
     const requireAdmin=()=>json({success:false,message:"Admin access required."},403);
     const loadCollection=async(name:string,fromDate="")=>{
-      const {data,error}=await db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name").eq("collection",name).order("record_id").limit(10000);
-      if(error)throw error;
+      // PostgREST caps each response; exhaust cursor pages before filtering.
+      const data:any[]=[];
+      let cursor="";
+      for(let page=0;page<200;page++){
+        let q=db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name").eq("collection",name).order("record_id").limit(500);
+        if(cursor)q=q.gt("record_id",cursor);
+        const {data:chunk,error}=await q;
+        if(error)throw error;
+        data.push(...(chunk||[]));
+        if(!chunk||chunk.length<500)break;
+        const next=String(chunk[chunk.length-1].record_id);
+        if(next===cursor||page===199)throw new Error("Collection pagination incomplete.");
+        cursor=next;
+      }
       const staffRows=name==="staff"?[]:await getStaffRows(db);
       return (data||[]).filter(row=>{
         if(admin)return true;
@@ -216,8 +228,8 @@ async function main(req:Request){
         // Entry/payment scope is finalized by the Staff frontend using the
         // verified Bank + Branch profile. The API must not drop legacy rows
         // merely because their denormalized scope columns are missing.
-        if(name==="entries")return true;
-        if(name==="payments")return true;
+        if(name==="entries")return sameBranch(value,user,staffRows);
+        if(name==="payments")return sameBranch(value,user,staffRows);
         return belongs(value,user)||sameBranch(value,user,staffRows);
       }).map(row=>{
         const value={...(row.payload_json||{})};
@@ -252,7 +264,9 @@ async function main(req:Request){
       const all=await loadCollection(name,fromDate);
       // Staff loads use larger pages to avoid dozens of sequential requests on login.
       const pageSize=500;
-      const page=all.filter(r=>String(r.id)>after).slice(0,pageSize);
+      const start=after?all.findIndex(r=>String(r.id)===after)+1:0;
+      if(after&&start===0)throw new Error("Staff cursor changed; refresh again.");
+      const page=all.slice(start,start+pageSize);
       return json({success:true,rows:page,next:page.length===pageSize?page[page.length-1].id:null});
     }
     // Admin-only, dry-run by default: exact-name Associate cleanup.
