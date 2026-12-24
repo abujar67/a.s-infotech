@@ -436,7 +436,7 @@ async function main(req:Request){
       const {data:staffRow,error:readError}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",id).maybeSingle();
       if(readError)throw readError;
       const staffValue=staffRow?.payload_json||{};
-      if(!staffRow||norm(staffValue.status)!=="deleted")return json({success:false,message:"Only deleted Staff can be permanently deleted."},409);
+      if(!staffRow)return json({success:false,message:"Staff profile not found."},404);
       const tables=[
         ["app_sessions","account_id"],
         ["app_auth_credentials","account_id"],
