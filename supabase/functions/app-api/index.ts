@@ -62,7 +62,16 @@ const SHEET_FIELDS=["dateKey","date","timestamp","type","status","customerName",
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
  if(id!=="1fEJubRPgApsUmdpIXZDRXpD2wRuqtD6FnMkv7DX7BV0")throw new Error("Target Sheet ID not configured.");
- const account=JSON.parse(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON")||"{}");
+ const rawAccount=String(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON")||"").trim();
+ let account:any={};
+ try{
+  if(rawAccount.startsWith("{")) account=JSON.parse(rawAccount);
+  else if(rawAccount.startsWith("base64:")) account=JSON.parse(new TextDecoder().decode(fromB64(rawAccount.slice(7))));
+  else if(rawAccount){try{account=JSON.parse(new TextDecoder().decode(fromB64(rawAccount)));}catch{account={private_key:rawAccount};}}
+ }catch{account={private_key:rawAccount};}
+ account.client_email=account.client_email||Deno.env.get("GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL")||"";
+ account.private_key=account.private_key||Deno.env.get("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY")||"";
+ if(!account.client_email||!account.private_key)throw new Error("Google Service Account credentials are incomplete.");
  const url="https://oauth2.googleapis.com/token",now=Math.floor(Date.now()/1000);
  const base=(v:any)=>b64(enc.encode(JSON.stringify(v))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
  const unsigned=base({alg:"RS256",typ:"JWT"})+"."+base({iss:account.client_email,scope:"https://www.googleapis.com/auth/spreadsheets",aud:url,iat:now,exp:now+3600});
