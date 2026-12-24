@@ -488,6 +488,11 @@ async function main(req:Request){
           if(!item||typeof item!=="object")continue;
           const id=recordId(item);if(!id||id.length>200){skipped++;continue;}
           let value={...item};
+          if(name==="entries"){
+            const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
+            const msg=(kind==="agent"?"🆕 AS AADHAAR DESK\\nNEW ENTRY\\nType: Associate\\n":kind==="bank"?"🆕 AS AADHAAR DESK\\nNEW ENTRY\\nType: Bank\\n":kind==="bgl"?"🧾 AS AADHAAR DESK\\nBGL SLIP UPLOADED\\n":"💰 AS AADHAAR DESK\\nEXPENSE ENTRY\\n")+("Date: "+(value.dateKey||"—")+"\\nCustomer: "+(value.customerName||"—")+"\\nMobile: "+(value.mobileNumber||value.customerMobile||"—")+"\\nWork: "+(value.workDetail||value.workDetails||"—")+"\\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\\nStatus: "+(value.status||"—")+"\\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\\nDeposit: ₹"+(value.bglDeposit||0)+"\\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\\n":"Category: "+(value.category||value.expenseCategory||"—")+"\\nAmount: ₹"+(value.amount||value.total||0)+"\\n")+"Bank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nStaff: "+(value.staffName||user.name||"");
+            await telegramNotify(msg);
+          }
           if(name==="entries"&&String(value.type||"").toLowerCase()==="bgl"){const photo=String(value.slipData||value.slipImage||value.slipBase64||"");if(photo)await telegramSendPhoto(photo,"🧾 AS AADHAAR DESK\\nBGL SLIP UPLOADED\\nStaff: "+(value.staffName||user.name||"")+"\\nBank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nBGL Amount: ₹"+(value.bglAmount||0)+"\\nDeposit: ₹"+(value.bglDeposit||0));}
           if(name==="entries"&&["expense","expenses"].includes(String(value.type||"").toLowerCase()))await telegramNotify("💰 AS AADHAAR DESK\\nEXPENSE ENTRY\\nDate: "+(value.dateKey||"—")+"\\nCategory: "+(value.category||value.expenseCategory||"—")+"\\nAmount: ₹"+(value.amount||value.total||0)+"\\nBank: "+(value.bankName||user.bankName||"")+"\\nBranch: "+(value.branchName||user.branchName||"")+"\\nStaff: "+(value.staffName||user.name||""));
           if(!admin){
