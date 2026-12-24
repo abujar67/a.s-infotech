@@ -184,7 +184,7 @@ async function main(req:Request){
         db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
       ]);
       if(sessionResult.error)throw sessionResult.error;
-      await telegramNotify("🔐 LOGIN SUCCESS\\n"+(profile.name||"User")+" • "+cred.role+"\\n"+(profile.mobileNumber||""));
+      await telegramNotify("🔐 AS AADHAAR DESK\\nLOGIN SUCCESS\\nStaff: "+(profile.name||"User")+"\\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\\nRole: "+cred.role+"\\nBank: "+(profile.bankName||"—")+"\\nBranch: "+(profile.branchName||"—"));
       return json({success:true,sessionToken:token,profile,expiresAt});
     }
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
