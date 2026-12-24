@@ -1764,7 +1764,7 @@ function ensureAgentRegistered(agentName) {
     const rejectedAgentEntries = agentEntries.filter(e => e.status === "Rejected");
     const bankEntries = entries.filter(e => e.type === "bank"); const bankTotalCount = bankEntries.reduce((sum, e) => sum + (Number(e.count || e.qty || e.pcs) > 0 ? Number(e.count || e.qty || e.pcs) : 1), 0);
     const bglEntries = entries.filter(e => e.type === "bgl");
-    const expenseEntries = entries.filter(e => e.type === "expense");
+    const expenseEntries = entries.filter(e => ["expense","expenses"].includes(String(e.type||"").toLowerCase()));
     const agentAmount = agentEntries.reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
     const bankAmount = bankEntries.reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
     const totalAmount = agentAmount + bankAmount;
@@ -3116,7 +3116,7 @@ function handleAgentEntrySubmit(e) {
       if (search) {
         const hay = [
           e.type,
-          e.type === "agent" ? "Associate" : e.type === "expense" ? "Expenses" : e.type === "bgl" ? "BGL" : e.type === "bank" ? "Bank" : "",
+          e.type === "agent" ? "Associate" : ["expense","expenses"].includes(String(e.type||"").toLowerCase()) ? "Expenses" : e.type === "bgl" ? "BGL" : e.type === "bank" ? "Bank" : "",
           e.customerName,
           e.agentName,
           e.staffName,
@@ -3139,7 +3139,7 @@ function handleAgentEntrySubmit(e) {
     if (entry.type === "agent") return { ...common, customerName: entry.customerName || "", agentName: entry.agentName || "", workDetails: Array.isArray(entry.workDetails) ? entry.workDetails.slice() : [], status: entry.status || "" };
     if (entry.type === "bank") return { ...common, customerName: entry.customerName || "", workDetails: Array.isArray(entry.workDetails) ? entry.workDetails.slice() : [], amount: Number(entry.amount) || 0 };
     if (entry.type === "bgl") return { ...common, bglAmount: Number(entry.bglAmount) || 0, bglDeposit: Number(entry.bglDeposit) || 0 };
-    if (entry.type === "expense") return { ...common, welfare: Number(entry.welfare) || 0, fuel: Number(entry.fuel) || 0, stationery: Number(entry.stationery) || 0, total: Number(entry.total) || 0 };
+    if (["expense","expenses"].includes(String(entry.type||"").toLowerCase())) return { ...common, welfare: Number(entry.welfare) || 0, fuel: Number(entry.fuel) || 0, stationery: Number(entry.stationery) || 0, total: Number(entry.total) || 0 };
     return common;
   }
 
@@ -3162,9 +3162,9 @@ function handleAgentEntrySubmit(e) {
 
   function renderEntryCardHTML(e) {
     const badgeClass =
-      e.type === "agent" ? "badge-agent" : e.type === "bank" ? "badge-bank" : e.type === "expense" ? "badge-expense" : "badge-bgl";
+      e.type === "agent" ? "badge-agent" : e.type === "bank" ? "badge-bank" : ["expense","expenses"].includes(String(e.type||"").toLowerCase()) ? "badge-expense" : "badge-bgl";
     const typeLabel =
-      e.type === "agent" ? "Associate Entry" : e.type === "bank" ? "Bank Entry" : e.type === "expense" ? "Expenses" : "BGL Entry";
+      e.type === "agent" ? "Associate Entry" : e.type === "bank" ? "Bank Entry" : ["expense","expenses"].includes(String(e.type||"").toLowerCase()) ? "Expenses" : "BGL Entry";
 
     const current = getCurrentStaff();
     const canEdit = crystalCanEdit(e,current);
@@ -3190,7 +3190,7 @@ function handleAgentEntrySubmit(e) {
         <div><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
         <div><strong>Amount:</strong> ${formatMoney(e.amount)}</div>
       `;
-    } else if (e.type === "expense") {
+    } else if (["expense","expenses"].includes(String(e.type||"").toLowerCase())) {
       bodyHtml = `
         <div><strong>Welfare:</strong> ${formatMoney(e.welfare)} &nbsp;|&nbsp; <strong>Fuel:</strong> ${formatMoney(e.fuel)}</div>
         <div><strong>Stationery:</strong> ${formatMoney(e.stationery)} &nbsp;|&nbsp; <strong>Total:</strong> ${formatMoney(e.total)}</div>
@@ -3414,7 +3414,7 @@ function handleAgentEntrySubmit(e) {
       if (deposit === null) return;
       updated.bglAmount = amount;
       updated.bglDeposit = deposit;
-    } else if (original.type === "expense") {
+    } else if (["expense","expenses"].includes(String(original.type||"").toLowerCase())) {
       const welfareText = ask("Welfare (₹)", original.welfare);
       if (cancelled(welfareText)) return;
       const fuelText = ask("Fuel (₹)", original.fuel);
@@ -4016,7 +4016,7 @@ function handleAgentEntrySubmit(e) {
         else { validCnt++; payable += statsMap[normalizeKey(e.agentName)]?.rate || 0; }
       } else if (e.type === "bank") { bankCnt++; bankAmt += Number(e.amount) || 0; }
       else if (e.type === "bgl") { bglCnt++; bglAmt += Number(e.bglAmount)||0; bglDep += Number(e.bglDeposit)||0; bglExp += Number(e.expenses)||0; }
-      else if (e.type === "expense") expenseTotal += Number(e.total)||0;
+      else if (["expense","expenses"].includes(String(e.type||"").toLowerCase())) expenseTotal += Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)+Number(e.fuel)+Number(e.stationery)||0;
     });
     const height = tableTop + 36 + filtered.length * rowHeight + footerHeight;
     const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
@@ -5247,7 +5247,7 @@ function handleAgentEntrySubmit(e) {
     const weekRange=function(key){const d=new Date(String(key||"")+"T12:00:00");if(Number.isNaN(d.getTime()))return "Unknown date";const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const e=new Date(m);e.setDate(e.getDate()+6);return dateKeyForDate(m)+" - "+dateKeyForDate(e);};
     const groupKey=function(e){if(mode==="agent")return e.type==="agent"?(e.agentName||"Unknown associate"):"OTHER ENTRIES";if(mode==="bankBranch")return (e.bankName||"Unknown bank")+" - "+(e.branchName||"Unknown branch");if(mode==="monthly")return (e.dateKey||"").slice(0,7)||"Unknown date";if(mode==="weekly")return weekRange(e.dateKey);return e.dateKey||"Unknown date";};
     const ensure=function(key){if(!groups.has(key))groups.set(key,{label:key,entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,bglEntries:0,bglAmount:0,bglDeposit:0,expenseEntries:0,expenses:0});return groups.get(key);};
-    records.entries.forEach(function(e){const g=ensure(groupKey(e));if(e.type==="agent"){g.entries++;g.associateEntries++;g.associateAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bank"){g.entries++;g.bankEntries++;g.bankAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bgl"){g.bglEntries++;g.bglAmount+=Number(e.bglAmount)||0;g.bglDeposit+=Number(e.bglDeposit)||0;}else if(["expense","expenses"].includes(String(e.type||"").toLowerCase())){g.expenseEntries++;g.expenses+=Number(e.total)||0;}});
+    records.entries.forEach(function(e){const g=ensure(groupKey(e));if(e.type==="agent"){g.entries++;g.associateEntries++;g.associateAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bank"){g.entries++;g.bankEntries++;g.bankAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bgl"){g.bglEntries++;g.bglAmount+=Number(e.bglAmount)||0;g.bglDeposit+=Number(e.bglDeposit)||0;}else if(["expense","expenses"].includes(String(e.type||"").toLowerCase())){g.expenseEntries++;g.expenses+=Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)+Number(e.fuel)+Number(e.stationery)||0;}});
     const list=Array.from(groups.values()).map(function(g){g.totalAmount=g.associateAmount+g.bankAmount;g.bglDue=Math.max(0,g.bglAmount-g.bglDeposit);return g;}).sort(function(x,y){if(mode==="daily"||mode==="weekly"||mode==="monthly"){return String(y.label).localeCompare(String(x.label));}return x.label.localeCompare(y.label);});
     const totals={entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,totalAmount:0,bglAmount:0,bglDeposit:0,bglDue:0,expenses:0};
     list.forEach(function(g){Object.keys(totals).forEach(function(k){if(k!=="bglDue")totals[k]+=g[k]||0;});});
