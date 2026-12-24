@@ -490,6 +490,73 @@ async function main(req:Request){
       if(error)throw error;return json({success:true,data:value});
     }
     if(action==="adminD1PrimaryReadiness")return admin?json({success:true,data:{readyForCutoverReview:false,note:"Supabase is the new primary store. Legacy D1 cutover checks do not apply.",collectionChecks:{},safetyChecks:{}}}):requireAdmin();
+    // Admin-only restore from the legacy JSON backup. Insert-only, idempotent, no PIN/credential import.
+    if(action==="adminFullBackupRestore"){
+      if(!admin)return requireAdmin();
+      const d=body.data||{},mode=String(d.mode||""),collection=String(d.collection||""),items=d.records;
+      if(!["preview","execute"].includes(mode)||!COLLECTIONS.includes(collection)||
+         !Array.isArray(items)||items.length<1||items.length>100)
+        return json({success:false,message:"Invalid restore batch (1–100 records)."},400);
+      const seen=new Set<string>(),prepared:any[]=[];
+      const upper=(v:unknown)=>String(v??"").trim().replace(/\s+/g," ").toUpperCase();
+      const textFields=["customerName","agentName","associateName","staffName","name","bankName","branchName","bank","branch","remarks","note","category","workDetail"];
+      for(const item of items){
+        if(!item||typeof item!=="object"||Array.isArray(item))return json({success:false,message:"Invalid backup row."},400);
+        const id=String(item.id||"").trim();
+        if(!id||id.length>200||seen.has(id))return json({success:false,message:"Invalid or duplicate backup ID."},400);
+        seen.add(id);
+        const value={...item,id};
+        for(const field of textFields)if(typeof value[field]==="string")value[field]=upper(value[field]);
+        if(Array.isArray(value.workDetails))value.workDetails=value.workDetails.map((x:any)=>typeof x==="string"?x.toUpperCase():x);
+        for(const field of ["slipData","slipImage","slipBase64","bglSlipData","bglSlipImage"])delete value[field];
+        if(collection==="entries"){
+          const date=String(value.dateKey||"");
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!["agent","bank","bgl","expenses"].includes(String(value.type||"")))
+            return json({success:false,message:"Invalid entry submission date/type: "+id},400);
+          if(!value.bankName||!value.branchName)
+            return json({success:false,message:"Missing Bank/Branch in entry: "+id},400);
+        }
+        if(collection==="staff" && String(value.role||"STAFF").toUpperCase()!=="STAFF")
+          return json({success:false,message:"Only Staff data may be restored as staff."},400);
+        if(JSON.stringify(value).length>45000)return json({success:false,message:"Oversized row "+id+"; review BGL image separately."},400);
+        prepared.push({collection,record_id:id,staff_id:String(value.staffId||value.staffMobileNumber||"")||null,
+          bank_name:String(value.bankName||value.bank||"")||null,
+          branch_name:String(value.branchName||value.branch||"")||null,
+          record_type:String(value.type||value.kind||collection),payload_json:collection==="staff"?safeProfile(value):value});
+      }
+      const {data:existing,error:checkError}=await db.from("app_records")
+        .select("record_id").eq("collection",collection).in("record_id",[...seen]);
+      if(checkError)throw checkError;
+      const found=new Set((existing||[]).map((x:any)=>String(x.record_id)));
+      const missing=prepared.filter(row=>!found.has(row.record_id));
+      let inserted=0;
+      if(mode==="execute"&&missing.length){
+        // Never overwrite a record with the same ID. Safe to retry interrupted batches.
+        const {data:written,error:writeError}=await db.from("app_records")
+          .upsert(missing,{onConflict:"collection,record_id",ignoreDuplicates:true}).select("record_id");
+        if(writeError)throw writeError;
+        inserted=(written||[]).length;
+        // Old Staff PINs and credentials are deliberately never restored.
+        if(collection==="staff"){
+          for(const row of missing){
+            const p=row.payload_json;
+            if(norm(p.status)!=="active"||p.archivedAt)continue;
+            const {data:old,error:e}=await db.from("app_profiles").select("account_id").eq("account_id",row.record_id).maybeSingle();
+            if(e)throw e;
+            if(old)continue;
+            const {error:createError}=await db.from("app_profiles").insert({
+              account_id:row.record_id,role:"STAFF",mobile_number:mobile(p.mobileNumber),
+              profile_json:safeProfile(p),is_active:false
+            });
+            if(createError)throw createError;
+          }
+        }
+        await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"ADMIN",
+          action:"ADMIN_FULL_BACKUP_RESTORE",
+          details_json:{collection,requested:prepared.length,inserted,skippedExisting:found.size}});
+      }
+      return json({success:true,collection,total:prepared.length,existing:found.size,pending:missing.length,inserted});
+    }
     if(action==="adminRecoveryImport"){
       if(!admin)return requireAdmin();
       const d=body.data||{},items=d.entries,mode=d.mode;
