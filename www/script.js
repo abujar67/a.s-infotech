@@ -3851,7 +3851,7 @@ function handleAgentEntrySubmit(e) {
       (currentMatchesEntry ? currentStaff.mobileNumber : "") ||
       "—"
     );
-    const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL DATES";
+    const dateText = period === "today" ? "Date :- "+new Date(today+"T00:00:00").toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"}) : period === "weekly" ? "Date :- THIS WEEK" : period === "monthly" ? "Date :- THIS MONTH" : "Date :- ALL DATES";
     const rejected = entries.filter(entry => String(entry.status || "").toLowerCase() === "rejected").length;
     const executed = entries.length - rejected;
     const count = value => String(value).padStart(2,"0");
