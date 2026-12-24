@@ -643,7 +643,8 @@ async function main(req:Request){
       return json({success:true,data:{folderName:folder.name,canAddChildren:folder.mimeType==="application/vnd.google-apps.folder"&&!folder.trashed&&folder.capabilities?.canAddChildren===true,uploadTested:false}});
     }
     if(action==="adminSheetExportCollection"){if(!admin)return requireAdmin();return json({success:true,data:await exportSheetCollection(db,String(body.data?.collection||""))});}
-    if(action==="adminSheetSyncStatus")return admin?json({success:true,data:{d1Entries:0,outbox:{},pending:0,lastError:"Google Sheets delivery adapter not configured yet."}}):requireAdmin();
+    if(action==="adminSheetSyncAll"){if(!admin)return requireAdmin();const result:any={};for(const name of Object.keys(SHEET_TABS)){result[name]=await exportSheetCollection(db,name);}return json({success:true,data:{collections:result,completedAt:new Date().toISOString()}});}
+    if(action==="adminSheetSyncStatus"){if(!admin)return requireAdmin();try{await sheetAccess();return json({success:true,data:{connected:true,pending:0,lastError:"",message:"Google Sheet connection is active."}});}catch(e){return json({success:true,data:{connected:false,pending:0,lastError:String((e as any)?.message||e),message:"Google Sheet connection needs configuration."}});}}
     if(action==="adminSheetSyncAudit")return admin?json({success:true,data:{d1Count:0,sheetCount:0,missingCount:0,queued:0,reviewsCreated:0,delivery:{sent:0},outbox:{},note:"Google Sheets adapter not configured yet."}}):requireAdmin();
     if(action==="telegramTest")return admin?json({success:false,message:"Telegram integration is not configured yet."},503):requireAdmin();
     return json({success:false,message:"Unsupported action: "+action},501);
