@@ -1,0 +1,25 @@
+name: A.S. Aadhaar Desk — Daily Telegram Report
+
+on:
+  schedule:
+    # 11:00 PM India Standard Time (17:30 UTC), every day
+    - cron: "30 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-daily-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send daily report through Supabase Edge Function
+        env:
+          DAILY_REPORT_SECRET: ${{ secrets.DAILY_REPORT_SECRET }}
+        run: |
+          test -n "$DAILY_REPORT_SECRET" || (echo "DAILY_REPORT_SECRET is not configured"; exit 1)
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api" \
+            -H "Content-Type: application/json" \
+            -H "x-daily-report-secret: $DAILY_REPORT_SECRET" \
+            --data '{"action":"dailyTelegramReport"}'
