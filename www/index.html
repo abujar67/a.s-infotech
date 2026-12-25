@@ -1109,7 +1109,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=associate-detail-69').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=associate-detail-70').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1276,7 +1276,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const edit=make("button","EDIT ENTRY"), share=make("button","SHARE REPORT");let editing=false;
     const refresh=()=>{const rows=records().filter(e=>e.dateKey===date&&(isBank?e.type==="bank":e.type==="agent"&&String(e.agentName||"").trim().toLowerCase()===item.name.trim().toLowerCase()));const bad=rows.filter(e=>/^reject/i.test(e.status||"")).length;
       stats.replaceChildren(...(isBank?[["TOTAL",rows.length],["AMOUNT","₹"+rows.reduce((a,e)=>a+(Number(e.amount)||0),0)]]:[["TOTAL",rows.length],["REJECT",bad],["EXECUTED",rows.length-bad]]).map(([k,v])=>make("span",k+" "+v)));
-      list.replaceChildren();const half=Math.ceil(rows.length/2);for(const part of [rows.slice(0,half),rows.slice(half)]){const col=make("div","","ad-col");part.forEach(e=>{const row=make("div","","ad-row");const name=make("span",e.customerName||"—",/^reject/i.test(e.status||"")?"ad-red":"ad-green");row.append(name);if(editing){const b=make("button","EDIT");b.onclick=()=>window.asEditEntryRecord?.(e.id);row.append(b);}col.append(row);});list.append(col);}
+      list.replaceChildren();const half=Math.ceil(rows.length/2);for(const part of [rows.slice(0,half),rows.slice(half)]){const col=make("div","","ad-col");part.forEach(e=>{const row=make("div","","ad-row");const name=make("span",String(rows.indexOf(e)+1).padStart(2,"0")+". "+(e.customerName||"—"),/^reject/i.test(e.status||"")?"ad-red":"ad-green");row.append(name);if(editing){const b=make("button","EDIT");b.onclick=()=>window.asEditEntryRecord?.(e.id);row.append(b);}col.append(row);});list.append(col);}
     };
     edit.onclick=()=>{editing=!editing;edit.textContent=editing?"CLOSE EDIT":"EDIT ENTRY";refresh();};share.onclick=()=>shareReport(item,date);actions.append(edit);if(!isBank)actions.append(share);host.append(back,title,day,stats,list,actions);document.body.append(host);const bounds=panel.getBoundingClientRect();host.style.top=bounds.top+"px";host.style.bottom=Math.max(0,innerHeight-bounds.bottom)+"px";refresh();
     const timer=setInterval(()=>{if(!host.isConnected||panel.classList.contains("hidden")){host.remove();clearInterval(timer);return;}const raw=localStorage.getItem("as_entries")||"";if(host.dataset.raw!==raw){host.dataset.raw=raw;refresh();}},600);
