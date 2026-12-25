@@ -1557,3 +1557,52 @@ html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5) *{
   white-space:normal!important;
 }
 </style>
+
+<style id="bankAmountFlexRowFixV2">
+/* The digital-number painter creates separate items around the comma.
+   Lay those items out horizontally inside the BANK amount tile. */
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:2px 2px 13px!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  font-size:clamp(8px,min(13cqh,6cqw),19px)!important;
+  line-height:1!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount .as-digital-number{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  flex-wrap:nowrap!important;
+  white-space:nowrap!important;
+  gap:.02em!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount .as-digital-number svg{
+  display:inline-block!important;
+  flex:0 0 auto!important;
+  width:.43em!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount:after{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:2px!important;
+  display:block!important;
+  margin:0!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  font-size:7px!important;
+  line-height:1!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{
+  grid-template-columns:minmax(0,.75fr) minmax(0,2.25fr)!important;
+}
+</style>
