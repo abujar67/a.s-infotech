@@ -4,7 +4,7 @@
 <script>window.__AS_APP_MODE__ = "staff";</script>
 <script>
 (function () {
-  var key = "as_hard_cache_reset_bankline_v83";
+  var key = "as_hard_cache_reset_bankline_v84";
   if (sessionStorage.getItem(key) === "done") return;
   sessionStorage.setItem(key, "done");
   var jobs = [];
@@ -1265,7 +1265,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
       button.append(serial,title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
     });
-    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);const v=document.createElement("span");v.className="bank-single-line";v.textContent=banks.length+" • ₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2,useGrouping:false});info.appendChild(v);card.append(title,info);grid.appendChild(card);}
+    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);const v=document.createElement("span");v.className="bank-single-line";const bankText=banks.length+" • ₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2,useGrouping:false});const seg=["abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"];const polys={a:"4,0 20,0 17,4 7,4",b:"20,2 24,6 24,17 20,20 18,16 18,7",c:"20,22 24,25 24,36 20,40 18,35 18,26",d:"4,40 20,40 17,36 7,36",e:"0,25 4,22 6,26 6,35 4,38 0,35",f:"0,6 4,2 6,7 6,16 4,20 0,17",g:"5,20 8,18 16,18 19,20 16,22 8,22"};for(const ch of bankText){if(/^[0-9]$/.test(ch)){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 40");svg.setAttribute("class","bank-digit");for(const k of seg[Number(ch)]){const p=document.createElementNS("http://www.w3.org/2000/svg","polygon");p.setAttribute("points",polys[k]);svg.appendChild(p);}v.appendChild(svg);}else if(ch!==" "){const mark=document.createElement("span");mark.textContent=ch;v.appendChild(mark);}}v.setAttribute("aria-label",bankText);info.appendChild(v);card.append(title,info);grid.appendChild(card);}
   }
   async function shareReport(item,date) {
     if (typeof window.shareQuickAssociateReport !== "function") {
@@ -1522,7 +1522,7 @@ html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4),
 html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4) *{ color:#ed8a12!important; -webkit-text-fill-color:#ed8a12!important; font-weight:800!important; }
 html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5),
 html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5) *{ color:#ff1738!important; -webkit-text-fill-color:#ff1738!important; font-weight:900!important; }
-</style></style></body>
+</style></style><style id="bank-final-digital">#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-single-line{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:2px!important;background:linear-gradient(145deg,#f7fcff,#dcecff)!important;border:1px solid #c5d9eb!important;border-radius:12px!important;box-shadow:inset 1px 1px 3px white,2px 3px 5px #9bb9d4!important;padding:8px 5px!important;color:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line svg.bank-digit{display:block!important;width:clamp(7px,7cqw,20px)!important;height:auto!important;flex:none!important;fill:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line>span{flex:none!important;font-size:clamp(10px,10cqw,24px)!important}</style></body>
 </html>
 
 
