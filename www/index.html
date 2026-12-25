@@ -1525,3 +1525,35 @@ html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5) *{
 </html>
 
 
+
+<style id="bankAmountSingleLineFix">
+/* Staff dashboard BANK card: keep currency and full amount together on one line. */
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  font-size:clamp(8px,min(15cqh,7cqw),22px)!important;
+  line-height:1.05!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount .as-digital-number{
+  display:inline-flex!important;
+  flex-wrap:nowrap!important;
+  white-space:nowrap!important;
+  vertical-align:middle!important;
+  gap:.025em!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount .as-digital-number svg{
+  display:inline-block!important;
+  flex:0 0 auto!important;
+  width:.48em!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount:after{
+  display:block!important;
+  margin-top:3px!important;
+  white-space:normal!important;
+}
+</style>
