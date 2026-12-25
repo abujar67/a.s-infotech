@@ -184,7 +184,7 @@ async function main(req:Request){
         db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
       ]);
       if(sessionResult.error)throw sessionResult.error;
-      await telegramNotify("🔐 AS AADHAAR DESK\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—"));
+      await telegramNotify("🔐 A.S. INFOTECH\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—"));
       return json({success:true,sessionToken:token,profile,expiresAt});
     }
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
@@ -492,13 +492,6 @@ async function main(req:Request){
           if(!item||typeof item!=="object")continue;
           const id=recordId(item);if(!id||id.length>200){skipped++;continue;}
           let value={...item};
-          if(name==="entries"){
-            const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
-            const msg=(kind==="agent"?"🆕 AS AADHAAR DESK\nNEW ENTRY\nType: Associate\n":kind==="bank"?"🆕 AS AADHAAR DESK\nNEW ENTRY\nType: Bank\n":kind==="bgl"?"🧾 AS AADHAAR DESK\nBGL SLIP UPLOADED\n":"💰 AS AADHAAR DESK\nEXPENSE ENTRY\n")+("Date: "+(value.dateKey||"—")+"\nCustomer: "+(value.customerName||"—")+"\nMobile: "+(value.mobileNumber||value.customerMobile||"—")+"\nWork: "+(value.workDetail||value.workDetails||"—")+"\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\nStatus: "+(value.status||"—")+"\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0)+"\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\n":"Category: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\n")+"Bank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||"");
-            await telegramNotify(msg);
-          }
-          if(name==="entries"&&String(value.type||"").toLowerCase()==="bgl"){const photo=String(value.slipData||value.slipImage||value.slipBase64||"");if(photo)await telegramSendPhoto(photo,"🧾 AS AADHAAR DESK\nBGL SLIP UPLOADED\nStaff: "+(value.staffName||user.name||"")+"\nBank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nBGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0));}
-          if(name==="entries"&&["expense","expenses"].includes(String(value.type||"").toLowerCase()))await telegramNotify("💰 AS AADHAAR DESK\nEXPENSE ENTRY\nDate: "+(value.dateKey||"—")+"\nCategory: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\nBank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||""));
           if(!admin){
             if(!["entries","payments"].includes(name)){skipped++;continue;}
             if(!user.bankName||!user.branchName)throw new Error("Staff Bank and Branch are not assigned. Contact Admin.");
@@ -520,10 +513,28 @@ async function main(req:Request){
           uniqueRows.set(key,row);
         }
         const toUpsert=[...uniqueRows.values()];
+        const newEntries:any[]=[];
+        if(name==="entries"){
+          for(let offset=0;offset<toUpsert.length;offset+=500){
+            const {data,error}=await db.from("app_records").upsert(toUpsert.slice(offset,offset+500),{onConflict:"collection,record_id",ignoreDuplicates:true}).select("record_id");
+            if(error)throw error;
+            const inserted=new Set((data||[]).map((row:any)=>row.record_id));
+            newEntries.push(...toUpsert.slice(offset,offset+500).filter(row=>inserted.has(row.record_id)));
+          }
+        }
         // Bulk upsert keeps large admin imports within the Edge Function timeout.
         for(let offset=0;offset<toUpsert.length;offset+=500){
           const {error}=await db.from("app_records").upsert(toUpsert.slice(offset,offset+500),{onConflict:"collection,record_id"});
           if(error)throw error;
+        }
+        for(const row of newEntries){
+          const value=row.payload_json||{};
+            const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
+            const msg=(kind==="agent"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Associate\n":kind==="bank"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Bank\n":kind==="bgl"?"🧾 A.S. INFOTECH\nBGL SLIP UPLOADED\n":"💰 A.S. INFOTECH\nEXPENSE ENTRY\n")+("Date: "+(value.dateKey||"—")+"\nCustomer: "+(value.customerName||"—")+"\nWork: "+(value.workDetail||value.workDetails||"—")+"\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\nStatus: "+(value.status||"—")+"\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0)+"\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\n":"Category: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\n")+"Bank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||"");
+
+          const photo=kind==="bgl"?String(value.slipData||value.slipImage||value.slipBase64||""):"";
+          const sent=photo?await telegramSendPhoto(photo,msg.slice(0,1024)):false;
+          if(!sent)await telegramNotify(msg);
         }
         // Imported Staff rows also need an app profile so Admin can set/reset
         // their PIN without violating app_auth_credentials' foreign key.
