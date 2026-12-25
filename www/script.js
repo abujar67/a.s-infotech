@@ -8076,7 +8076,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       });
     }
     document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
-    document.getElementById("loadAllEntriesBtn")?.addEventListener("click", loadAllEntryHistory);
+    const allHistoryButton = document.getElementById("loadAllEntriesBtn");
+    if (APP_MODE !== "admin") allHistoryButton?.classList.add("hidden");
+    allHistoryButton?.addEventListener("click", loadAllEntryHistory);
     document.getElementById("filterEntrySearch").addEventListener("keydown", (event) => {
       if (event.key === "Enter") renderTotalView();
     });
