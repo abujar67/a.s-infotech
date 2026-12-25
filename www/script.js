@@ -621,7 +621,7 @@
         month: summaryMonth,
         associateEntries: assocRows.length,
         associateValid: validAssoc.length,
-        associateRejected: assocRows.length - validAssoc.length,
+        associateRejected: assocRows.filter(item => item.status === "Rejected").length,
         associateAmount,
         bankEntries: bankCount,
         bankAmount,
@@ -3574,7 +3574,7 @@ function handleAgentEntrySubmit(e) {
             <span class="badge badge-agent">Rate: ${formatMoney(a.rate)}/work</span>
           </div>
           <div class="agent-metrics">
-            <div class="metric-pill"><span>Total Entries</span><strong>${a.totalEntries}</strong></div>
+            <div class="metric-pill"><span>Total Entries</span><strong>${a.totalEntries - (a.legacyCount || 0)}</strong></div>
             <div class="metric-pill"><span>Rejected Count</span><strong>${a.rejectedCount}</strong></div>
             <div class="metric-pill"><span>Valid / Payable</span><strong>${a.validCount}</strong></div>
             <div class="metric-pill"><span>Total Amount</span><strong>${formatMoney(a.totalAmount)}</strong></div>
