@@ -81,10 +81,10 @@ async function sheetAccess(){
  let access="";
  if(account.client_email&&account.private_key){
   const url="https://oauth2.googleapis.com/token",now=Math.floor(Date.now()/1000);
-  const base=(v:any)=>b64(enc.encode(JSON.stringify(v))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+  const base=(v:any)=>b64(enc.encode(JSON.stringify(v))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
   const unsigned=base({alg:"RS256",typ:"JWT"})+"."+base({iss:account.client_email,scope:"https://www.googleapis.com/auth/spreadsheets",aud:url,iat:now,exp:now+3600});
-  const key=await crypto.subtle.importKey("pkcs8",fromB64(String(account.private_key).replace(/-----[^-]+-----/g,"").replace(/\\s/g,"")),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
-  const sig=b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)))).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+  const key=await crypto.subtle.importKey("pkcs8",fromB64(String(account.private_key).replace(/-----[^-]+-----/g,"").replace(/\s/g,"")),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const sig=b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
   const token=await fetch(url,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+sig}),signal:AbortSignal.timeout(30000)});
   if(!token.ok)throw new Error("Google Service Account authentication failed: "+token.status);
   access=(await token.json()).access_token;
