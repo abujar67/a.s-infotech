@@ -62,8 +62,8 @@ const SHEET_FIELDS=["dateKey","date","timestamp","type","status","customerName",
 const TELEGRAM_DEPLOY_VERSION="2026-12-24-telegram-v2";
 async function telegramNotify(text:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
- if(!bot||!chat)return false;
- try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true,...(text.includes("<pre>")?{parse_mode:"HTML"}:{})}),signal:AbortSignal.timeout(10000)});return r.ok;}catch{return false;}
+ if(!bot||!chat){console.warn("Telegram notification credentials missing");return false;}
+ try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true,...(text.includes("<pre>")?{parse_mode:"HTML"}:{})}),signal:AbortSignal.timeout(10000)});if(!r.ok)console.warn("Telegram sendMessage failed",r.status);return r.ok;}catch{console.warn("Telegram sendMessage request failed");return false;}
 }
 async function telegramSendPhoto(dataUrl:string,caption:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
@@ -543,9 +543,7 @@ async function main(req:Request){
         totals[name]={upserted:toUpsert.length,skipped,duplicates};
       }
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
-      const pad=(n:any)=>String(Number(n)||0).padStart(2," ").padEnd(3," ");
-      const syncText="AS Aadhaar Desk • DATA SYNC\nStaff: "+(user.name||"User")+" ("+(admin?"ADMIN":user.role)+")\n---------------------------\nType     | Upd | Skip | Dup\n---------+-----+------+----\nEntries  | "+pad(totals.entries?.upserted)+" | "+pad(totals.entries?.skipped)+" | "+pad(totals.entries?.duplicates)+"\nPayments | "+pad(totals.payments?.upserted)+" | "+pad(totals.payments?.skipped)+" | "+pad(totals.payments?.duplicates)+"\n---------------------------\nStatus: Sync Complete";
-      await telegramNotify("📊 AS AADHAAR DESK\n<pre>"+syncText+"</pre>");
+      // Routine data sync success is intentionally silent on Telegram.
       return json({success:true,totals});
     }
     if(action==="adminReportsLoad"){
