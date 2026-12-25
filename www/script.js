@@ -1269,9 +1269,10 @@ function ensureAgentRegistered(agentName) {
   }
 
   function effectiveAssociateRate(profile) {
+    // Preserve any valid Admin-configured Associate rate across app versions.
+    // The policy version is metadata only; it must never reset a custom rate.
     const savedRate = Number(profile && profile.rate);
-    return profile && profile.ratePolicyVersion === ASSOCIATE_RATE_POLICY_VERSION &&
-      Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
+    return Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
   }
 
   function countBankEntries(records) {
@@ -6199,8 +6200,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     let ratesRepaired=Object.keys(recovered).length>0;
     for(const [key,profile] of Object.entries(activeAgents)){
       if(!profile||deleted.has(normalizeKey(key)))continue;
-      if(profile.ratePolicyVersion!==ASSOCIATE_RATE_POLICY_VERSION || !Number.isFinite(Number(profile.rate)) || Number(profile.rate)<=0){
+      if(!Number.isFinite(Number(profile.rate)) || Number(profile.rate)<=0){
         activeAgents[key]={...profile,rate:250,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(250)};
+        ratesRepaired=true;
+      } else if(profile.ratePolicyVersion!==ASSOCIATE_RATE_POLICY_VERSION){
+        // Upgrade metadata without overwriting the existing custom rate.
+        activeAgents[key]={...profile,rate:Number(profile.rate),ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION};
         ratesRepaired=true;
       }
     }
