@@ -2433,7 +2433,9 @@ function ensureAgentRegistered(agentName) {
       if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
     } else if (tabName === "payment") {
       renderPaymentTab();
-      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
+      // Always refresh shared Associate rates when Staff opens Payment.
+      // The normal page refresh is one-time per session and can leave Admin edits stale.
+      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData(true);
     } else if (tabName === "salary") {
       renderSalaryTab();
     } else if (tabName === "logs") {
