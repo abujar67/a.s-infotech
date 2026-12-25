@@ -1264,7 +1264,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
       button.append(serial,title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
     });
-    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);for(const [cl,value] of [["bank-entry",countText(banks.length)],["bank-amount","₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2})]]){const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=value;info.appendChild(v);}card.append(title,info);grid.appendChild(card);}
+    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);const summary=document.createElement("span");summary.className="quick-report-orb bank-summary";summary.textContent=countText(banks.length)+"  •  ₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2});summary.setAttribute("aria-label",banks.length+" bank entries, total ₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2}));info.appendChild(summary);card.append(title,info);grid.appendChild(card);}
   }
   async function shareReport(item,date) {
     if (typeof window.shareQuickAssociateReport !== "function") {
@@ -1605,4 +1605,10 @@ html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5) *{
 #tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{
   grid-template-columns:minmax(0,.75fr) minmax(0,2.25fr)!important;
 }
+</style>
+
+<style id="bankSingleSummaryBox">
+#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{display:flex!important;justify-content:center!important;align-items:center!important;grid-template-columns:minmax(0,1fr)!important;}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-summary{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;white-space:nowrap!important;font-size:clamp(10px,4vw,18px)!important;line-height:1.15!important;padding:7px 4px!important;}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-summary:after{content:none!important;display:none!important;}
 </style>
