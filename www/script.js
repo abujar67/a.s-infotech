@@ -8326,13 +8326,25 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
+    event.stopImmediatePropagation();
     if (button.dataset.exporting === "1") return;
     button.dataset.exporting = "1";
     button.disabled = true;
+    let report = null;
+    let hadHiddenClass = false;
+    let oldDisplay = "";
+    let oldDisplayPriority = "";
     try {
-      const report = document.querySelector("#tabDashboard .desk-weekly-report");
+      report = document.querySelector("#tabDashboard .desk-weekly-report");
       if (!report || !document.getElementById("deskWeeklyCards")) throw new Error("Weekly report is unavailable.");
       if (typeof window.html2canvas !== "function") throw new Error("PDF library could not be loaded.");
+      // The dashboard CSS hides this section on screen; reveal it only while capturing.
+      hadHiddenClass = report.classList.contains("hidden");
+      oldDisplay = report.style.getPropertyValue("display");
+      oldDisplayPriority = report.style.getPropertyPriority("display");
+      report.classList.remove("hidden");
+      report.style.setProperty("display", "block", "important");
+      report.style.setProperty("visibility", "visible", "important");
       const canvas = await window.html2canvas(report, {
         backgroundColor: "#ffffff",
         scale: Math.max(1, Math.min(2, 30000 / Math.max(report.scrollHeight || report.offsetHeight || 1, report.scrollWidth || report.offsetWidth || 1))),
@@ -8348,11 +8360,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-      showToast("Weekly Report PDF downloaded. Check your Downloads folder.");
+      showToast("Weekly Report downloaded. Check your Downloads folder.");
     } catch (error) {
-      console.error("Weekly Report PDF download failed:", error);
-      showToast("Weekly Report PDF download failed. " + (error?.message || "Please try again."), "error");
+      console.error("Weekly Report download failed:", error);
+      showToast("Weekly Report download failed. " + (error?.message || "Please try again."), "error");
     } finally {
+      if (report) {
+        report.style.removeProperty("visibility");
+        if (oldDisplay) report.style.setProperty("display", oldDisplay, oldDisplayPriority);
+        else report.style.removeProperty("display");
+        if (hadHiddenClass) report.classList.add("hidden");
+      }
       button.disabled = false;
       button.dataset.exporting = "0";
     }
