@@ -462,6 +462,13 @@
     return Array.from(merged.values());
   }
 
+  let adminAllEntriesLoaded = false;
+  function recentAdminEntries(items) {
+    const today = todayDateKey();
+    const cutoffDate = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-29*86400000));
+    return (Array.isArray(items) ? items : []).filter(item => { const date=recordDateKey(item); return /^\d{4}-\d{2}-\d{2}$/.test(date) && date>=cutoffDate && date<=today; });
+  }
+
   function applyCloudData(remoteData, profile) {
     const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
@@ -483,7 +490,7 @@
     // existing row while still accepting new rows from the shared cloud.
     // Once the pending upload succeeds, the cloud version becomes authoritative.
     const preserveLocalPending = pendingLocal && profile?.role !== "ADMIN";
-    let entries = Array.isArray(remoteData.entries) && !pendingLocal
+    let entries = Array.isArray(remoteData.entries) && !pendingLocal && !(profile?.role === "ADMIN" && adminAllEntriesLoaded)
       ? remoteData.entries
       : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""), preserveLocalPending);
     let payments = Array.isArray(remoteData.payments) && !pendingLocal ? remoteData.payments : mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""), preserveLocalPending);
@@ -2234,6 +2241,7 @@ function ensureAgentRegistered(agentName) {
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
+      adminAllEntriesLoaded = false;
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       if (APP_MODE === "staff" && role !== "STAFF") throw new Error("This is the Staff App. Use the Admin App for Admin login.");
       if (APP_MODE === "admin" && role !== "ADMIN") throw new Error("This is the Admin App. Use the Staff App for Staff login.");
@@ -2251,7 +2259,8 @@ function ensureAgentRegistered(agentName) {
       // separate verified profile only to decide whether the local workspace cache
       // can open immediately; the PIN is still verified by Supabase every login.
       const cachedProfile = readJSON(LOGIN_CACHE_PROFILE_KEY, null) || readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
-      const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, null);
+      const cachedEntriesRaw = readJSON(STORAGE_KEYS.ENTRIES, null);
+      const cachedEntries = role === "ADMIN" && Array.isArray(cachedEntriesRaw) ? recentAdminEntries(cachedEntriesRaw) : cachedEntriesRaw;
       // Admin may open from cache, but Staff must fetch the current month
       // before opening so a stale mobile cache cannot hide recent dates.
       const cacheMatches = cachedProfile && (role === "ADMIN" || (role === "STAFF" && String(cachedProfile.id || "") === String(profile.id || ""))) &&
@@ -3493,21 +3502,38 @@ function handleAgentEntrySubmit(e) {
     });
   }
 
+  async function loadAllEntryHistory() {
+    if (adminAllEntriesLoaded) { renderTotalView(); return; }
+    const button = document.getElementById("loadAllEntriesBtn");
+    if (button) { button.disabled = true; button.textContent = "Loading history…"; }
+    try {
+      const rows = [];
+      let after = "";
+      do {
+        const page = await callCloudApi("loadPage", { collection: "entries", after, all: true });
+        if (!Array.isArray(page.rows)) throw new Error("Invalid history response.");
+        rows.push(...page.rows.map(row => ({...row.value,id:row.id})));
+        if (page.next && page.next === after) throw new Error("History pagination did not advance.");
+        after = page.next || "";
+      } while (after);
+      const merged = mergeCloudRecords(rows, readJSON(STORAGE_KEYS.ENTRIES, []), item => String(item.id || ""));
+      writeJSON(STORAGE_KEYS.ENTRIES, merged);
+      adminAllEntriesLoaded = true;
+      if (button) { button.textContent = "All Entries Loaded"; button.disabled = true; }
+      renderTotalView();
+      showToast("All historical entries loaded.");
+    } catch (error) {
+      if (button) { button.disabled = false; button.textContent = "All Entries"; }
+      showToast(error.message || "Could not load entry history.", "error");
+    }
+  }
+
   let totalViewLimit = 50;
   let totalViewFilterKey = "";
   function renderTotalView() {
     const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const today = todayDateKey();
-    const latestAvailableDate = allEntries
-      .map(recordDateKey)
-      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
-      .sort()
-      .pop() || today;
     const viewDateFilter = document.getElementById("filterEntryDate");
-    if (viewDateFilter) {
-      viewDateFilter.value = latestAvailableDate;
-      viewDateFilter.dataset.manual = "0";
-    }
     const todayEntries = allEntries.filter((entry) => recordDateKey(entry) === today);
     const todayCount = todayEntries.length;
     const todayRejectedCount = todayEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
@@ -8050,6 +8076,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       });
     }
     document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
+    document.getElementById("loadAllEntriesBtn")?.addEventListener("click", loadAllEntryHistory);
     document.getElementById("filterEntrySearch").addEventListener("keydown", (event) => {
       if (event.key === "Enter") renderTotalView();
     });
