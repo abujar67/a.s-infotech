@@ -501,10 +501,10 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
               <input type="password" id="loginPin" name="pin" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Enter 4-digit PIN" required />
             </div>
             <div id="loginError" class="error-msg hidden" role="alert"></div>
-            <button type="submit" id="loginBtn" class="btn btn-primary btn-block" aria-hidden="true" tabindex="-1">LOGIN <span aria-hidden="true">→</span></button>
+            <button type="submit" id="loginBtn" class="btn btn-primary btn-block">LOGIN <span aria-hidden="true">→</span></button>
           </form>
         </div>
-        <p class="helper-note">Enter your unique 4-digit Staff PIN. Login will happen automatically.</p>
+        <p class="helper-note">Admin and Staff: use your unique 4-digit PIN.</p>
         <div class="admin-support-card">
           <div class="admin-support-title"><span class="support-shield" aria-hidden="true">✦</span> ADMIN SUPPORT</div>
           <div class="admin-founder-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-7 5 7 4-3-2 12H5L3 8Z"></path><path d="M5 17h14M8 20h8"></path></svg><span>Dulcis Puer Rex</span></div>
@@ -1403,11 +1403,6 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
  #tabPayment .payment-mini-card strong{font-size:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
  #tabPayment .payment-mini-card span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 }
-</style>
-
-<style id="staff-auto-pin-login">
-  /* Staff login starts automatically after the fourth PIN digit; keep the submit control for the existing login handler. */
-  html body #loginSection #loginBtn { display:none!important; }
 </style>
 </body>
 </html>

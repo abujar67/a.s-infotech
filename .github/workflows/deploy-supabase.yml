@@ -26,19 +26,10 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           AUTH_LOOKUP_SECRET: ${{ secrets.AUTH_LOOKUP_SECRET }}
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          DAILY_REPORT_SECRET: ${{ secrets.DAILY_REPORT_SECRET }}
         run: |
-          ARGS=(AUTH_LOOKUP_SECRET="$AUTH_LOOKUP_SECRET" ADMIN_BOOTSTRAP_SECRET="$ADMIN_BOOTSTRAP_SECRET")
-          [ -n "$TELEGRAM_BOT_TOKEN" ] && ARGS+=(TELEGRAM_BOT_TOKEN="$TELEGRAM_BOT_TOKEN")
-          [ -n "$TELEGRAM_CHAT_ID" ] && ARGS+=(TELEGRAM_CHAT_ID="$TELEGRAM_CHAT_ID")
-          [ -n "$GOOGLE_SHEET_ID" ] && ARGS+=(GOOGLE_SHEET_ID="$GOOGLE_SHEET_ID")
-          [ -n "$GOOGLE_SERVICE_ACCOUNT_JSON" ] && ARGS+=(GOOGLE_SERVICE_ACCOUNT_JSON="$GOOGLE_SERVICE_ACCOUNT_JSON")
-          [ -n "$DAILY_REPORT_SECRET" ] && ARGS+=(DAILY_REPORT_SECRET="$DAILY_REPORT_SECRET")
-          supabase secrets set --yes --project-ref fnscrxtgnwaclemzceyl "${ARGS[@]}"
+          supabase secrets set --yes --project-ref fnscrxtgnwaclemzceyl \
+            AUTH_LOOKUP_SECRET="$AUTH_LOOKUP_SECRET" \
+            ADMIN_BOOTSTRAP_SECRET="$ADMIN_BOOTSTRAP_SECRET"
       - name: Deploy app API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

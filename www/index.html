@@ -4,7 +4,7 @@
 <script>window.__AS_APP_MODE__ = "staff";</script>
 <script>
 (function () {
-  var key = "as_hard_cache_reset_v81";
+  var key = "as_hard_cache_reset_v80";
   if (sessionStorage.getItem(key) === "done") return;
   sessionStorage.setItem(key, "done");
   var jobs = [];
@@ -36,8 +36,11 @@
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
     @media(max-width:480px){html body #loginSection img.login-brand-logo{width:96px!important;height:96px!important;}}
   </style>
-  <script src="vendor/html2canvas.js"></script>
-  <script src="vendor/jspdf.umd.min.js"></script>
+  <script defer src="vendor/html2canvas.js"></script>
+  <script defer src="vendor/jspdf.umd.min.js"></script>
+
+
+
 <style>
 /* Keep the Report page within the mobile viewport. */
 html:has(#mainApp:not(.hidden) #tabDue:not(.hidden)),
@@ -54,7 +57,7 @@ html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) #mainApp.main-app {
 #tabDue:not(.hidden):has(#quickReportPage) { padding:4px!important; margin:0!important; overflow:hidden!important; box-sizing:border-box!important; min-height:0!important; }
 #tabDue > :not(#quickReportPage) { display:none!important; }
 #quickReportPage { height:100%; min-height:0; display:flex; flex-direction:column; gap:5px; overflow:hidden; }
-#quickReportTotals { flex:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+#quickReportTotals { flex:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
 #quickReportTotals span { min-width:0; text-align:center; border-radius:8px; background:#e7f1fb; padding:4px 1px; color:#15528d; font-size:clamp(9px,2.7vw,12px); font-weight:800; white-space:nowrap; }
 #quickReportTotals span.rej { background:#fff0f0; color:#c32335; }
 .quick-report-date { flex:none; display:flex; align-items:center; gap:8px; padding:2px 6px; background:#fff; border:1px solid #c9def3; border-radius:9px; }
@@ -207,6 +210,14 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   fill:#fff!important; stroke:#fff!important;
 }
 </style>
+
+
+
+
+
+
+
+
 <style id="payment-one-screen-final">
 @media (max-width:700px){
   html body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)),
@@ -229,7 +240,7 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   html body #mainApp #tabPayment #crystalPaymentTotals{
     flex:0 0 38px!important;
     display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-columns:minmax(0,1fr)!important;
     gap:5px!important;
     width:100%!important;
     height:38px!important;
@@ -422,6 +433,7 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   }
 }
 </style>
+
 <style id="staff-payment-hard-flat">
 html body[data-as-app-mode="staff"] #tabPayment,
 html body[data-as-app-mode="staff"] #paymentSectionEntry,
@@ -448,6 +460,33 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
 #quickReportPager[hidden]{display:none!important}
 #quickReportPager button{border:1px solid #bdd9ef;border-radius:8px;background:#e7f2ff;color:#15528d;min-width:40px;height:28px;font-size:20px}
 #quickReportPager button:disabled{opacity:.35}
+</style>
+<style id="payment-one-screen-rebuild">
+@media(max-width:700px){
+ html,body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)),body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)) #mainApp{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important}
+ #mainApp #tabPayment.payment-single-screen:not(.hidden){height:calc(100dvh - 150px)!important;max-height:calc(100dvh - 150px)!important;min-height:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:4px!important;padding:4px!important;margin:0!important;overflow:hidden!important}
+ #tabPayment .payment-entry-compact{flex:0 0 auto!important;margin:0!important;padding:5px!important;min-height:0!important;overflow:hidden!important}
+ #tabPayment .payment-inline-form{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.62fr)!important;gap:4px!important;align-items:center!important}
+ #tabPayment .payment-inline-form .form-group{margin:0!important;min-width:0!important}
+ #tabPayment .payment-inline-form .payment-field-wrap,#tabPayment .payment-inline-form select,#tabPayment .payment-inline-form input{height:32px!important;min-height:32px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:4px 6px!important;font-size:11px!important}
+ #tabPayment .payment-inline-save{grid-column:1/-1!important;height:30px!important;min-height:30px!important;padding:3px!important;font-size:11px!important}
+ #tabPayment .payment-due-compact,#tabPayment .payment-cleared-compact,#tabPayment .payment-recent-compact{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;margin:0!important;padding:0 2px!important}
+ #tabPayment .payment-due-compact{flex:0 0 26%!important}
+ #tabPayment .payment-cleared-compact{flex:0 0 18%!important}
+ #tabPayment .payment-recent-compact{flex:1 1 0!important}
+ #tabPayment .form-title{font-size:11px!important;line-height:1!important;margin:0 0 3px!important;flex:0 0 auto!important}
+ #tabPayment #paymentAgentsSummary,#tabPayment #recentDueClearedList,#tabPayment #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:100%!important;overflow:hidden!important}
+ #tabPayment .payment-table-wrap{height:100%!important;max-height:100%!important;overflow:hidden!important}
+ #tabPayment .payment-data-table{width:100%!important;font-size:8px!important;line-height:1.05!important;border-spacing:0!important}
+ #tabPayment .payment-data-table th,#tabPayment .payment-data-table td{padding:2px 3px!important;white-space:nowrap!important}
+ #tabPayment .payment-data-table th{font-size:8px!important}
+ #tabPayment .payment-data-table tbody tr{height:16px!important}
+ #tabPayment .payment-history-table{display:none!important}
+ #tabPayment .payment-mini-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important;gap:2px!important}
+ #tabPayment .payment-mini-card{min-width:0!important;min-height:0!important;overflow:hidden!important;border:1px solid #cbd9e8!important;border-radius:5px!important;padding:2px 4px!important;font-size:8px!important;line-height:1.1!important;display:flex!important;justify-content:center!important;flex-direction:column!important}
+ #tabPayment .payment-mini-card strong{font-size:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ #tabPayment .payment-mini-card span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+}
 </style>
 </head>
 <body>
@@ -501,10 +540,10 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
               <input type="password" id="loginPin" name="pin" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Enter 4-digit PIN" required />
             </div>
             <div id="loginError" class="error-msg hidden" role="alert"></div>
-            <button type="submit" id="loginBtn" class="btn btn-primary btn-block" aria-hidden="true" tabindex="-1">LOGIN <span aria-hidden="true">→</span></button>
+            <button type="submit" id="loginBtn" class="btn btn-primary btn-block">LOGIN <span aria-hidden="true">→</span></button>
           </form>
         </div>
-        <p class="helper-note">Enter your unique 4-digit Staff PIN. Login will happen automatically.</p>
+        <p class="helper-note">Admin and Staff: use your unique 4-digit PIN.</p>
         <div class="admin-support-card">
           <div class="admin-support-title"><span class="support-shield" aria-hidden="true">✦</span> ADMIN SUPPORT</div>
           <div class="admin-founder-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-7 5 7 4-3-2 12H5L3 8Z"></path><path d="M5 17h14M8 20h8"></path></svg><span>Dulcis Puer Rex</span></div>
@@ -1065,11 +1104,11 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 .as-digital-number{display:inline-flex;align-items:baseline;white-space:nowrap;gap:.055em;vertical-align:baseline;font:inherit;color:inherit}
 .as-digital-number svg{display:inline-block;width:.59em;height:1em;flex:none;fill:currentColor;vertical-align:baseline}
 </style>
-<script src="script.js?v=expense-total-7"></script>
+<script src="script.js?v=welcome-fast-1"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-report-65').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=staff-report-64').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1127,15 +1166,23 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const d = new Date();
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   }
+  function reportEntryDateKey(entry) {
+    const raw=String(entry && (entry.dateKey||entry.date||entry.entryDate)||"").trim();
+    const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(iso) return iso[1]+"-"+iso[2]+"-"+iso[3];
+    const indian=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if(indian) return indian[3]+"-"+indian[2].padStart(2,"0")+"-"+indian[1].padStart(2,"0");
+    const timestamp=String(entry && (entry.timestamp||entry.createdAt)||"").slice(0,10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(timestamp)?timestamp:"";
+  }
   function records() {
     try {
       const data=JSON.parse(localStorage.getItem("as_entries")||"[]");
       if (!Array.isArray(data)) return [];
-      const now=new Date(); now.setHours(0,0,0,0);
-      const start=new Date(now); start.setDate(start.getDate()-6);
-      const min=start.getFullYear()+"-"+String(start.getMonth()+1).padStart(2,"0")+"-"+String(start.getDate()).padStart(2,"0");
-      const max=localDate();
-      return data.filter(e=>{const d=String(e.dateKey||"");return d>=min&&d<=max;});
+      // Normalize legacy date fields too, so records saved with date/entryDate
+      // or a timestamp are not silently omitted from the Report page.
+      return data.filter(e=>e && typeof e==="object").map(e=>({...e,dateKey:reportEntryDateKey(e)}))
+        .filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.dateKey));
     } catch (_) { return []; }
   }
   function latestDate(all) {
@@ -1151,9 +1198,15 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   function render(force) {
     if(panel.classList.contains("hidden")) return;
     const raw=localStorage.getItem("as_entries")||"[]", all=records();
-    picker.min=(() => { const d=new Date(); d.setDate(d.getDate()-6); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); })();
+    picker.min=all.length ? all.map(e=>String(e.dateKey||"")).sort()[0] : localDate();
     picker.max=localDate();
-    if(!userSelectedDate || picker.value < picker.min || picker.value > picker.max) picker.value=latestDate(all);
+    const newest=latestDate(all);
+    // Keep a manually chosen date while browsing, but automatically advance
+    // when newly synced entries arrive and the picker was following the prior latest date.
+    const newDataArrived=Boolean(lastData && raw!==lastData);
+    const wasFollowingLatest=Boolean(lastSelected && picker.value===lastSelected);
+    if(!userSelectedDate || picker.value < picker.min || picker.value > picker.max ||
+       (newDataArrived && wasFollowingLatest && newest>picker.value)) picker.value=newest;
     const date=picker.value||localDate();
     resizePanel();
     if(!force&&raw===lastData&&date===lastSelected) return;
@@ -1186,11 +1239,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
         row.append(text,button); editHost.appendChild(row);
       });
     }
-    const agents=day.filter(e=>e.type==="agent");
+    const agents=day.filter(e=>e.type==="agent"), banks=day.filter(e=>e.type==="bank");
     const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
-    const associateEntries=agents.length-rejected;
-    const counts=[["ASSOCIATE ENTRY",associateEntries],["REJECT ENTRY",rejected],["TOTAL ENTRY",agents.length]];
-    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJECT ENTRY")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
+    const counts=[["BANK",banks.length],["ASSOC",agents.length],["REJ",rejected],["TOTAL",banks.length+agents.length]];
+    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJ")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
     const groups=new Map();
     agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
     const items=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
@@ -1224,19 +1276,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
   searchInput?.addEventListener("input",()=>render(true));
   prev.addEventListener("click",()=>{reportPage=Math.max(0,reportPage-1);render(true);}); next.addEventListener("click",()=>{reportPage++;render(true);});
-  let reportCloudRefreshPending = false;
-  new MutationObserver(()=>{
-    if(!panel.classList.contains("hidden")) {
-      render(true);
-      if(!reportCloudRefreshPending && typeof window.refreshStaffReportCloudData === "function") {
-        reportCloudRefreshPending = true;
-        Promise.resolve(window.refreshStaffReportCloudData()).catch(error=>console.warn("Report refresh failed:",error)).finally(()=>{
-          reportCloudRefreshPending = false;
-          render(true);
-        });
-      }
-    }
-  }).observe(panel,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(()=>{if(!panel.classList.contains("hidden"))render(true);}).observe(panel,{attributes:true,attributeFilter:["class"]});
   window.addEventListener("resize",()=>render(true));
   window.setInterval(()=>{if(!document.hidden)render(false);},3000);
 })();
@@ -1376,40 +1416,112 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 #deskMonthlyCards .desk-metric-card:nth-child(10){--glass:#c7f3d5;--ink:#087342}
 #deskMonthlyCards .desk-metric-card:nth-child(11){--glass:#ffd8e0;--ink:#bd2347}
 #deskMonthlyCards .desk-metric-card:nth-child(12){--glass:#ffe2c7;--ink:#b34217}
-</style>
-<style id="payment-one-screen-rebuild">
+</style><style id="payment-history-full-height-final">
 @media(max-width:700px){
- html,body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)),body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)) #mainApp{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important}
- #mainApp #tabPayment.payment-single-screen:not(.hidden){height:calc(100dvh - 150px)!important;max-height:calc(100dvh - 150px)!important;min-height:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:4px!important;padding:4px!important;margin:0!important;overflow:hidden!important}
- #tabPayment .payment-entry-compact{flex:0 0 auto!important;margin:0!important;padding:5px!important;min-height:0!important;overflow:hidden!important}
- #tabPayment .payment-inline-form{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.62fr)!important;gap:4px!important;align-items:center!important}
- #tabPayment .payment-inline-form .form-group{margin:0!important;min-width:0!important}
- #tabPayment .payment-inline-form .payment-field-wrap,#tabPayment .payment-inline-form select,#tabPayment .payment-inline-form input{height:32px!important;min-height:32px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:4px 6px!important;font-size:11px!important}
- #tabPayment .payment-inline-save{grid-column:1/-1!important;height:30px!important;min-height:30px!important;padding:3px!important;font-size:11px!important}
- #tabPayment .payment-due-compact,#tabPayment .payment-cleared-compact,#tabPayment .payment-recent-compact{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;margin:0!important;padding:0 2px!important}
- #tabPayment .payment-due-compact{flex:0 0 26%!important}
- #tabPayment .payment-cleared-compact{flex:0 0 18%!important}
- #tabPayment .payment-recent-compact{flex:1 1 0!important}
- #tabPayment .form-title{font-size:11px!important;line-height:1!important;margin:0 0 3px!important;flex:0 0 auto!important}
- #tabPayment #paymentAgentsSummary,#tabPayment #recentDueClearedList,#tabPayment #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:100%!important;overflow:hidden!important}
- #tabPayment .payment-table-wrap{height:100%!important;max-height:100%!important;overflow:hidden!important}
- #tabPayment .payment-data-table{width:100%!important;font-size:8px!important;line-height:1.05!important;border-spacing:0!important}
- #tabPayment .payment-data-table th,#tabPayment .payment-data-table td{padding:2px 3px!important;white-space:nowrap!important}
- #tabPayment .payment-data-table th{font-size:8px!important}
- #tabPayment .payment-data-table tbody tr{height:16px!important}
- #tabPayment .payment-history-table{display:none!important}
- #tabPayment .payment-mini-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important;gap:2px!important}
- #tabPayment .payment-mini-card{min-width:0!important;min-height:0!important;overflow:hidden!important;border:1px solid #cbd9e8!important;border-radius:5px!important;padding:2px 4px!important;font-size:8px!important;line-height:1.1!important;display:flex!important;justify-content:center!important;flex-direction:column!important}
- #tabPayment .payment-mini-card strong{font-size:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
- #tabPayment .payment-mini-card span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  html body #mainApp #tabPayment.payment-single-screen:not(.hidden){
+    height:calc(100dvh - 150px)!important;
+    max-height:calc(100dvh - 150px)!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:4px!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-due-compact,
+  html body #mainApp #tabPayment .payment-cleared-compact{
+    display:none!important;
+  }
+  html body #mainApp #tabPayment .payment-entry-compact{
+    flex:0 0 auto!important;
+    padding-bottom:13px!important;
+    overflow:visible!important;
+  }
+  html body #mainApp #tabPayment .payment-inline-save{
+    position:relative!important;
+    top:8px!important;
+  }
+  html body #mainApp #tabPayment .payment-recent-compact{
+    display:flex!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+    margin:0!important;
+    padding:0 2px!important;
+  }
+  html body #mainApp #tabPayment #paymentHistoryList{
+    display:block!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-table-wrap{
+    height:100%!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  html body #mainApp #tabPayment #paymentCombinedPager{
+    flex:0 0 auto!important;
+    padding:4px 0 2px!important;
+  }
 }
-</style>
+</style><style id="payment-history-column-alignment-colors">
+@media(max-width:700px){
+  html body #mainApp #tabPayment .payment-data-table{
+    width:100%!important;
+    table-layout:fixed!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th,
+  html body #mainApp #tabPayment .payment-data-table tbody td{
+    text-align:center!important;
+    vertical-align:middle!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:first-child{
+    text-align:center!important;
+    padding-left:0!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table tbody td:first-child{
+    text-align:left!important;
+    padding-left:6px!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(2),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(2){
+    color:#1672e8!important;
+    font-weight:800!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(3),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(3){
+    color:#159447!important;
+    font-weight:800!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(4),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(4){
+    color:#ed8a12!important;
+    font-weight:800!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(5),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(5){
+    color:#ff1738!important;
+    font-weight:900!important;
+  }
+}
 
-<style id="staff-auto-pin-login">
-  /* Staff login starts automatically after the fourth PIN digit; keep the submit control for the existing login handler. */
-  html body #loginSection #loginBtn { display:none!important; }
-</style>
-</body>
+<style id="payment-history-force-colors-v2">
+html body #mainApp #tabPayment table.payment-data-table thead th:first-child{ text-align:center!important; padding-left:0!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:first-child{ text-align:left!important; padding-left:6px!important; }
+html body #mainApp #tabPayment table.payment-data-table thead th:not(:first-child),
+html body #mainApp #tabPayment table.payment-data-table tbody td:not(:first-child){ text-align:center!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(2),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(2) *{ color:#1672e8!important; -webkit-text-fill-color:#1672e8!important; font-weight:800!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(3),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(3) *{ color:#159447!important; -webkit-text-fill-color:#159447!important; font-weight:800!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4) *{ color:#ed8a12!important; -webkit-text-fill-color:#ed8a12!important; font-weight:800!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5) *{ color:#ff1738!important; -webkit-text-fill-color:#ff1738!important; font-weight:900!important; }
+</style></style></body>
 </html>
 
 
