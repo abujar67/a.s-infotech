@@ -1413,3 +1413,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 </html>
 
 
+
+<style id="bankAmountSingleLineFix">
+/* Keep the BANK amount in one horizontal line on the staff quick report card. */
+#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{grid-template-columns:minmax(0,0.8fr) minmax(0,2.2fr)!important;}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;overflow:hidden!important;font-size:clamp(8px,min(14cqh,6.5cqw),21px)!important;line-height:1!important;}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount .as-digital-number{display:inline-flex!important;flex-wrap:nowrap!important;white-space:nowrap!important;max-width:100%!important;}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-amount .as-digital-number svg{flex:0 0 auto!important;width:.52em!important;}
+</style>
