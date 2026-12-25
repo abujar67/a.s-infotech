@@ -1270,8 +1270,7 @@ function ensureAgentRegistered(agentName) {
 
   function effectiveAssociateRate(profile) {
     const savedRate = Number(profile && profile.rate);
-    return profile && profile.ratePolicyVersion === ASSOCIATE_RATE_POLICY_VERSION &&
-      Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
+    return profile && profile.rate !== null && profile.rate !== undefined && profile.rate !== "" && Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
   }
 
   function countBankEntries(records) {
@@ -6633,7 +6632,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const revision = await getSnapshotRevision();
       const staffNeedsDelta = String(profile.role || "").toUpperCase() === "STAFF" &&
         staffIncrementalFromDate() !== todayDateKey();
-      if (!force && snapshotIsCurrent(profile, revision) && !staffNeedsDelta) return;
+      if (!staffSession && !force && snapshotIsCurrent(profile, revision) && !staffNeedsDelta) return;
       const result = staffSession
         // Re-read the entire current month on each forced refresh. This heals
         // gaps in a Staff cache instead of assuming every earlier day arrived.
