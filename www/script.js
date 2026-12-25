@@ -590,8 +590,7 @@
       const remoteAgents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
         ? remoteData.agents : localAgents;
       const rateFor = (name) => {
-        const key = normalizeKey(name);
-        const a = remoteAgents && remoteAgents[key];
+        const a = getAssociateProfileByName(remoteAgents, name);
         const rate = Number(a && a.rate);
         return Number.isFinite(rate) && rate > 0 ? rate : 250;
       };
@@ -1275,6 +1274,19 @@ function ensureAgentRegistered(agentName) {
     return Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
   }
 
+  // Cloud rows may be keyed by a database ID while entries/payments use the
+  // Associate's normalized name. Resolve by either key or saved profile name.
+  function getAssociateProfileByName(agents, name) {
+    const wanted = normalizeKey(name);
+    if (!wanted || !agents || typeof agents !== "object") return null;
+    if (agents[wanted] && typeof agents[wanted] === "object") return agents[wanted];
+    for (const [key, profile] of Object.entries(agents)) {
+      if (!profile || typeof profile !== "object") continue;
+      if (normalizeKey(profile.name || profile.agentName || key) === wanted) return profile;
+    }
+    return null;
+  }
+
   function countBankEntries(records) {
     return records.reduce((sum,e)=>sum+(e.bankRecordMode==="aggregate" && Number.isSafeInteger(Number(e.legacyBankEntryCount)) && Number(e.legacyBankEntryCount)>0 ? Number(e.legacyBankEntryCount):1),0);
   }
@@ -1298,9 +1310,10 @@ function ensureAgentRegistered(agentName) {
       if (deletedAssociateKeys.has(normalizeKey(key)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(key)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(agents[key] && agents[key].name))) return;
       const savedAgent = agents[key] && typeof agents[key] === "object" ? agents[key] : {};
       const savedName = String(savedAgent.name || savedAgent.agentName || key);
-      const savedRate = Number(savedAgent.rate);
-      stats[key] = {
-        key,
+      const statKey = normalizeKey(savedName) || normalizeKey(key);
+      if (deletedAssociateKeys.has(statKey) || ["xxx", "yyy", "zzz"].includes(statKey) || stats[statKey]) return;
+      stats[statKey] = {
+        key: statKey,
         name: savedName,
         testOnly: savedAgent.testOnly === true,
         rate: effectiveAssociateRate(savedAgent),
