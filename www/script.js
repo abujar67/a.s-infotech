@@ -4592,7 +4592,7 @@ function handleAgentEntrySubmit(e) {
     box.classList.remove("hidden");
     box.innerHTML = `
       <div><strong>${escapeHtml(s.name)}</strong> &bull; Rate: ${formatMoney(s.rate)}/work</div>
-      <div>Total: ${s.totalEntries} | Rejected: ${s.rejectedCount} | Valid: ${s.validCount}</div>
+      <div>Total: ${s.totalEntries - (s.legacyCount || 0)} | Rejected: ${s.rejectedCount} | Valid: ${s.validCount}</div>
       <div>Total Amount: <strong>${formatMoney(s.totalAmount)}</strong> | Paid: <strong>${formatMoney(s.paidAmount)}</strong></div>
       ${APP_MODE === "staff" ? "" : `<div>Already Waived: <strong>${formatMoney(s.waivedAmount)}</strong></div>`}
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
