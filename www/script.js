@@ -3687,6 +3687,33 @@ function handleAgentEntrySubmit(e) {
     });
   }
 
+  function createCompactA4PdfBlob(canvas) {
+    const JsPDF = window.jspdf && window.jspdf.jsPDF;
+    if (!JsPDF) throw new Error("The bundled PDF library could not be loaded.");
+    const pdf = new JsPDF({ orientation: "portrait", unit: "pt", format: "a4", compress: true });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const contentWidth = pageWidth - margin * 2;
+    const scale = contentWidth / canvas.width;
+    const sourcePageHeight = Math.max(1, Math.floor((pageHeight - margin * 2) / scale));
+    for (let sourceY = 0, page = 0; sourceY < canvas.height; sourceY += sourcePageHeight, page += 1) {
+      const sliceHeight = Math.min(sourcePageHeight, canvas.height - sourceY);
+      const pageCanvas = document.createElement("canvas");
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = sliceHeight;
+      const ctx = pageCanvas.getContext("2d");
+      if (!ctx) throw new Error("The PDF page could not be prepared.");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+      ctx.drawImage(canvas, 0, sourceY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+      if (page > 0) pdf.addPage();
+      pdf.addImage(pageCanvas.toDataURL("image/jpeg", 0.94), "JPEG", margin, margin,
+        contentWidth, sliceHeight * scale, undefined, "FAST");
+    }
+    return pdf.output("blob");
+  }
+
   function createPdfBlob(canvas) {
     const JsPDF = window.jspdf && window.jspdf.jsPDF;
     if (!JsPDF) throw new Error("The bundled PDF library could not be loaded.");
@@ -8291,6 +8318,43 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     } finally {
       button.disabled=false;
       button.dataset.exporting="0";
+    }
+  }, true);
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target instanceof Element ? event.target.closest("#downloadDeskWeeklyPdfBtn") : null;
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (button.dataset.exporting === "1") return;
+    button.dataset.exporting = "1";
+    button.disabled = true;
+    try {
+      const report = document.querySelector("#tabDashboard .desk-weekly-report");
+      if (!report || !document.getElementById("deskWeeklyCards")) throw new Error("Weekly report is unavailable.");
+      if (typeof window.html2canvas !== "function") throw new Error("PDF library could not be loaded.");
+      const canvas = await window.html2canvas(report, {
+        backgroundColor: "#ffffff",
+        scale: Math.max(1, Math.min(2, 30000 / Math.max(report.scrollHeight || report.offsetHeight || 1, report.scrollWidth || report.offsetWidth || 1))),
+        useCORS: false, allowTaint: false, logging: false
+      });
+      const blob = createCompactA4PdfBlob(canvas);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "AS_Weekly_Report_" + todayDateKey() + ".pdf";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast("Weekly Report PDF downloaded. Check your Downloads folder.");
+    } catch (error) {
+      console.error("Weekly Report PDF download failed:", error);
+      showToast("Weekly Report PDF download failed. " + (error?.message || "Please try again."), "error");
+    } finally {
+      button.disabled = false;
+      button.dataset.exporting = "0";
     }
   }, true);
 
