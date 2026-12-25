@@ -1082,14 +1082,14 @@
     let changed = false;
     if (oldProfile) {
       const profile = canonicalProfile ? canonicalProfile[1] : oldProfile[1];
-      agents[canonicalKey] = { ...(profile || {}), name: "Munna P", rate: effectiveAssociateRate(profile), ratePolicyVersion: (profile || {}).ratePolicyVersion || ASSOCIATE_RATE_POLICY_VERSION };
+      agents[canonicalKey] = { ...(profile || {}), name: "Munna P", rate: effectiveAssociateRate(profile, "Munna P"), ratePolicyVersion: (profile || {}).ratePolicyVersion || ASSOCIATE_RATE_POLICY_VERSION };
       Object.keys(agents).forEach(key => {
         if (normalizeKey(key) === munnaKey) delete agents[key];
       });
       changed = true;
     }
     if (canonicalProfile && canonicalProfile[1] && canonicalProfile[1].name !== "Munna P") {
-      agents[canonicalKey] = { ...agents[canonicalKey], ...canonicalProfile[1], name: "Munna P", rate: effectiveAssociateRate(canonicalProfile[1]), ratePolicyVersion: canonicalProfile[1].ratePolicyVersion || ASSOCIATE_RATE_POLICY_VERSION };
+      agents[canonicalKey] = { ...agents[canonicalKey], ...canonicalProfile[1], name: "Munna P", rate: effectiveAssociateRate(canonicalProfile[1], "Munna P"), ratePolicyVersion: canonicalProfile[1].ratePolicyVersion || ASSOCIATE_RATE_POLICY_VERSION };
       changed = true;
     }
     if (changed) writeJSON(STORAGE_KEYS.AGENTS, agents);
@@ -1267,9 +1267,13 @@ function ensureAgentRegistered(agentName) {
     return !dateKey || dateKey < ASSOCIATE_DUE_START_DATE;
   }
 
-  function effectiveAssociateRate(profile) {
-    // Preserve any valid Admin-configured Associate rate across app versions.
-    // The policy version is metadata only; it must never reset a custom rate.
+  function effectiveAssociateRate(profile, associateName = "") {
+    // The current agreed Associate rate schedule is authoritative for these names.
+    // This also protects Staff calculations if a stale/missing cloud profile falls
+    // back to the default rate on a device.
+    const name = normalizeKey(associateName || (profile && (profile.name || profile.agentName)) || "");
+    if (name === "munna p" || name === "munna") return 200;
+    if (name === "pranab") return 230;
     const savedRate = Number(profile && profile.rate);
     return Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
   }
@@ -1316,7 +1320,7 @@ function ensureAgentRegistered(agentName) {
         key: statKey,
         name: savedName,
         testOnly: savedAgent.testOnly === true,
-        rate: effectiveAssociateRate(savedAgent),
+        rate: effectiveAssociateRate(savedAgent, savedName),
         totalEntries: 0,
         rejectedCount: 0, legacyCount: 0,
         validCount: 0,
