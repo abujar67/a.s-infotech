@@ -289,13 +289,16 @@ async function main(req:Request){
       // Admin pagination uses the database cursor directly. This avoids
       // client-side string-order mismatches that could skip imported records.
       if(admin){
-        let query=db.from("app_records").select("record_id,payload_json").eq("collection",name).order(name==="entries"?"updated_at":"record_id",{ascending:false}).limit(name==="entries"?100:50);
+        // Use the same stable key for sorting and cursor pagination. Sorting entries
+        // by updated_at while advancing by record_id can skip older rows.
+        // Fetch 500 rows and only stop when the page is shorter than that.
+        let query=db.from("app_records").select("record_id,payload_json").eq("collection",name).order("record_id",{ascending:false}).limit(500);
         if(name==="entries"&&!includeAll)query=query.gte("payload_json->>dateKey",currentMonthStart).lte("payload_json->>dateKey",indiaToday);
         if(after)query=query.lt("record_id",after);
         const {data,error}=await query;
         if(error)throw error;
         const page=(data||[]).map((row:any)=>({id:String(row.record_id),value:name==="staff"?safeProfile(row.payload_json):row.payload_json}));
-        return json({success:true,rows:page,next:page.length===50?page[page.length-1].id:null});
+        return json({success:true,rows:page,next:page.length===500?page[page.length-1].id:null});
       }
       const all=await loadCollection(name,fromDate);
       // Staff loads use larger pages to avoid dozens of sequential requests on login.
