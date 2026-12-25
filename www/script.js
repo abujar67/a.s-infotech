@@ -7187,7 +7187,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if(mode==="monthly"){date.setDate(1);start=dateKeyForDate(date);}
     if(mode==="custom"){start=document.getElementById("crystalReportStart").value;end=document.getElementById("crystalReportEnd").value;if(!start||!end||start>end){showToast("Choose valid dates.","error");return;}}
     const records=accountingRecords(start,end),rows=records.entries.slice().sort((a,b)=>String(a.dateKey).localeCompare(String(b.dateKey))),stats=records.statsMap||getAgentStatsMap();
-    const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
+    const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
     const cash=v=>"Rs. "+(Number(v)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
     const agent=rows.filter(e=>e.type==="agent"), bank=rows.filter(e=>e.type==="bank"), bgl=rows.filter(e=>e.type==="bgl"),expenses=rows.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase()));
     let y=16;
@@ -7199,13 +7199,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const sum=(list,key)=>list.reduce((n,e)=>n+(Number(e[key])||0),0);
     pdf.setFontSize(10);pdf.text("Associate: "+agent.length+" | Executed: "+agent.filter(e=>e.status!=="Rejected").length+" | Rejected: "+agent.filter(e=>e.status==="Rejected").length+" | Payable: "+cash(agent.reduce((n,e)=>n+getEntryAmount(e,stats),0)),10,y);y+=7;
     pdf.text("Bank: "+bank.length+" | Amount: "+cash(sum(bank,"amount"))+"   BGL: "+bgl.length+" | Amount: "+cash(sum(bgl,"bglAmount"))+" | Deposit: "+cash(sum(bgl,"bglDeposit"))+" | Due: "+cash(Math.max(0,sum(bgl,"bglAmount")-sum(bgl,"bglDeposit"))),10,y);y+=7;pdf.text("Expenses: "+cash(sum(expenses,"total")),10,y);y+=8;
-    const widths=[12,30,24,57,32,41,29,27,33];const x=[6];widths.forEach((w,i)=>x.push(x[i]+w));
-    function tableHead(){pdf.setFillColor(22,68,110);pdf.rect(6,y,285,8,"F");pdf.setTextColor(255,255,255);pdf.setFontSize(8);["SL","Date","Type","Customer / Description","Work","Associate","Status","Amount","Bank / Branch"].forEach((v,i)=>pdf.text(v,x[i]+2,y+5));pdf.setTextColor(20,45,75);y+=8;}
+    const widths=[11,28,22,53,30,38,27,25,33];const x=[10];widths.forEach((w,i)=>x.push(x[i]+w));
+    function tableHead(){pdf.setFillColor(22,68,110);pdf.rect(10,y,267,8,"F");pdf.setTextColor(255,255,255);pdf.setFontSize(8);["SL","Date","Type","Customer / Description","Work","Associate","Status","Amount","Bank / Branch"].forEach((v,i)=>pdf.text(v,x[i]+2,y+5));pdf.setTextColor(20,45,75);y+=8;}
     tableHead();
     rows.forEach((e,i)=>{
-      if(y+12>204){pdf.addPage();header();tableHead();}
+      if(y+12>198){pdf.addPage();header();tableHead();}
       if(e.type==="agent")pdf.setFillColor(...(e.status==="Rejected"?[255,229,232]:[232,248,239]));else pdf.setFillColor(...(i%2?[244,249,254]:[255,255,255]));
-      pdf.rect(6,y,285,12,"F");pdf.setFontSize(8);
+      pdf.rect(10,y,267,12,"F");pdf.setFontSize(8);
       const vals=[i+1,e.dateKey,e.type==="agent"?"Associate":e.type,e.customerName||(e.type==="bgl"?"BGL deposit "+cash(e.bglDeposit):["expense","expenses"].includes(String(e.type||"").toLowerCase())?"Expense":"—"),(e.workDetails||[]).join(", "),e.agentName||"",e.status||"",cash(["expense","expenses"].includes(String(e.type||"").toLowerCase())?e.total:getEntryAmount(e,stats)),[e.bankName,e.branchName].filter(Boolean).join(" / ")];
       vals.forEach((v,j)=>pdf.text(fit(v,widths[j]-3),x[j]+2,y+4));y+=12;
     });
@@ -7225,14 +7225,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }));
     document.getElementById("crystalLedgerDownload").addEventListener("click",async()=>{try{activeAssociateLedgerKey=document.getElementById("crystalLedgerAssociate").value;await printAssociateLedgerPdf();}catch(error){showToast(error.message,"error");}});
     document.getElementById("crystalReportPeriod").addEventListener("change",e=>document.getElementById("crystalReportDates").classList.toggle("hidden",e.target.value!=="custom"));
-    document.addEventListener("click",(event)=>{
-      const button=event.target instanceof Element?event.target.closest("#crystalReportDownload"):null;
-      if(!button)return;
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      try{downloadCrystalEntryReport();}catch(error){showToast(error.message,"error");}
-    },true);
+    document.getElementById("crystalReportDownload").addEventListener("click",()=>{try{downloadCrystalEntryReport();}catch(error){showToast(error.message,"error");}});
     // Bind ledger controls before optional page initializers.
     document.addEventListener("click", async (event) => {
       const associateButton = event.target.closest("#ledgerAssociateModeBtn");
