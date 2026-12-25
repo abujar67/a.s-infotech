@@ -203,7 +203,7 @@ async function main(req:Request){
     user={...user,id:user.id||session.account_id,role:session.role,mobileNumber:user.mobileNumber||profileRow?.mobile_number};
     const admin=user.role==="ADMIN";
     const indiaToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-    const currentMonthStart=indiaToday.slice(0,7)+"-01";
+    const recentEntryStart=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-29*86400000));
     const requireAdmin=()=>json({success:false,message:"Admin access required."},403);
     const loadCollection=async(name:string,fromDate="")=>{
       // PostgREST caps each response; exhaust cursor pages before filtering.
@@ -293,7 +293,7 @@ async function main(req:Request){
         // by updated_at while advancing by record_id can skip older rows.
         // Fetch 500 rows and only stop when the page is shorter than that.
         let query=db.from("app_records").select("record_id,payload_json").eq("collection",name).order("record_id",{ascending:false}).limit(500);
-        if(name==="entries"&&!includeAll)query=query.gte("payload_json->>dateKey",currentMonthStart).lte("payload_json->>dateKey",indiaToday);
+        if(name==="entries"&&!includeAll)query=query.gte("payload_json->>dateKey",recentEntryStart).lte("payload_json->>dateKey",indiaToday);
         if(after)query=query.lt("record_id",after);
         const {data,error}=await query;
         if(error)throw error;
