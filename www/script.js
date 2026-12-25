@@ -3975,7 +3975,10 @@ function handleAgentEntrySubmit(e) {
       const blob=await canvasToBlob(canvas,"image/png");
       const reportFile=new File([blob],filename,{type:"image/png"});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[reportFile]})){
-        const caption="Share by "+staffName.toUpperCase()+" • "+staffMobile+"\n"+dateText+"\nAssociate Entry: "+count(executed)+" • Reject Entry: "+count(rejected)+" • Total Entry: "+count(entries.length);
+        const sharingStaff = getCurrentStaff() || {};
+        const sharingName = String(sharingStaff.name || "—");
+        const sharingMobile = String(sharingStaff.mobileNumber || "—");
+        const caption="Share by "+sharingName.toUpperCase()+" • "+sharingMobile+"\n"+dateText+"\nExecuted Entry: "+count(executed)+" • Reject Entry: "+count(rejected)+" • Total Entry: "+count(entries.length);
         try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(caption); } catch (_) {}
         await navigator.share({files:[reportFile],title:"AS Aadhaar Desk Service Activity Report",text:caption});
         showToast("Report ready. Select WhatsApp and send it to your contact.");
