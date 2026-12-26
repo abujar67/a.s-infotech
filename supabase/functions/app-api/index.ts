@@ -178,7 +178,7 @@ async function main(req:Request){
       profile={...profile,id:profile.id||cred.account_id,role:cred.role,mobileNumber:profile.mobileNumber||profileRow.mobile_number};
       const token=b64(crypto.getRandomValues(new Uint8Array(48))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
       const tokenHash=await sha(token);
-      const expiresAt=new Date(Date.now()+SESSION_HOURS*3600000).toISOString();
+      const expiresAt=new Date(Date.now()+(cred.role==="STAFF"?720:SESSION_HOURS)*3600000).toISOString();
       const [sessionResult]=await Promise.all([
         db.from("app_sessions").insert({token_hash:tokenHash,account_id:cred.account_id,role:cred.role,expires_at:expiresAt}),
         db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
@@ -195,10 +195,16 @@ async function main(req:Request){
     const {data:session}=await db.from("app_sessions").select("*").eq("token_hash",await sha(token)).gt("expires_at",new Date().toISOString()).maybeSingle();
     if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
     const {data:profileRow}=await db.from("app_profiles").select("*").eq("account_id",session.account_id).maybeSingle();
+    if(!profileRow?.is_active)return json({success:false,message:"Session expired. Account inactive."},401);
     let user=safeProfile(profileRow?.profile_json);
     if(session.role==="STAFF"){
       const {data:staff}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",session.account_id).maybeSingle();
+      if(!staff || String(staff.payload_json?.status||"Active").toLowerCase()!=="active")return json({success:false,message:"Session expired. Staff inactive."},401);
       user=safeProfile(staff?.payload_json);
+      if(new Date(session.expires_at).getTime()-Date.now()<29*86400000){
+        const renewed=await db.from("app_sessions").update({expires_at:new Date(Date.now()+30*86400000).toISOString()}).eq("token_hash",session.token_hash);
+        if(renewed.error)throw renewed.error;
+      }
     }
     user={...user,id:user.id||session.account_id,role:session.role,mobileNumber:user.mobileNumber||profileRow?.mobile_number};
     const admin=user.role==="ADMIN";
