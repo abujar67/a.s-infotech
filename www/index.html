@@ -951,7 +951,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V1.9.5";
+ const version="V1.9.6";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -964,7 +964,16 @@ document.addEventListener("DOMContentLoaded",()=>{
  for(const link of links){link.addEventListener("click",update,true);link.addEventListener("pointerdown",update);}
  update();
 });
-</script><style id="weekly-payment-v195">html body #mainApp #tabPayment #paymentCombinedPager{display:none!important}html body #mainApp #tabPayment .payment-recent-compact{flex:1 1 0!important;min-height:0!important}html body #mainApp #tabPayment .payment-table-wrap{overflow-y:auto!important}html body #mainApp #tabPayment table.payment-data-table tbody tr{min-height:0!important;height:auto!important}</style></head>
+</script><style id="weekly-payment-v195">html body #mainApp #tabPayment #paymentCombinedPager{display:none!important}html body #mainApp #tabPayment .payment-recent-compact{flex:1 1 0!important;min-height:0!important}html body #mainApp #tabPayment .payment-table-wrap{overflow-y:auto!important}html body #mainApp #tabPayment table.payment-data-table tbody tr{min-height:0!important;height:auto!important}</style><style id="payment-fit-v196">
+html body #mainApp #tabPayment.payment-single-screen:not(.hidden){height:var(--payment-fit-height,calc(100dvh - 180px))!important;max-height:var(--payment-fit-height,calc(100dvh - 180px))!important;min-height:0!important;box-sizing:border-box!important;padding-bottom:0!important;overflow:hidden!important}
+html body #mainApp #tabPayment.payment-single-screen .payment-entry-compact{flex:0 0 auto!important}
+html body #mainApp #tabPayment.payment-single-screen .payment-recent-compact{flex:1 1 0!important;display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding-bottom:0!important;margin-bottom:0!important}
+html body #mainApp #tabPayment.payment-single-screen #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;overflow:hidden!important;margin:0!important;padding:0!important;box-sizing:border-box!important}
+html body #mainApp #tabPayment.payment-single-screen .payment-table-wrap{height:100%!important;max-height:100%!important;box-sizing:border-box!important;border:1px solid #a8c5df!important;border-radius:18px!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;margin:0!important}
+html body #mainApp #tabPayment.payment-single-screen table.payment-data-table{height:100%!important;min-height:100%!important;max-height:none!important}
+html body #mainApp #tabPayment.payment-single-screen table.payment-data-table thead th{position:sticky!important;top:0!important;z-index:2!important;background:#d5e8fa!important}
+html body #mainApp #tabPayment.payment-single-screen table.payment-data-table tbody tr{height:auto!important;min-height:0!important}
+</style><script>document.addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("tabPayment"),nav=document.getElementById("bottomNav");if(!p||!nav)return;let pending=false;const fit=()=>{pending=false;if(p.classList.contains("hidden")||!nav.getBoundingClientRect().height)return;const h=Math.max(0,Math.floor(nav.getBoundingClientRect().top-p.getBoundingClientRect().top-8));const v=h+"px";if(p.style.getPropertyValue("--payment-fit-height")!==v)p.style.setProperty("--payment-fit-height",v);};const schedule=()=>{if(!pending){pending=true;requestAnimationFrame(fit)}};new MutationObserver(schedule).observe(p,{attributes:true,attributeFilter:["class"]});const ro=new ResizeObserver(schedule);ro.observe(nav);ro.observe(p);window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);schedule();});</script></head>
 <body>
   <div class="app-container">
     <!-- Top Header -->
@@ -1495,7 +1504,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=1.9.5-weekly').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=1.9.6-payment').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
