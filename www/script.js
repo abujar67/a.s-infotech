@@ -3610,6 +3610,24 @@ function handleAgentEntrySubmit(e) {
     });
   }
 
+  const exportLibraryLoads = new Map();
+  function loadExportLibrary(path, ready) {
+    if (ready()) return Promise.resolve();
+    if (exportLibraryLoads.has(path)) return exportLibraryLoads.get(path);
+    const task = new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=path;
+      script.onload=()=>{if(ready())resolve();else reject(new Error("Report library unavailable"));};
+      script.onerror=()=>reject(new Error("Report library could not load"));
+      document.head.appendChild(script);
+    }).catch(error=>{exportLibraryLoads.delete(path);throw error;});
+    exportLibraryLoads.set(path,task);
+    return task;
+  }
+  function ensureReportLibraries() {
+    return Promise.all([loadExportLibrary("vendor/html2canvas.js",()=>typeof window.html2canvas==="function"),loadExportLibrary("vendor/jspdf.umd.min.js",()=>!!window.jspdf?.jsPDF)]);
+  }
+
   function createPdfBlob(canvas) {
     const JsPDF = window.jspdf && window.jspdf.jsPDF;
     if (!JsPDF) throw new Error("The bundled PDF library could not be loaded.");
@@ -3711,6 +3729,7 @@ function handleAgentEntrySubmit(e) {
   }
 
   async function downloadReportPdfDirect() {
+    await ensureReportLibraries();
     const button = document.getElementById("downloadReportPdfBtn");
     const report = document.getElementById("tabReports");
     if (!report || typeof window.html2canvas !== "function") {
@@ -3752,6 +3771,7 @@ function handleAgentEntrySubmit(e) {
 
   async function exportHtmlCanvas(element, filename, format, requestedScale = 2) {
     try {
+      await ensureReportLibraries();
       if (typeof window.html2canvas !== "function") {
         throw new Error("The bundled report image library could not be loaded.");
       }
@@ -5024,6 +5044,7 @@ function handleAgentEntrySubmit(e) {
   }
 
   async function generateUnifiedLedgerPdf(config) {
+    await ensureReportLibraries();
     if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("PDF component did not load. Refresh the app and try again.");
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
@@ -7075,7 +7096,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       renderAdminHistory(view);
     }catch(error){if(host)host.innerHTML='<div class="empty-state">'+escapeHtml(error.message||"Could not load server activity.")+'</div>';showToast(error.message,"error");}
   }
-  function downloadCrystalEntryReport(){
+  async function downloadCrystalEntryReport(){
+    try { await ensureReportLibraries(); } catch(error) { showToast(error.message,"error"); return; }
     const mode=document.getElementById("crystalReportPeriod").value, today=todayDateKey(), date=new Date(today+"T12:00:00");
     let start=today,end=today;
     if(mode==="weekly"){date.setDate(date.getDate()-(date.getDay()+6)%7);start=dateKeyForDate(date);}
@@ -8196,6 +8218,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     button.dataset.exporting="1";
     button.disabled=true;
     try {
+      await ensureReportLibraries();
       const report=document.getElementById("weeklyWithdrawalReport");
       if(!report||typeof window.html2canvas!=="function")throw new Error("PDF library or report is unavailable.");
       const canvas=await window.html2canvas(report,{backgroundColor:"#ffffff",scale:Math.max(1,Math.min(2,30000/Math.max(report.scrollHeight||report.offsetHeight||1,report.scrollWidth||report.offsetWidth||1))),useCORS:false,allowTaint:false,logging:false});
@@ -8238,6 +8261,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (report) {
         (async () => {
           try {
+            await ensureReportLibraries();
             if (typeof window.html2canvas !== "function") throw new Error("PDF library could not be loaded.");
             const canvas = await window.html2canvas(report, {
               backgroundColor: "#ffffff",
