@@ -5676,110 +5676,17 @@ function handleAgentEntrySubmit(e) {
   let staffPhotoProcessing = false;
   let staffPhotoSelectionToken = 0;
 
-  function resetStaffForm() {
-    staffPhotoSelectionToken += 1;
-    staffPhotoProcessing = false;
-    document.getElementById("adminStaffForm").reset();
-    document.getElementById("editStaffOriginalId").value = "";
-    document.getElementById("staffPhotoData").value = "";
-    document.getElementById("staffPhotoPreview").src = "";
-    document.getElementById("staffPhotoPreview")?.classList.add("hidden");
-    document.getElementById("staffPhotoHint").textContent = "A compressed photo is saved with the staff profile.";
-    document.getElementById("staffBranchFields")?.classList.remove("hidden");
-    document.getElementById("staffPinFields")?.classList.remove("hidden");
-    document.getElementById("staffAppPin").required=true;
-    document.getElementById("staffAppPin").placeholder="Enter 4-digit PIN";
-    document.getElementById("staffFormHeading").textContent = "Add New Staff";
-    document.getElementById("saveStaffBtn").textContent = "Add Staff";
-    document.getElementById("cancelEditStaffBtn")?.classList.add("hidden");
-    document.getElementById("staffStatusSelect").value = "Active";
-    document.getElementById("staffRoleSelect").value = "STAFF";
-    document.getElementById("staffSalaryRateInput").required = true;
-    document.getElementById("adminStaffError")?.classList.add("hidden");
-  }
+  function resetStaffForm() { /* Admin-only UI absent in Staff edition. */ }
 
-  function compressStaffPhoto(file) {
-    return new Promise((resolve, reject) => {
-      if (!file || !file.type.startsWith("image/")) {
-        reject(new Error("Choose a valid image file for the staff photo."));
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        reject(new Error("Staff photos must be 10 MB or smaller."));
-        return;
-      }
-      const objectUrl = URL.createObjectURL(file);
-      const image = new Image();
-      image.onload = () => {
-        URL.revokeObjectURL(objectUrl);
-        const maxDimension = 360;
-        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-        const context = canvas.getContext("2d");
-        if (!context) {
-          reject(new Error("Could not prepare the staff photo."));
-          return;
-        }
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        try {
-          resolve(canvas.toDataURL("image/jpeg", 0.72));
-        } catch (error) {
-          reject(new Error(`Could not compress the staff photo: ${error.message || String(error)}`));
-        }
-      };
-      image.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error("Could not read the selected staff photo."));
-      };
-      image.src = objectUrl;
-    });
-  }
+  function compressStaffPhoto() { /* Admin-only UI absent in Staff edition. */ }
 
-  async function handleStaffPhotoChange(event) {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    const token = ++staffPhotoSelectionToken;
-    staffPhotoProcessing = true;
-    const hint = document.getElementById("staffPhotoHint");
-    const preview = document.getElementById("staffPhotoPreview");
-    hint.textContent = "Compressing photo…";
-    try {
-      const dataUrl = await compressStaffPhoto(file);
-      if (token !== staffPhotoSelectionToken) return;
-      document.getElementById("staffPhotoData").value = dataUrl;
-      preview.src = dataUrl;
-      preview.classList.remove("hidden");
-      hint.textContent = "Photo ready.";
-    } catch (error) {
-      if (token !== staffPhotoSelectionToken) return;
-      event.target.value = "";
-      hint.textContent = "A compressed photo is saved with the staff profile.";
-      showToast(error.message || String(error), "error");
-    } finally {
-      if (token === staffPhotoSelectionToken) staffPhotoProcessing = false;
-    }
-  }
+  async function handleStaffPhotoChange() { /* Admin-only UI absent in Staff edition. */ }
 
 
 
 
 
-  function updateSalaryCalculatedAmount() {
-    const staffId = document.getElementById("salaryStaffSelect").value;
-    const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
-    const rate = staff ? Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0 : 0;
-    const days = Number(document.getElementById("salaryWorkedDays").value) || 0;
-    const earnedNow = Math.max(0, days) * rate;
-    const paidNow = Number(document.getElementById("salaryPaidAmount").value) || 0;
-    const existing = getStaffSalaryStats().find((item) => normalizeKey(item.staff.id) === normalizeKey(staffId));
-    const balance = (existing ? existing.due - existing.advance : 0) + earnedNow - paidNow;
-    document.getElementById("salaryCalculatedAmount").textContent = "Earned salary: " + formatMoney(earnedNow);
-    document.getElementById("salaryBalancePreview").textContent = balance >= 0
-      ? "Remaining due after payment: " + formatMoney(balance)
-      : "Advance carried forward: " + formatMoney(Math.abs(balance));
-  }
+  function updateSalaryCalculatedAmount() { /* Admin-only UI absent in Staff edition. */ }
 
 
 
@@ -5787,364 +5694,21 @@ function handleAgentEntrySubmit(e) {
 
 
 
-  function renderStaffSalaryTab() {
-    const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const staffSelect = document.getElementById("salaryStaffSelect");
-    const selectedId = staffSelect.value;
-    staffSelect.innerHTML = `<option value="">Select Staff</option>` +
-      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.mobileNumber || staff.id)})</option>`).join("");
-    if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(selectedId))) staffSelect.value = selectedId;
-    else if (staffList.length) staffSelect.value = staffList[0].id;
+  function renderStaffSalaryTab() { /* Admin-only UI absent in Staff edition. */ }
 
-    const selectedStaff = staffList.find((staff) => normalizeKey(staff.id) === normalizeKey(staffSelect.value));
-    const paymentDate = document.getElementById("salaryPaymentDate");
-    if (!paymentDate.value) paymentDate.value = todayDateKey();
-    updateSalaryCalculatedAmount();
-
-    const salaries = getStaffSalaryStats(staffList);
-    document.getElementById("salaryStaffSummaryList").innerHTML = salaries.length ? salaries.map((item) => `
-      <div class="admin-item salary-overview-item">
-        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.mobileNumber || item.staff.id)})</strong>
-          <button type="button" class="btn btn-outline btn-xs" data-salary-staff="${escapeHtml(item.staff.id)}">Manage</button>
-        </div>
-        <div class="salary-overview-grid">
-          <div><span>Daily Rate</span><strong>${formatMoney(item.dailyRate)}/day</strong></div>
-          <div><span>Worked Days</span><strong>${item.workDays.length}</strong></div>
-          <div><span>Salary Earned</span><strong>${formatMoney(item.earned)}</strong></div>
-          <div><span>Paid / Advances</span><strong>${formatMoney(item.paid)}</strong></div>
-          <div><span>Salary Due</span><strong>${formatMoney(item.due)}</strong></div>
-          <div><span>Advance Balance</span><strong>${formatMoney(item.advance)}</strong></div>
-        </div>
-      </div>
-    `).join("") : `<div class="empty-state">No staff members added yet.</div>`;
-    [
-      document.querySelector("#salaryPaymentForm button[type='submit']"),
-      document.getElementById("downloadSalaryJpgBtn"),
-      document.getElementById("downloadSalaryPdfBtn")
-    ].forEach((button) => { button.disabled = !selectedStaff; });
-
-    const capture = document.getElementById("salarySlipCapture");
-    if (!selectedStaff) {
-      capture.innerHTML = `<div class="empty-state">Create a staff account to manage salary details.</div>`;
-      return;
-    }
-    const salary = salaries.find((item) => normalizeKey(item.staff.id) === normalizeKey(selectedStaff.id));
-    const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
-      .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(selectedStaff.id))
-      .sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
-    const days = salary.workDays.slice().sort((a, b) => String(b.dateKey).localeCompare(String(a.dateKey)));
-    capture.innerHTML = `
-      <header class="salary-slip-header"><div><span class="eyebrow">AS INFOTECH · AADHAAR DESK</span><h3>DAILY STAFF SALARY STATEMENT</h3></div><strong>All work days</strong></header>
-      <div class="salary-slip-staff"><strong>${escapeHtml(selectedStaff.name)}</strong><span>Mobile Number: ${escapeHtml(selectedStaff.mobileNumber || selectedStaff.id)}</span><span>${escapeHtml(selectedStaff.bankName || selectedStaff.bank)} · ${escapeHtml(selectedStaff.branchName || selectedStaff.branch)}</span></div>
-      <div class="salary-slip-totals">
-        <div><span>Daily Rate</span><strong>${formatMoney(salary.dailyRate)}/day</strong></div>
-        <div><span>Worked Days × Rate</span><strong>${salary.workDays.length} × ${formatMoney(salary.dailyRate)} = ${formatMoney(salary.earned)}</strong></div>
-        <div><span>Paid / Advances</span><strong>${formatMoney(salary.paid)}</strong></div>
-        <div><span>Salary Due</span><strong>${formatMoney(salary.due)}</strong></div>
-         <div><span>Advance Balance</span><strong>${formatMoney(salary.advance)}</strong></div>
-      </div>
-      <h4>Attendance &amp; Payments</h4>
-      <div class="salary-slip-ledger">
-        ${days.map((day) => `<div class="salary-slip-ledger-row"><strong>${escapeHtml(day.dateKey)}</strong><span>Work day recorded</span><strong>${formatMoney(salary.dailyRate)}</strong></div>`).join("")}
-        ${payments.map((payment) => `<div class="salary-slip-ledger-row"><strong>${escapeHtml(payment.dateKey || "-")}</strong><span>Paid · ${escapeHtml(payment.paymentMode || "Other")}${payment.note ? ` · ${escapeHtml(payment.note)}` : ""}</span><strong>−${formatMoney(payment.amount)}</strong></div>`).join("")}
-      </div>
-      <footer>Generated ${escapeHtml(new Date().toLocaleString("en-IN"))}</footer>
-    `;
-  }
-
-  function handleStaffSalaryPaymentSubmit(event) {
-    event.preventDefault();
-    if (!adminUnlocked) {
-      showToast("Unlock Admin before recording salary payments.", "error");
-      return;
-    }
-    const staffId = document.getElementById("salaryStaffSelect").value;
-    const daysRaw = document.getElementById("salaryWorkedDays").value;
-    const workedDays = Number(daysRaw);
-    const staffForRate = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
-    const dailyRate = staffForRate ? Number(staffForRate.salaryDailyRate ?? ((Number(staffForRate.salaryMonthly) || 0) / 30)) || 0 : 0;
-    const paidRaw = document.getElementById("salaryPaidAmount").value;
-    const amount = Number(paidRaw);
-    const earnedAmount = workedDays * dailyRate;
-    const dateKey = document.getElementById("salaryPaymentDate").value;
-    const paymentMode = document.getElementById("salaryPaymentMode").value;
-    const note = document.getElementById("salaryPaymentNote").value.trim();
-    if (!staffId || daysRaw === "" || !Number.isInteger(workedDays) || workedDays <= 0 || dailyRate <= 0 || paidRaw === "" || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(earnedAmount) || earnedAmount <= 0 || !dateKey || !paymentMode) {
-      showToast("Select staff, enter valid working days and amount paid (0 or more), date, and payment mode.", "error");
-      return;
-    }
-    const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
-    if (!staff) {
-      showToast("That staff account no longer exists.", "error");
-      renderStaffSalaryTab();
-      return;
-    }
-    const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
-    const current = getCurrentStaff();
-    payments.unshift({
-      id: uid(), staffId: staff.id, staffName: staff.name, workedDays, earnedAmount, amount, dateKey,
-      monthKey: dateKey.slice(0, 7), paymentMode, note,
-      recordedBy: current ? current.name : "Admin",
-      timestamp: new Date().toISOString()
-    });
-    try {
-      writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, payments);
-    } catch (error) {
-      showToast(`Could not save the salary payment: ${error && error.message ? error.message : String(error)}`, "error");
-      return;
-    }
-    document.getElementById("salaryWorkedDays").value = "";
-    document.getElementById("salaryPaidAmount").value = "";
-    document.getElementById("salaryCalculatedAmount").textContent = "Earned salary: ₹0";
-    document.getElementById("salaryBalancePreview").textContent = "Due / Advance: ₹0";
-    document.getElementById("salaryPaymentNote").value = "";
-    renderStaffSalaryTab();
-    refreshAllViews();
-    showToast(`Salary payment recorded for ${staff.name}.`);
-  }
+  function handleStaffSalaryPaymentSubmit() { /* Admin-only UI absent in Staff edition. */ }
 
 
 
 
 
-  function renderAdminStaffList() {
-    const staffList=readJSON(STORAGE_KEYS.STAFF,[]), container=document.getElementById("adminStaffList");
-    const prior=container.querySelector("[data-staff-select]")?.value||"";
-    const list=staffList.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-    const chosen=list.find(s=>normalizeKey(s.id)===normalizeKey(prior));
-    container.innerHTML=`<div class="admin-item admin-master-select"><label for="adminStaffSelect">Select Staff</label><select id="adminStaffSelect" data-staff-select><option value="">-- Select Staff --</option>${list.map(s=>`<option value="${escapeHtml(s.id)}" ${chosen&&chosen.id===s.id?"selected":""}>${escapeHtml(s.name)} · ${escapeHtml(s.mobileNumber||s.id)}${s.status==="Deleted"?" · DELETED":""}</option>`).join("")}</select></div>
-    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top admin-staff-selected-heading"><strong>${escapeHtml(chosen.name)}</strong><div class="admin-item-actions">${chosen.status==="Deleted"?`<button type="button" class="btn btn-success btn-xs" data-restore-staff="${escapeHtml(chosen.id)}">Restore</button><button type="button" class="btn btn-danger btn-xs" data-permanent-delete-staff="${escapeHtml(chosen.id)}">Permanent Delete</button>`:`<button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(chosen.id)}">Edit</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete</button><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button>`}</div></div><div class="entry-meta">Status: ${escapeHtml(chosen.status||"Active")}</div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div></div>`:`<div class="empty-state">Select a staff member to manage.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
-    container.querySelector("[data-staff-select]")?.addEventListener("change",renderAdminStaffList);
-    container.querySelector("#adminAddStaffFromManage")?.addEventListener("click",()=>{resetStaffForm();switchStaffManagementView("add");});
-  }
+  function renderAdminStaffList() { /* Admin-only UI absent in Staff edition. */ }
 
-  async function handleAdminStaffSubmit(e) {
-    e.preventDefault();
-    const errEl = document.getElementById("adminStaffError");
-    errEl.classList.add("hidden");
-    if (staffPhotoProcessing) {
-      errEl.textContent = "Wait for the staff photo to finish compressing before saving.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-
-    const originalId = document.getElementById("editStaffOriginalId").value.trim();
-    const name = document.getElementById("staffNameInput").value.trim();
-    const customId = name.replace(/[^a-zA-Z0-9]/g, "") + "67";
-    document.getElementById("staffCustomIdInput").value = customId;
-    const mobileNumber = normalizeMobileNumber(document.getElementById("staffMobileNumberInput").value);
-    const bankName = document.getElementById("staffBankNameInput").value.trim();
-    const branchName = document.getElementById("staffBranchNameInput").value.trim();
-    const salaryDailyRate = Number(document.getElementById("staffSalaryRateInput").value || 0);
-    const status = document.getElementById("staffStatusSelect").value || "Active";
-    const role = "STAFF";
-    const photo = document.getElementById("staffPhotoData").value;
-
-    if(!originalId){
-      const pinEl=document.getElementById("staffAppPin"),btn=document.getElementById("saveStaffBtn");
-      btn.disabled=true;
-      try{
-        const result=await callCloudApi("createStaff",{name,mobileNumber,bankName,branchName,salaryDailyRate,pin:pinEl.value});
-        const list=readJSON(STORAGE_KEYS.STAFF,[]).filter(s=>s.id!==result.staff.id);
-        list.push(result.staff);
-        writeJSON(STORAGE_KEYS.STAFF,list);
-        resetStaffForm();switchStaffManagementView("manage");
-        showToast("Staff created successfully.");
-      }catch(error){errEl.textContent=error.message;errEl.classList.remove("hidden");}
-      finally{pinEl.value="";btn.disabled=false;}
-      return;
-    }
-    if (!customId || !name || !mobileNumber || !bankName || !branchName || !Number.isFinite(salaryDailyRate) || salaryDailyRate < 0) {
-      errEl.textContent = "Name, mobile number, bank, branch and valid daily salary are required.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-    if (!/^\+?\d{7,15}$/.test(mobileNumber)) {
-      errEl.textContent = "Enter a valid mobile number with 7 to 15 digits.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-
-    const currentBeforeSave = getCurrentStaff();
-    const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const originalIndex = originalId
-      ? staffList.findIndex((s) => normalizeKey(s.id) === normalizeKey(originalId))
-      : -1;
-    if (originalId && originalIndex === -1) {
-      errEl.textContent = "This staff account no longer exists. Refresh the staff list and try again.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-    const duplicate = staffList.some(
-      (s, index) => index !== originalIndex &&
-        normalizeMobileNumber(s.mobileNumber || s.id) === mobileNumber
-    );
-    const duplicateCustomId = staffList.some((s, index) => index !== originalIndex && normalizeKey(s.customId) === normalizeKey(customId));
-    if (duplicateCustomId) {
-      errEl.textContent = "This Custom Staff ID is already assigned to another staff member.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-    if (duplicate) {
-      errEl.textContent = `Mobile number "${mobileNumber}" is already assigned to another staff member.`;
-      errEl.classList.remove("hidden");
-      return;
-    }
-
-    if (originalId) {
-      const pinEl=document.getElementById("staffAppPin");
-      if(pinEl.value){
-        if(!/^[0-9]{4}$/.test(pinEl.value)){errEl.textContent="PIN must contain exactly 4 digits.";errEl.classList.remove("hidden");return;}
-        try{await callCloudApi("setStaffPin",{staffId:originalId,pin:pinEl.value});}catch(error){errEl.textContent=error.message;errEl.classList.remove("hidden");return;}finally{pinEl.value="";}
-      }
-      staffList[originalIndex] = {
-        ...staffList[originalIndex],
-        customId,
-        name,
-        mobileNumber,
-        bankName,
-        branchName,
-        role,
-        salaryDailyRate,
-        bank: bankName,
-        branch: branchName,
-        status,
-        photo
-      };
-      const originalValues = new Map(
-        [STORAGE_KEYS.STAFF, STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.CURRENT_STAFF]
-          .map((key) => [key, localStorage.getItem(key)])
-      );
-      try {
-        writeJSON(STORAGE_KEYS.STAFF, staffList);
-        if (currentBeforeSave && normalizeKey(currentBeforeSave.id) === normalizeKey(originalId)) {
-          if (status === "Blocked") localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-          else writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
-            id: staffList[originalIndex].id,
-            name,
-            mobileNumber,
-            bankName,
-            branchName,
-            bank: bankName,
-            branch: branchName,
-            photo
-          });
-        }
-      } catch (error) {
-        originalValues.forEach((value, key) => {
-          if (value === null) localStorage.removeItem(key);
-          else localStorage.setItem(key, value);
-        });
-        errEl.textContent = `Could not update staff: ${error.message || String(error)}`;
-        errEl.classList.remove("hidden");
-        return;
-      }
-      if (currentBeforeSave && normalizeKey(currentBeforeSave.id) === normalizeKey(originalId)) updateAuthUI();
-      showToast("Staff updated successfully!");
-    } else {
-      staffList.push({
-        id: uid(),
-        customId,
-        name,
-        mobileNumber,
-        bankName,
-        branchName,
-        bank: bankName,
-        branch: branchName,
-        salaryDailyRate,
-        photo,
-        status: status || "Active",
-        role,
-        createdAt: new Date().toISOString()
-      });
-      writeJSON(STORAGE_KEYS.STAFF, staffList);
-      showToast("New staff created!");
-    }
-
-    resetStaffForm();
-    renderAdminStaffList();
-    queueCloudAutoSync(700);
-  }
+  async function handleAdminStaffSubmit() { /* Admin-only UI absent in Staff edition. */ }
 
   
 function associateDiscountPercent(rate){const n=Number(rate);return Number.isFinite(n)&&n>=0?Math.max(0,(300-n)/300*100):0;}
-  function renderAdminAgentRatesTab(){
-    const agents=readJSON(STORAGE_KEYS.AGENTS,{}), deleted=new Set(readJSON("as_deleted_associate_keys",[]).map(normalizeKey));
-    // Rebuild missing registry rows from retained historical entries without deleting or changing entries.
-    const recovered={};
-    readJSON(STORAGE_KEYS.ENTRIES,[]).forEach(entry=>{
-      if(!entry||entry.type!=="agent")return;
-      const name=String(entry.agentName||"").trim(),key=normalizeKey(name);
-      if(name&&key&&!deleted.has(key)&&!agents[key]) recovered[key]={name,rate:250,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION};
-    });
-    const activeAgents={...agents,...recovered};
-    let ratesRepaired=Object.keys(recovered).length>0;
-    for(const [key,profile] of Object.entries(activeAgents)){
-      if(!profile||deleted.has(normalizeKey(key)))continue;
-      if(profile.ratePolicyVersion!==ASSOCIATE_RATE_POLICY_VERSION || !Number.isFinite(Number(profile.rate)) || Number(profile.rate)<=0){
-        activeAgents[key]={...profile,rate:250,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(250)};
-        ratesRepaired=true;
-      }
-    }
-    if(ratesRepaired&&adminUnlocked){writeJSON(STORAGE_KEYS.AGENTS,activeAgents);queueCloudAutoSync(300);}
-    const sorted=Object.entries(activeAgents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
-    const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior), editing=!!chosen, item=editing?chosen[1]:{};
-    box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Assoc.</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Assoc. --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
-    
-    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen[1].name||chosen[0])}</strong><span class="badge badge-agent">Rate: ${formatMoney(chosen[1].rate||0)}</span></div></div>`:"<div class='empty-state'>No associates available.</div>"}
-    <form class="admin-form-box admin-associate-form ${editing?"":"hidden"}" id="adminAssociateForm"><h4>Edit Associate</h4><input type="hidden" id="associateOriginalKey" value="${editing?escapeHtml(chosen[0]):""}">
-    <div class="associate-edit-fields">
-    <div class="form-group"><label for="associateNameInput">Associate Name *</label><input id="associateNameInput" required value="${escapeHtml(item.name||"")}" placeholder="Enter Associate Name"></div>
-    <div class="form-group"><label for="associateRateInput">Rate / Executed Entry (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):250}"></div>
-    </div>
-    <div class="form-row-2"><button type="submit" class="btn btn-primary">Update Associate</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div><p id="associateUpdateStatus" class="associate-update-status" aria-live="polite"></p></form>`;
-    box.dataset.editingAssociate=editing?"1":"0";
-    box.querySelector("[data-associate-select]")?.addEventListener("change",(event)=>{
-      const select=event.currentTarget;
-      box.dataset.editingAssociate=select.value?"1":"0";
-      renderAdminAgentRatesTab();
-    });
-    box.querySelector("[data-edit-associate]")?.addEventListener("click",()=>{box.dataset.editingAssociate="1";renderAdminAgentRatesTab();});
-    box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
-    const rate=box.querySelector("#associateRateInput");
-    const saveAssociate=async e=>{
-      e.preventDefault();if(!adminUnlocked && String(getCurrentStaff()?.role || "").toUpperCase() !== "ADMIN"){showToast("Admin login is required before saving Associate details.","error");return;}
-      const name=document.getElementById("associateNameInput").value.trim(),newRate=Number(rate.value),oldKey=document.getElementById("associateOriginalKey").value,key=normalizeKey(name);
-      if(!name||!Number.isFinite(newRate)||newRate<0){showToast("Enter Associate Name and a valid Rate.","error");return;}
-      const data={...activeAgents};if(Object.entries(data).some(([k,v])=>k!==oldKey&&v&&normalizeKey(v.name)===key)){showToast("This Associate name already exists.","error");return;}
-      const updateStatus=document.getElementById("associateUpdateStatus");
-      if(updateStatus){updateStatus.textContent="Updating…";updateStatus.className="associate-update-status is-pending";}
-      if(oldKey&&oldKey!==key){const old=data[oldKey];if(!old){showToast("Associate not found.","error");return;}delete data[oldKey];data[key]={...old,name,rate:newRate,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(newRate)};
-        writeJSON(STORAGE_KEYS.ENTRIES,readJSON(STORAGE_KEYS.ENTRIES,[]).map(x=>x&&x.type==="agent"&&normalizeKey(x.agentName)===normalizeKey(old.name)?{...x,agentName:name}:x));
-        writeJSON(STORAGE_KEYS.PAYMENTS,readJSON(STORAGE_KEYS.PAYMENTS,[]).map(x=>x&&normalizeKey(x.agentKey||x.agentName)===normalizeKey(oldKey)?{...x,agentKey:key,agentName:name}:x));
-      }else data[key]={...(data[key]||{}),name,rate:newRate,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(newRate),testOnly:false};
-      writeJSON("as_deleted_associate_keys",readJSON("as_deleted_associate_keys",[]).filter(k=>normalizeKey(k)!==key&&normalizeKey(k)!==normalizeKey(oldKey)));
-      writeJSON(STORAGE_KEYS.AGENTS,data);
-      const affectedEntries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(x=>x&&x.type==="agent"&&(normalizeKey(x.agentName)===key||normalizeKey(x.agentKey)===key));
-      const affectedPayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(x=>x&&(normalizeKey(x.agentKey||x.agentName)===key));
-      let cloudSaved=false;
-      try{
-        await callCloudApi("updateAssociate",{oldKey,name,rate:newRate});
-        localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
-        cloudSaved=true;
-        if(updateStatus){updateStatus.textContent="UPDATE COMPLETE";updateStatus.className="associate-update-status is-success";}
-      }catch(error){
-        console.warn("Associate cloud update pending:",error);
-        queueCloudAutoSync(300);
-        if(updateStatus){updateStatus.textContent="UPDATE FAILED: "+String(error?.message||error).slice(0,180);updateStatus.className="associate-update-status is-error";}
-        showToast("Associate saved locally, but Supabase update failed: "+String(error?.message||error).slice(0,180),"error");
-      }
-      box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();
-      if(cloudSaved)showToast("Associate and related entries updated in Supabase.","success");
-    };
-    const associateForm=box.querySelector("#adminAssociateForm");
-    associateForm?.addEventListener("submit",saveAssociate);
-    const associateUpdateButton=box.querySelector("#adminAssociateForm button[type='submit']");
-    if(associateUpdateButton){
-      associateUpdateButton.type="button";
-      associateUpdateButton.addEventListener("click",saveAssociate);
-    }
-  }
+  function renderAdminAgentRatesTab() { /* Admin-only UI absent in Staff edition. */ }
 
   // Capture Associate management clicks before panel overlays or nested handlers.
   if (!window.__asAssociateEditCaptureBound) {
@@ -6230,54 +5794,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   // Admin-only fixed viewport pagination; preserve form nodes and their event handlers.
   let adminPageIndex = 0;
   let adminPageGroups = [];
-  function refreshAdminPages(reset = true) {
-    const root = document.getElementById("adminPanelModal");
-    const pager = document.getElementById("adminPager");
-    if (!root || root.classList.contains("hidden") || !pager) return;
-    root.querySelectorAll(".admin-page-hidden").forEach(el => el.classList.remove("admin-page-hidden"));
-    const panels = Array.from(root.querySelectorAll(".admin-tab-content")).filter(el => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none");
-    const panel = panels.find(el => el.offsetHeight > 0) || panels[0];
-    if (!panel) { pager.classList.add("hidden"); return; }
-    const available = Math.max(100, panel.clientHeight - 12);
-    const visible = el => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none";
-    const settings = Array.from(panel.querySelectorAll(".settings-detail-panel")).find(visible);
-    let content = settings || panel;
-    // Walk through single outer wrappers until actual page sections are found.
-    for (let depth = 0; depth < 5; depth++) {
-      const children = Array.from(content.children).filter(visible);
-      if (children.length !== 1) break;
-      const child = children[0];
-      if (["FORM","TABLE","TBODY","SELECT","TEXTAREA"].includes(child.tagName)) break;
-      if (child.scrollHeight <= available) break;
-      if (child.children.length < 2) break;
-      content = child;
-    }
-    let children = Array.from(content.children).filter(visible);
-    // If one large form is the only content, page by its direct field groups,
-    // keeping the submit/action controls on the final page.
-    if (children.length === 1 && children[0].tagName === "FORM" && children[0].scrollHeight > available) {
-      content = children[0];
-      children = Array.from(content.children).filter(visible);
-    }
-    const pages = [[]];
-    let used = 0;
-    for (const el of children) {
-      const height = Math.max(el.getBoundingClientRect().height, el.scrollHeight || 0) + 8;
-      if (pages[pages.length - 1].length && used + height > available) {
-        pages.push([]); used = 0;
-      }
-      pages[pages.length - 1].push(el);
-      used += height;
-    }
-    adminPageGroups = pages;
-    if (reset) adminPageIndex = 0;
-    adminPageIndex = Math.max(0, Math.min(adminPageIndex, pages.length - 1));
-    pages.forEach((group, i) => group.forEach(el => el.classList.toggle("admin-page-hidden", i !== adminPageIndex)));
-    pager.classList.toggle("hidden", pages.length <= 1);
-    document.getElementById("adminPageCount").textContent = (adminPageIndex + 1) + " / " + pages.length;
-    document.getElementById("adminPagePrev").disabled = adminPageIndex === 0;
-    document.getElementById("adminPageNext").disabled = adminPageIndex === pages.length - 1;
-  }
+  function refreshAdminPages() { /* Admin-only UI absent in Staff edition. */ }
   function scheduleAdminPages() { requestAnimationFrame(() => requestAnimationFrame(() => refreshAdminPages(true))); }
   document.getElementById("adminPagePrev")?.addEventListener("click", () => { adminPageIndex--; refreshAdminPages(false); });
   document.getElementById("adminPageNext")?.addEventListener("click", () => { adminPageIndex++; refreshAdminPages(false); });
@@ -6287,23 +5804,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const heading = document.getElementById("adminSectionTop");
     if (root && nav && heading && heading.parentNode) heading.after(nav);
   }
-  function renderAdminSubNav(groupName, activeTab) {
-    const nav = document.getElementById("adminSubNav");
-    if (!nav) return;
-    const config = {
-      management: [{id:"staff",label:"Staff"},{id:"associate",label:"Associate"}],
-      finance: [{id:"payment",label:"Payment"},{id:"salary",label:"Salary"},{id:"investment",label:"Investment"}],
-      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger Book"},{id:"reports",label:"Entry Reports"},{id:"withdrawal",label:"Withdrawal"}]
-    };
-    const items = config[groupName] || [];
-    keepAdminSubnavBelowHeading();
-    nav.dataset.group = groupName;
-    nav.innerHTML = items.map(item => '<button type="button" class="admin-sub-nav-item" role="tab" data-admin-subtab="' + item.id + '" aria-selected="' + (item.id === activeTab) + '">' + item.label + '</button>').join("");
-    const visible = items.length > 0;
-    nav.classList.toggle("hidden", !visible);
-    nav.style.setProperty("display", visible ? "flex" : "none", "important");
-    if (visible) switchAdminSubTab(activeTab || items[0].id);
-  }
+  function renderAdminSubNav() { /* Admin-only UI absent in Staff edition. */ }
 
   function switchAdminSubTab(tabName) {
     const nav = document.getElementById("adminSubNav");
@@ -6706,87 +6207,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   }
   let adminSheetStatusLoadedAt=0;
   let adminSheetStatusInFlight=false;
-  async function refreshAdminSheetSyncStatus(force=false) {
-    const host=document.getElementById("adminSheetSyncStatus");
-    if(!host||String(getCurrentStaff()?.role||"").toUpperCase()!=="ADMIN")return;
-    if(adminSheetStatusInFlight||(!force&&Date.now()-adminSheetStatusLoadedAt<30000))return;
-    adminSheetStatusInFlight=true;
-    host.textContent="Checking Google Sheet outbox status…";
-    try{
-      const result=await callCloudApi("adminSheetSyncStatus",{});
-      const info=result.data||{},counts=info.outbox||{};
-      host.textContent="D1 Entries: "+Number(info.d1Entries||0).toLocaleString()+
-        " · Sheet Sent: "+Number(counts.SENT||0).toLocaleString()+
-        " · Pending: "+Number(info.pending||0).toLocaleString()+
-        " · Retry: "+Number(counts.RETRY||0).toLocaleString()+
-        " · Review: "+Number(counts.REVIEW||0).toLocaleString()+
-        (info.lastError?" · Last error: "+String(info.lastError).slice(0,180):"");
-      adminSheetStatusLoadedAt=Date.now();
-    }catch(error){
-      host.textContent="Google Sheet status unavailable: "+String(error.message||error);
-    }finally{adminSheetStatusInFlight=false;}
-  }
+  async function refreshAdminSheetSyncStatus() { /* Admin-only UI absent in Staff edition. */ }
 
 
 
-  function renderAdminCloudSyncStatus() {
-    const state = document.getElementById("adminCloudSyncState");
-    const button = document.getElementById("adminSyncDashboardBtn");
-    if (!state || !button) return;
-    button.classList.remove("hidden");
-    // Explicit admin-only Telegram test; no credentials are exposed to the browser.
-    let telegramTest = document.getElementById("adminTelegramTestBtn");
-    if (!telegramTest) {
-      telegramTest = document.createElement("button");
-      telegramTest.id = "adminTelegramTestBtn";
-      telegramTest.type = "button";
-      telegramTest.className = button.className;
-      telegramTest.textContent = "TEST TELEGRAM";
-      const result = document.createElement("p");
-      result.id = "adminTelegramTestResult";
-      button.insertAdjacentElement("afterend", telegramTest);
-      telegramTest.insertAdjacentElement("afterend", result);
-      telegramTest.addEventListener("click", async () => {
-        telegramTest.disabled = true;
-        result.textContent = "Testing Telegram...";
-        try {
-          const response = await callCloudApi("telegramTest", {});
-          result.textContent = response.message || "Telegram accepted the test message. Check your chat.";
-        } catch (error) {
-          result.textContent = "Telegram test failed: " + String(error.message || error);
-        } finally {
-          telegramTest.disabled = false;
-        }
-      });
-    }
-    if (String(getCurrentStaff()?.role || "").toUpperCase() === "ADMIN") refreshAdminSheetSyncStatus();
-    if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") {
-      state.textContent = "Saved on this device · Pending Cloud Sync. Keep browser data until Synced.";
-      state.classList.add("error-msg");
-    } else {
-      state.textContent = "Press Sync Now to check and synchronize all data.";
-      state.classList.remove("error-msg");
-    }
-  }
+  function renderAdminCloudSyncStatus() { /* Admin-only UI absent in Staff edition. */ }
 
-  function renderAdminSyncResult() {
-    const host = document.getElementById("adminSyncDashboardStatus");
-    if (!host) return;
-    const groups = [
-      ["Staff", readJSON(STORAGE_KEYS.STAFF, []).length],
-      ["Entries / View Management", readJSON(STORAGE_KEYS.ENTRIES, []).length],
-      ["Associates", Object.keys(readJSON(STORAGE_KEYS.AGENTS, {})).length],
-      ["Payments", readJSON(STORAGE_KEYS.PAYMENTS, []).length],
-      ["Staff Salary", readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []).length],
-      ["Attendance", readJSON(STORAGE_KEYS.ATTENDANCE, []).length],
-      ["Investments", readJSON(STORAGE_KEYS.INVESTMENTS, []).length],
-      ["Weekly Fund", readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []).length],
-      ["Weekly Closing", readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, []).length]
-    ];
-    host.innerHTML = '<div class="cloud-sync-result-title">SYNC DETAILS</div>' +
-      groups.map(([name, count]) => '<div class="cloud-sync-result-row"><span>' + escapeHtml(name) + '</span><strong>' + Number(count).toLocaleString() + ' records · Synced</strong></div>').join("") +
-      '<div class="cloud-sync-already">✓ Already Synced</div>';
-  }
+  function renderAdminSyncResult() { /* Admin-only UI absent in Staff edition. */ }
 
   function refreshAllViews() {
     updateCounters();
@@ -6907,28 +6334,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   // Server-backed admin logs. Keep report results in memory; never overwrite the live business cache.
   let adminReportLogs={loginActivity:[],auditHistory:[]};
-  function renderAdminHistory(kind) {
-    if (String(getCurrentStaff()?.role).toUpperCase()!=="ADMIN") return;
-    const login=kind==="login", host=document.getElementById(login?"loginActivityResults":"auditHistoryResults");
-    const query=(document.getElementById(login?"loginActivitySearch":"auditHistorySearch")?.value||"").trim().toLowerCase();
-    if(!host) return;
-    const source=adminReportLogs[login?"loginActivity":"auditHistory"];
-    const rows=(Array.isArray(source)?source:[]).slice().reverse().filter(r=>JSON.stringify(r).toLowerCase().includes(query));
-    host.innerHTML=rows.length?rows.map(r=>'<div class="entry-item"><strong>'+escapeHtml(r.staffName||r.staffId||"—")+' · '+escapeHtml(login?r.status:r.action)+'</strong><div class="entry-meta">'+escapeHtml(r.timestamp||"")+' · '+escapeHtml(r.role||"")+'</div><div>'+escapeHtml(login?[r.mobileNumber,r.device,r.reason].filter(Boolean).join(" · "):[r.recordType,r.recordId,r.customerName,r.associateName,r.summary].filter(Boolean).join(" · "))+'</div></div>').join(""):'<div class="empty-state">No matching activity found.</div>';
-  }
+  function renderAdminHistory() { /* Admin-only UI absent in Staff edition. */ }
   function renderLoginActivityTab(){renderAdminHistory("login");}
   function renderAuditHistoryTab(){renderAdminHistory("audit");}
-  async function loadAdminReportLogs(view) {
-    if(view==="daily"){renderDailyClosingTab();return;}
-    if(String(getCurrentStaff()?.role).toUpperCase()!=="ADMIN")return;
-    const host=document.getElementById(view==="audit"?"auditHistoryResults":"loginActivityResults");
-    try{
-      const response=await callCloudApi("adminReportsLoad");
-      const data=response.data||{};
-      adminReportLogs={loginActivity:data.loginActivity||[],auditHistory:data.auditHistory||[]};
-      renderAdminHistory(view);
-    }catch(error){if(host)host.innerHTML='<div class="empty-state">'+escapeHtml(error.message||"Could not load server activity.")+'</div>';showToast(error.message,"error");}
-  }
+  async function loadAdminReportLogs() { /* Admin-only UI absent in Staff edition. */ }
   async function downloadCrystalEntryReport(){
     try { await ensureReportLibraries(); } catch(error) { showToast(error.message,"error"); return; }
     const mode=document.getElementById("crystalReportPeriod").value, today=todayDateKey(), date=new Date(today+"T12:00:00");
