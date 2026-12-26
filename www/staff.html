@@ -1227,7 +1227,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       const title=document.createElement("span");title.className="quick-report-name";title.textContent="BGL";
       const info=document.createElement("span");info.className="quick-report-counts";
       for(const [label,key] of [["BGL AMT","bglAmount"],["BGL DEP","bglDeposit"]]){
-        const cell=document.createElement("span");cell.className="quick-report-orb";cell.dataset.label=label;
+        const cell=document.createElement("span");cell.className="bgl-crystal-value";cell.dataset.label=label;
         cell.textContent="₹"+rows.reduce((sum,e)=>sum+(Number(e[key])||0),0).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
       }
       card.append(title,info);grid.appendChild(card);
@@ -1498,6 +1498,21 @@ html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{width:auto!
 html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy strong{font-size:clamp(15px,5vw,3.3dvh)!important}
 html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy>span{font-size:clamp(10px,3.1vw,14px)!important}
 }
+</style><style id="report-triple-crystal-v77">
+html body #mainApp #tabDue#tabDue #quickReportGrid{gap:8px!important;padding:5px 7px 8px!important;overflow:visible!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-card{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;border-radius:16px!important;padding:5px!important;gap:4px!important;box-shadow:inset 0 0 0 2px #b6d3eb,inset 0 3px 5px white,0 0 5px #668dbb88,0 6px 8px -1px #345c8399!important;overflow:visible!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-name{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;border-radius:10px!important;flex:1 1 0!important;min-height:0!important;max-height:54%!important;font-family:Arial Black,Arial,sans-serif!important;font-weight:1000!important;-webkit-text-stroke:.35px currentColor;font-size:clamp(11px,min(29cqh,12cqw),38px)!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;padding:1px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts{width:100%!important;flex:1 1 0!important;min-height:0!important;max-height:43%!important;gap:4px!important;align-items:stretch!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb,html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;border-radius:8px!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;padding:1px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:clamp(8px,min(15cqh,9cqw),22px)!important;line-height:1!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{flex-direction:column!important;gap:1px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb:after,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:after{font-size:clamp(5px,min(8cqh,5cqw),10px)!important;line-height:1!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-serial{display:none!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important;display:grid!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{white-space:nowrap!important;font-size:clamp(7px,min(13cqh,6.8cqw),19px)!important;color:#0865cf!important;font-weight:900!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:last-child{color:#078447!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:after{content:attr(data-label);font-weight:800}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{width:100%!important;flex-direction:row!important;gap:1px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line svg.bank-digit{width:clamp(4px,5cqw,15px)!important}
 </style></body>
 </html>
 
