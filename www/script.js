@@ -626,6 +626,8 @@
       const associateWaived = monthPayments.filter(item => item.type === "waiver").reduce((sum, item) => sum + (Number(item.waivedAmount) || 0), 0);
       writeJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, {
         month: summaryMonth,
+        workingDays: new Set(monthRows.filter(e=>["agent","bank","bgl"].includes(e.type)).map(recordDateKey).filter(Boolean)).size,
+        associateExecuted: assocRows.filter(e=>e.status!=="Rejected").length,
         associateEntries: assocRows.length,
         associateValid: validAssoc.length,
         associateRejected: assocRows.filter(item => item.status === "Rejected").length,
@@ -1733,6 +1735,23 @@ function ensureAgentRegistered(agentName) {
     }
 
 
+    const monthlyHost=document.getElementById("deskMonthlyCards");
+    if(monthlyHost){
+      const labels=["ASSOC","AMT","BANK","AMT","TOTAL","AMT","COLL.","DUES","BGL AMT","BGL DEP","BGL DUE","EXP."];
+      monthlyHost.querySelectorAll(".desk-metric-card").forEach((card,i)=>{
+        const copy=card.querySelector(".crystal-kpi-copy"), icon=card.querySelector(".crystal-kpi-icon"), label=copy?.querySelector("span");
+        if(label&&icon){label.textContent=labels[i]||label.textContent;label.prepend(icon);}
+      });
+      let capsule=document.getElementById("deskAverageCapsule");
+      if(!capsule){capsule=document.createElement("div");capsule.id="deskAverageCapsule";monthlyHost.after(capsule);}
+      const m=staffSummary?.month===today.slice(0,7)?staffSummary:null;
+      const rows= m?[]:accountingRecords(periods[2].start,periods[2].end).entries;
+      const days=m?Number(m.workingDays||0):new Set(rows.filter(e=>["agent","bank","bgl"].includes(e.type)).map(recordDateKey).filter(Boolean)).size;
+      const executed=m?Number(m.associateExecuted??m.associateValid??0):rows.filter(e=>e.type==="agent"&&e.status!=="Rejected").length;
+      const vals=Array.from(monthlyHost.querySelectorAll(".crystal-kpi-copy strong")).map(e=>Number(e.textContent.replace(/[^0-9.-]/g,""))||0);
+      const net=vals[5]-vals[9]-vals[11];
+      capsule.innerHTML='<span>AVG ASSOC '+(days?(executed/days).toLocaleString("en-IN",{maximumFractionDigits:2}):"—")+'</span><b>✦ A.S. INFOTECH ✦</b><span>AVG NET '+(days?"₹"+(net/days).toLocaleString("en-IN",{maximumFractionDigits:2}):"—")+'</span>';
+    }
     const mode = "monthly";
     document.querySelectorAll("#tabDashboard .desk-period-tab").forEach(button => {
       const active = button.dataset.reportPeriod === mode;
