@@ -6046,9 +6046,23 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     return batches;
   }
 
+  window.asAppHealth = async () => {
+    let ms="—",db="Not verified",status="Offline",note="Internet connection required for cloud check.";
+    if(navigator.onLine){
+      const start=performance.now();
+      try { await callCloudApi("dataRevision", {}); ms=Math.round(performance.now()-start)+" ms";db="Read OK";status="Check passed";note="Read-only API check; not a full database audit."; }
+      catch(e){ms=Math.round(performance.now()-start)+" ms";status="Check failed";note=String(e?.message||"API unavailable").slice(0,150);}
+    }
+    let cache="Unavailable";
+    try{let bytes=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("as_"))bytes+=2*(k.length+(localStorage.getItem(k)||"").length);}cache=(bytes/1048576).toFixed(2)+" MB";}catch{}
+    const nav=performance.getEntriesByType("navigation")[0];
+    const load=nav&&nav.domContentLoadedEventEnd>0?(nav.domContentLoadedEventEnd/1000).toFixed(2)+" s":"Unavailable";
+    const history=readPerformanceHistory();
+    return {ms,db,cache,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note:note+" Local data excludes IndexedDB and image cache."};
+  };
   window.asSettingsHealth = async () => {
     let cloud="Not verified", bgl="Unknown";
-    try { if(navigator.onLine){await callCloudApi("revision");cloud="Reachable";}else cloud="Offline"; } catch {}
+    try { if(navigator.onLine){await callCloudApi("dataRevision", {});cloud="Reachable";}else cloud="Offline"; } catch {}
     try { bgl=(await getBglQueueItems()).length; } catch {}
     return {cloud,bgl,last:localStorage.getItem("as_last_confirmed_sync")};
   };

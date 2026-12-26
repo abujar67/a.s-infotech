@@ -8,11 +8,11 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=crystal5" />
   <title>AS Aadhaar Desk</title>
-  <link rel="stylesheet" href="style.css?v=2.1.3" />
-  <link rel="stylesheet" href="ui-refresh.css?v=2.1.3" />
-  <link rel="stylesheet" href="crystal.css?v=2.1.3" />
-  <link rel="stylesheet" href="deep-crystal.css?v=2.1.3" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.1.3" />
+  <link rel="stylesheet" href="style.css?v=2.1.4" />
+  <link rel="stylesheet" href="ui-refresh.css?v=2.1.4" />
+  <link rel="stylesheet" href="crystal.css?v=2.1.4" />
+  <link rel="stylesheet" href="deep-crystal.css?v=2.1.4" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.1.4" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
@@ -565,7 +565,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.1.3";
+ const version="V2.1.4";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -655,7 +655,7 @@ document.addEventListener("DOMContentLoaded",()=>{
           <div class="admin-support-title"><span class="support-shield" aria-hidden="true">✦</span> ADMINISTRATIVE SUPPORT</div>
           <div class="admin-founder-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-7 5 7 4-3-2 12H5L3 8Z"></path><path d="M5 17h14M8 20h8"></path></svg><span>Dulcis Puer Rex</span></div>
           <a class="admin-whatsapp-link" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer" aria-label="Contact Admin on WhatsApp at 9144607467">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.3-4.7A8.5 8.5 0 1 1 20.5 11.8Z"></path><path d="M8.3 7.8c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.2.1.3.3.3.5 0 .3-.2 1.1-.7 1.5-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.9-3.8-2.1-1.1-1-2-2.4-2.2-3.4-.2-.9.1-1.8.6-2.7Z"></path></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.3-4.7A8.5 8.5 0 1 1 20.5 11.8Z"></path><path d="M8.3 7.8c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.2.1.4.3.3.5 0 .3-.2 1.1-.7 1.5-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.9-3.8-2.1-1.1-1-2-2.4-2.2-3.4-.2-.9.1-1.8.6-2.7Z"></path></svg>
             <span>9144607467</span>
           </a>
         </div>
@@ -959,7 +959,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     <section id="staffSettingsPanel" class="tab-panel hidden" aria-label="Settings">
 <h2 class="staff-settings-title">Settings</h2><div class="staff-settings-grid">
 <button type="button" class="staff-settings-card setting-profile" data-staff-setting="profile"><span aria-hidden="true">👤</span><strong>My Profile</strong></button>
-<button type="button" class="staff-settings-card setting-sync" data-staff-setting="refresh"><span aria-hidden="true">↻</span><strong>Data Refresh</strong></button>
+<button type="button" class="staff-settings-card setting-sync" data-staff-setting="apphealth"><span aria-hidden="true">♥</span><strong>App Health</strong></button>
 <button type="button" class="staff-settings-card setting-health" data-staff-setting="health"><span aria-hidden="true">☁</span><strong>Sync &amp; Connection</strong></button>
 <button type="button" class="staff-settings-card setting-profile" data-staff-setting="security"><span aria-hidden="true">🔒</span><strong>Login &amp; Security</strong></button>
 <button type="button" class="staff-settings-card setting-sync" data-staff-setting="update"><span aria-hidden="true">↓</span><strong>App Update</strong></button>
@@ -1089,11 +1089,11 @@ document.addEventListener("DOMContentLoaded",()=>{
 </script>
 
 
-<script src="script.js?v=2.1.3"></script>
-<script src="entry-scroll-fit.js?v=2.1.3"></script>
+<script src="script.js?v=2.1.4"></script>
+<script src="entry-scroll-fit.js?v=2.1.4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.1.3-staff-pure').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.1.4-staff-pure').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1328,7 +1328,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.1.3";let mode="",token=0;
+  const current="2.1.4";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
@@ -1342,9 +1342,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   }
   function profile(){let p={};try{p=JSON.parse(localStorage.getItem("as_current_staff")||"{}")||{}}catch{}draw("profile","◆ STAFF IDENTITY",[["Name",p.name],["Role",p.role],["Bank",p.bankName||p.bank,true],["Branch",p.branchName||p.branch],["Mobile",p.mobileNumber],["Staff ID",p.customId||p.id,true]]);}
   async function health(){const t=++token;draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Cloud sync",pending()?"PENDING":"No pending flag"],["Supabase","Checking…"],["BGL queue","Checking…"]]);try{const s=await window.asSettingsHealth();if(t!==token||mode!=="health")return;draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase",s.cloud],["Pending sync",pending()?"YES":"NO"],["BGL queue",s.bgl],["Last confirmed sync",s.last||"Not recorded",true]],"Pending status is device-local.",["SYNC NOW",async()=>{try{await window.asSettingsSync()}catch{}if(mode==="health")health()}]);}catch{if(t===token)draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Cloud sync",pending()?"PENDING":"Unknown"]],"Unable to verify cloud status.");}}
+  async function apphealth(){const t=++token;draw("health","◆ APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("health","◆ APP HEALTH",[["API response",s.ms],["Database",s.db],["Local data",s.cache],["App status",s.status],["Page load",s.load],["API errors (last 20)",s.errors]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("health","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
   const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]}return false};
   async function version(){const t=++token;draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Checking…"]]);try{const r=await fetch("./app-version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Version unavailable");const v=(await r.json()).version;if(!/^\d+\.\d+\.\d+$/.test(v))throw Error("Invalid version");if(t!==token||mode!=="update")return;const available=newer(v,current);draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],available?"New update available":newer(current,v)?"Server release is older than this app.":"You are up to date",available?["UPDATE NOW",async()=>{try{if(!navigator.onLine)throw Error("Connect to the internet first");draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],"Checking pending data…");await window.asSettingsSync();if(pending())throw Error("Pending sync remains");const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();location.reload()}catch(e){draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],e.message,["RETRY",version])}}]:["CHECK AGAIN",version]);}catch{if(t===token&&mode==="update")draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Unavailable"]],"Could not verify latest version.",["RETRY",version]);}}
-  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="update")version();else if(mode==="security")draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Admin managed"]]);else if(mode==="refresh"){draw("profile","◆ DATA REFRESH",[["Status","Loading latest data",true]]);document.getElementById("globalRefreshButton")?.click()}else if(mode==="logout"){document.getElementById("accountMenuLogout")?.click();}});
+  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="update")version();else if(mode==="security")draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Admin managed"]]);else if(mode==="apphealth")apphealth();else if(mode==="logout"){document.getElementById("accountMenuLogout")?.click();}});
   window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);
   ["online","offline"].forEach(x=>window.addEventListener(x,()=>{if(mode==="health"&&!panel.classList.contains("hidden"))health()}));
   profile();
