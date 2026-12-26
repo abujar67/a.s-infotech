@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const read = file => fs.readFileSync(file, "utf8");
+const js = read("www/script.js");
+const html = read("www/index.html");
+const staff = read("www/staff.html");
+const sw = read("www/sw.js");
+const backend = read("supabase/functions/app-api/index.ts");
+let verified = 0;
+const check = (condition, message) => { assert.ok(condition, message); verified++; };
+
+for (const [name, source] of [["script.js", js], ["sw.js", sw], ["entry-scroll-fit.js", read("www/entry-scroll-fit.js")]]) {
+  new vm.Script(source, { filename: name });
+  verified++;
+}
+for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
+  let count = 0;
+  for (const match of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc\s*=/.test(match[1])) continue;
+    new vm.Script(match[2], { filename: name + " inline script " + count });
+    count++;
+  }
+  check(count >= 10, name + ": expected active inline scripts");
+  const ids = new Set([...source.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
+  for (const id of ["loginPin","loginForm","tabDashboard","tabEntry","tabPayment","tabDue",
+                    "formAgentEntry","formBankEntry","formBglEntry","formExpenseEntry",
+                    "paymentForm","bottomNav","deskDailyCards","deskWeeklyCards","deskMonthlyCards","deskBglCards"]) {
+    check(ids.has(id), name + ": missing required " + id);
+  }
+  check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
+  check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
+  check(source.includes("V2.1.1"), name + ": release not updated");
+}
+const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
+for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
+  check(elementIds.has(m[1]), "Unprotected listener is missing DOM node: " + m[1]);
+}
+const core = ["handleLogin","handleAgentEntrySubmit","handleBankEntrySubmit","handleBglEntrySubmit",
+              "handleExpenseEntrySubmit","handlePaymentSubmit","refreshCloudSharedData",
+              "syncAppData","processBglUploadQueue","renderCompactDeskDashboard","renderDashboard"];
+for (const name of core) check(js.includes("function " + name + "("), "Critical function missing: " + name);
+
+for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
+                    "www/mobile-login-nav.css","www/ui-refresh.css"]) {
+  const css = read(path);
+  let depth = 0, quote = "", escaped = false, comment = false;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i], next = css[i + 1];
+    if (comment) { if (c === "*" && next === "/") { comment = false; i++; } continue; }
+    if (quote) { if (escaped) escaped = false; else if (c === "\\") escaped = true; else if (c === quote) quote = ""; continue; }
+    if (c === "/" && next === "*") { comment = true; i++; continue; }
+    if (c === "'" || c === '"') { quote = c; continue; }
+    if (c === "{") depth++;
+    if (c === "}") depth--;
+    check(depth >= 0, path + " has extra close brace");
+  }
+  check(depth === 0, path + " has unmatched braces");
+}
+check(sw.includes("2.1.1") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
+                     "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
+  check(sw.includes(asset + "?v=2.1.1"), "Service Worker missing versioned asset: " + asset);
+}
+check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
+check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
+check(js.includes("deleteBglQueueItem(item.id)") && js.includes('result.success !== true'),
+      "BGL upload acknowledgement guard missing");
+check(js.includes("snapshot?.entries") && js.includes("snapshot?.payments"),
+      "Desk snapshot optimization missing");
+check(js.includes("staffSession ? 15000 : 60000"), "Staff refresh throttling missing");
+check(js.includes("await ensureReportLibraries()"), "On-demand PDF library loader missing");
+
+function extract(name) {
+  const pos = js.search(new RegExp("^  (?:async )?function " + name + "\\(", "m"));
+  assert.ok(pos >= 0, "Function definition missing: " + name);
+  const end = js.indexOf("\n  }", pos);
+  assert.ok(end > pos, "No function end: " + name);
+  return js.slice(pos, end + 4);
+}
+const batchFn = vm.runInNewContext(extract("staffSyncBatches") + "\nstaffSyncBatches;");
+const entries = Array.from({length:451}, (_,i)=>({id:"E" + i}));
+const payments = Array.from({length:222}, (_,i)=>({id:"P" + i}));
+const batches = batchFn(entries, payments);
+check(batches.length === 3, "451 entry batch count");
+check(batches.every(x=>x.entries.length <= 200 && x.payments.length <= 200), "oversized Staff sync batch");
+check(batches.flatMap(x=>x.entries).map(x=>x.id).join(",") === entries.map(x=>x.id).join(","),
+      "Offline entry batch missing or duplicated");
+check(batches.flatMap(x=>x.payments).map(x=>x.id).join(",") === payments.map(x=>x.id).join(","),
+      "Payment batch missing or duplicated");
+check(batchFn([],[]).length === 0, "Empty queue should avoid needless API calls");
+
+const accounting = vm.runInNewContext(extract("accountingRecords") + "\naccountingRecords;", {
+  STORAGE_KEYS: {ENTRIES:"entries", PAYMENTS:"payments"},
+  dateInRange: (date,start,end)=>date >= start && date <= end,
+  getAgentStatsMap: ()=>({}),
+  getEntryAmount: e => Number(e.amount || 0),
+  readJSON: ()=>{throw Error("The Desk snapshot must not read localStorage repeatedly");}
+});
+const snapshot = {entries:[{dateKey:"2026-12-25",amount:250},{dateKey:"2026-12-26",amount:100}],
+  payments:[{dateKey:"2026-12-25",amount:110},{dateKey:"2026-12-26",amount:90}],statsMap:{}};
+const result = accounting("2026-12-25","2026-12-25",snapshot);
+check(result.entries.length === 1 && result.payments.length === 1, "Scoped daily accounting failed");
+check(result.amount === 250 && result.paid === 110, "Scoped totals were changed");
+
+const rows = {
+  staff:[{id:"S1",value:{id:"S1",name:"STAFF"}}],
+  entries:Array.from({length:1103},(_,i)=>({id:"E"+String(i).padStart(5,"0"),
+    value:{id:"E"+i,dateKey:"2026-12-26",amount:1}})),
+  agents:[{id:"ASSOC",value:{name:"ASSOC",rate:250}}],
+  payments:[{id:"PAY1",value:{id:"PAY1",amount:70}}]
+};
+const requested = [];
+const loadCloudPages = vm.runInNewContext(extract("loadCloudPages") + "\nloadCloudPages;", {
+  APP_MODE:"staff", Date, Promise,
+  todayDateKey: ()=>"2026-12-26",
+  callCloudApi: async (action,payload)=>{
+    assert.equal(action,"loadPage");
+    const items = rows[payload.collection];
+    assert.ok(items, "Staff requested an Admin-only collection");
+    const start = payload.after ? items.findIndex(x=>x.id === payload.after)+1 : 0;
+    const page = items.slice(start,start+500);
+    requested.push(payload.collection);
+    return {rows:page,next:page.length===500 ? page[page.length-1].id : null};
+  }
+});
+const loaded = await loadCloudPages({staffOnly:true});
+check(loaded.entries.length === 1103, "Cloud pagination dropped Staff rows");
+check(loaded.staff.length === 1 && loaded.payments.length === 1, "Cloud collections mismatch");
+check(Object.keys(loaded.agents).length === 1, "Associate registry missing");
+check(requested.filter(x=>x === "entries").length === 3, "Cloud pagination did not advance");
+check(requested.every(x=>["staff","entries","agents","payments"].includes(x)), "Admin data requested by Staff");
+
+check(backend.includes('if(ADMIN_ONLY.has(name))return json({success:true,rows:[],next:null});'),
+      "Server Admin-only pagination guard missing");
+check(backend.includes('query=query.gt("record_id",cursor)'),
+      "Backend stable keyset cursor missing");
+check(backend.includes('sameBranch(value,user,staffRows)'),
+      "Backend branch visibility check missing");
+check(backend.includes('if(page.length===pageSize){filled=true;break;}'),
+      "Backend must stop at page size");
+check(js.indexOf("for (const batch of staffSyncBatches") < js.indexOf("writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS"),
+      "Server must confirm all Staff batches before marking entry IDs as synced");
+
+console.log("V2.1.1 Staff static and isolated behavior checks passed (" + verified + " assertions).");

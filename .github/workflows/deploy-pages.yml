@@ -36,6 +36,7 @@ jobs:
           test ! -e www/setup-admin.html
           ! grep -q 'id="adminPanelModal"' www/index.html
           ! grep -q 'id="adminPanelModal"' www/staff.html
+          node scripts/verify-staff-v2.1.1.mjs
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
