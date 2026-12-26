@@ -2620,25 +2620,10 @@ function handleAgentEntrySubmit(e) {
     const activeStatusBtn = document.querySelector("#agentStatusGroup .status-btn.active");
     const status = activeStatusBtn ? activeStatusBtn.dataset.status : "";
 
-    if (!customerName) {
-      showToast("Please enter Customer Name.", "error");
-      return;
-    }
-
-    if (workDetails.length === 0) {
-      showToast("Please select at least one Work Detail.", "error");
-      return;
-    }
-
-    if (!status) {
-      showToast("Please select Entry Status.", "error");
-      return;
-    }
-
-    if (!agentName) {
-      showToast("Please enter Associate name.", "error");
-      return;
-    }
+    const missing=[["agentCustomerName",!customerName,"Please enter Customer Name."],["agentWorkChips",!workDetails.length,"Please select at least one Work Detail."],["agentStatusGroup",!status,"Please select Entry Status."],["agentNameInput",!agentName,"Please enter Associate name."]];
+    missing.forEach(([id,bad])=>{const field=document.getElementById(id);field?.classList.toggle("entry-required-warning",bad);if(bad)field?.setAttribute("aria-invalid","true");else field?.removeAttribute("aria-invalid");});
+    const firstMissing=missing.find(item=>item[1]);
+    if(firstMissing){showToast(firstMissing[2],"error");return;}
 
     const selectedAgentKey = normalizeKey(agentName);
     const registeredAgentName = getRegisteredAgentName(agentName);
@@ -8279,3 +8264,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
   });
 })();
+
+document.addEventListener("input",event=>{const field=event.target;if(field?.matches?.("#agentCustomerName,#agentNameInput")&&field.value.trim()){field.classList.remove("entry-required-warning");field.removeAttribute("aria-invalid");}});
+document.addEventListener("click",event=>{const group=event.target.closest?.("#agentWorkChips,#agentStatusGroup");if(!group)return;setTimeout(()=>{const selected=group.id==="agentWorkChips"?group.querySelector(".active,.selected,[aria-pressed=true],input:checked"):group.querySelector(".status-btn.active");if(selected){group.classList.remove("entry-required-warning");group.removeAttribute("aria-invalid");}},0);});
