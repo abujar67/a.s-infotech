@@ -42,7 +42,6 @@ body {
   padding-bottom: 78px;
 }
 
-/* Header */
 .app-header {
   background: linear-gradient(135deg, var(--primary), var(--primary-light));
   color: #ffffff;
@@ -128,7 +127,6 @@ body {
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* Toast */
 .toast {
   position: fixed;
   top: 72px;
@@ -154,7 +152,6 @@ body {
   background: var(--danger);
 }
 
-/* Sections & Cards */
 .screen-section,
 .main-app {
   padding: 14px;
@@ -206,7 +203,6 @@ body {
   color: var(--muted);
 }
 
-/* Forms */
 .form-group {
   margin-bottom: 12px;
 }
@@ -269,7 +265,6 @@ select:focus {
   margin-bottom: 10px;
 }
 
-/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -337,7 +332,6 @@ select:focus {
   margin-top: 8px;
 }
 
-/* Counters */
 .counters-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -366,7 +360,6 @@ select:focus {
   color: var(--primary);
 }
 
-/* Mode Switcher & Subtabs */
 .mode-switcher,
 .subtab-switcher,
 .admin-tabs {
@@ -401,7 +394,6 @@ select:focus {
   border-color: var(--primary);
 }
 
-/* Work Detail Chips & Status Toggle */
 .chips-group {
   display: flex;
   flex-wrap: nowrap;
@@ -465,7 +457,6 @@ select:focus {
   font-weight: 500;
 }
 
-/* Compact Account Ledger controls */
 .ledger-kind-buttons,
 .ledger-picker-download-row {
   gap: 4px !important;
@@ -486,7 +477,6 @@ select:focus {
   padding: 6px 8px;
 }
 
-/* View Filters & Summary */
 .filter-card {
   display: flex;
   flex-direction: column;
@@ -525,7 +515,6 @@ select:focus {
   color: var(--primary);
 }
 
-/* Entries & Lists */
 .entries-list,
 .agent-summary-list,
 .due-summary-list,
@@ -628,7 +617,6 @@ select:focus {
   border: 1px dashed var(--border);
 }
 
-/* Fixed Bottom Navigation */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -669,7 +657,6 @@ select:focus {
   border-top-color: var(--primary);
 }
 
-/* Modals */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -800,7 +787,6 @@ select:focus {
   color: var(--text);
 }
 
-/* Premium banking workspace */
 html {
   min-height: 100%;
   background: var(--bg);
@@ -2206,7 +2192,6 @@ input[type="file"]::file-selector-button {
   }
 }
 
-/* Version 2 accounting workspace */
 .app-container {
   max-width: 1280px;
 }
@@ -2588,7 +2573,6 @@ input[type="file"]::file-selector-button {
   }
 }
 
-/* Compact entry workspace and three-tab mobile navigation */
 .bottom-nav {
   position: fixed;
   top: auto;
@@ -2814,7 +2798,6 @@ input[type="file"]::file-selector-button {
   }
 }
 
-/* Five compact destinations fit the fixed app navigation on phone and tablet. */
 .bottom-nav {
   position: fixed;
   top: auto;
@@ -2978,7 +2961,6 @@ input[type="file"]::file-selector-button {
   object-fit: cover;
 }
 
-/* Keep entry controls compact and leave the full form scrollable on phones. */
 #tabEntry .mode-switcher {
   gap: 6px;
   margin-bottom: 8px;
@@ -3110,11 +3092,8 @@ body.keyboard-open .desk-sync-footer {
   }
 }
 
-/* Removed obsolete custom suggestion-list styles; Associate uses native datalist. */
-/* Premium Admin Control Center */
 .admin-control-home{padding:4px 0 14px}.admin-welcome{padding:12px 4px 18px}.admin-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#6682a8}.admin-welcome h4{font-size:23px;margin:6px 0;color:#10294c}.admin-welcome p{font-size:12px;color:#77869a;margin:0}.admin-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.admin-control-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;min-height:145px;padding:16px 14px;border:1px solid #e4eaf2;border-radius:17px;background:linear-gradient(150deg,#fff,#f7f9fc);box-shadow:0 5px 15px rgba(20,43,75,.055);color:#142b4b;cursor:pointer}.admin-control-card:active{transform:scale(.98)}.admin-control-card.active{border-color:#9bb8df;box-shadow:0 0 0 2px #e7effa}.admin-control-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e7effb;color:#234d85;font-size:22px;font-weight:700}.agent-icon{background:#e7f6ef;color:#25805b}.salary-icon{background:#fff2df;color:#a46b16}.report-icon{background:#e8e8fb;color:#5557a3}.settings-icon{background:#edf0f5;color:#58677b}.sync-icon{background:#e0f4f5;color:#217c83}.admin-control-card strong{font-size:13px}.admin-control-card small{font-size:10px;line-height:1.45;color:#7b8798}.admin-card-arrow{position:absolute;right:13px;top:15px;color:#8c9bb0;font-size:23px}.admin-section-top{display:flex;align-items:center;gap:12px;padding:10px 0 16px;color:#18345a;font-weight:700}.admin-back-btn{border:0;background:#eaf0f8;border-radius:10px;padding:9px 12px;color:#244a7d;font-weight:700}.admin-report-shortcuts{display:grid;gap:9px}.admin-report-shortcuts div,.admin-setting-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#f4f7fb}.admin-report-shortcuts span,.admin-setting-row span{font-size:12px;color:#738198}.admin-report-shortcuts strong,.admin-setting-row strong{font-size:12px;color:#1a3558;text-align:right}@media(max-width:380px){.admin-control-grid{gap:8px}.admin-control-card{padding:13px 11px;min-height:135px}}
 
-/* Premium compact banking Admin UI refresh */
 .admin-panel-modal .modal-card,.admin-panel-modal .modal-content{border-radius:22px!important}
 #adminPanelModal .modal-card{background:#f5f8fc;border:1px solid #dbe5f1;box-shadow:0 22px 65px rgba(8,27,57,.28)}
 #adminPanelModal .modal-header{background:linear-gradient(120deg,#0b2145,#163e70);color:#fff;border-radius:20px 20px 0 0;padding:18px 20px}
@@ -3132,8 +3111,6 @@ body.keyboard-open .desk-sync-footer {
 #adminPanelModal .btn-primary{background:linear-gradient(120deg,#123563,#1c568c);border:0;border-radius:10px;box-shadow:0 3px 8px rgba(17,55,99,.14)}
 @media(max-width:390px){#adminPanelModal .admin-control-grid{gap:8px}#adminPanelModal .admin-control-card{min-height:116px;padding:11px}#adminPanelModal .admin-control-card strong{font-size:12px}}
 
-
-/* Four-section Entry Center */
 .entry-type-picker {
   max-width: 760px;
   margin: 4px auto 18px;
@@ -3191,8 +3168,6 @@ body.keyboard-open .desk-sync-footer {
   .expense-amount-row { grid-template-columns: minmax(72px, 1fr) 30px minmax(100px, 1fr); gap: 7px; padding: 9px; }
 }
 
-
-/* Staff login refresh: branded header, aligned icon labels, and admin support */
 .login-card {
   width: min(100%, 520px);
   padding: 30px 32px 26px;
@@ -3379,8 +3354,6 @@ body.keyboard-open .desk-sync-footer {
   .login-field-label { font-size: .68rem; }
 }
 
-
-/* Compact staff login layout; field icons only */
 .login-card {
   width: min(100%, 460px);
   padding: 21px 25px 19px;
@@ -3439,8 +3412,6 @@ body.keyboard-open .desk-sync-footer {
   .admin-support-card { margin-top: 11px; padding: 10px 11px; }
 }
 
-
-/* App-wide page scroll lock: keep scrolling inside the content area only. */
 html,
 body {
   width: 100%;
@@ -3498,8 +3469,6 @@ body {
   }
 }
 
-
-/* Modern Glass UI theme — AS Aadhaar Desk */
 :root {
   --primary: #123b78;
   --primary-light: #1678df;
@@ -3641,8 +3610,6 @@ button:active, .btn:active { transform: scale(.985); }
   .bottom-nav { padding-left: 4px; padding-right: 4px; }
 }
 
-
-/* Floating glass bottom navigation with a highlighted center Entry action */
 .bottom-nav {
   left: 50%;
   bottom: max(10px, env(safe-area-inset-bottom));
@@ -3757,7 +3724,6 @@ button:active, .btn:active { transform: scale(.985); }
 .due-list-count {border-radius:999px;padding:3px 9px;background:#fff0f0;color:#d83c45;font-size:.72rem;font-weight:800}
 @media(max-width:420px){.weekly-summary{gap:5px}.weekly-summary .accounting-card{padding:8px 5px}.weekly-summary .accounting-label{font-size:.59rem}.weekly-performance-chart{height:170px}.weekly-bar-pair{height:132px}}
 
-/* Compact four-box daily dashboard */
 #dailyAccountingCards.daily-four-boxes,.daily-four-boxes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .daily-info-box {min-width:0;padding:13px 12px;border:1px solid rgba(112,145,185,.2);border-radius:17px;background:rgba(255,255,255,.76);box-shadow:0 7px 20px rgba(28,67,112,.07);backdrop-filter:blur(12px)}
 .daily-info-box h4 {margin:0 0 9px;color:#245a98;font-size:.76rem;font-weight:900;letter-spacing:.12em}
@@ -3771,7 +3737,6 @@ button:active, .btn:active { transform: scale(.985); }
 .daily-info-box .amount-red {color:#d83c45}
 @media(max-width:360px){#dailyAccountingCards.daily-four-boxes,.daily-four-boxes{gap:7px}.daily-info-box{padding:10px 8px}.daily-info-box>div{font-size:.66rem}.daily-info-box>div strong{font-size:.68rem}}
 
-/* Weekly agent due list: amount / paid / due */
 .weekly-due-head,.weekly-due-row {display:grid;grid-template-columns:minmax(70px,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:6px}
 .weekly-due-head {padding:0 9px 6px;color:#8292a6;font-size:.62rem;font-weight:800;text-align:right}
 .weekly-due-head span:first-child {text-align:left}
@@ -3782,8 +3747,6 @@ button:active, .btn:active { transform: scale(.985); }
 .weekly-due-row .weekly-due-value {color:#d83c45;font-weight:900}
 @media(max-width:380px){.weekly-due-head,.weekly-due-row{grid-template-columns:minmax(58px,1.35fr) repeat(3,minmax(0,1fr));gap:3px;padding-left:6px;padding-right:6px}.weekly-due-row strong{font-size:.64rem}.weekly-due-row span{font-size:.6rem}}
 
-
-/* Mobile dashboard layout and safe scrolling fixes */
 @media (max-width: 600px) {
   .main-app {
     width: 100%;
@@ -3854,8 +3817,6 @@ button:active, .btn:active { transform: scale(.985); }
   .weekly-due-row strong,.weekly-due-row span {font-size:.54rem}
 }
 
-
-/* Agent report date range filters */
 .view-date-filter {
   display: flex;
   flex: 1 1 0;
@@ -3871,15 +3832,11 @@ button:active, .btn:active { transform: scale(.985); }
   min-width: 0;
 }
 
-
-/* GLOBAL UPPERCASE DISPLAY — preserve original stored data */
 body,
 body * {
   text-transform: uppercase !important;
 }
 
-
-/* Horizontal role selector on the shared login screen */
 .login-role-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3929,8 +3886,6 @@ body * {
   .login-role-option span { font-size: .62rem; }
 }
 
-
-/* Modern glass-style role selection for the web login screen */
 .login-card { overflow: hidden; }
 .login-role-picker { margin: 4px 0 18px; }
 .login-role-picker-heading { text-align: center; margin: 0 0 18px; }
@@ -3991,8 +3946,6 @@ body * {
   .login-role-card-icon { width: 43px; height: 43px; flex-basis: 43px; }
 }
 
-
-/* Compact modern login layout: keep role selection visible without scrolling */
 #loginSection {
   min-height: calc(100dvh - 68px);
   padding: 10px 16px;
@@ -4077,8 +4030,6 @@ body * {
   #loginSection .admin-support-card { padding-top: 5px; padding-bottom: 5px; }
 }
 
-
-/* Refined banking-style login: clean surfaces, restrained navy and practical spacing */
 #loginSection {
   min-height: calc(100svh - 64px);
   padding: 12px 18px;
@@ -4261,8 +4212,6 @@ body * {
   #loginSection .admin-support-card { padding-top: 6px; padding-bottom: 6px; }
 }
 
-
-/* AS Aadhaar Desk — premium frosted-glass login presentation */
 #loginSection {
   position: relative;
   isolation: isolate;
@@ -4463,14 +4412,10 @@ body * {
   #loginSection .login-role-card { min-height: 104px; }
 }
 
-
-/* Keep the login screen consistent on desktop and mobile. */
 body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   display: none !important;
 }
 
-
-/* Center the login brand title and subtitle consistently on every screen. */
 #loginSection .login-brand {
   width: 100%;
   display: flex !important;
@@ -4488,8 +4433,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   margin-right: auto;
 }
 
-
-/* ---------- Premium Banking Dashboard Refresh (Dec 2026) ---------- */
 .app-header {
   min-height: 76px;
   padding: 12px 20px;
@@ -4587,8 +4530,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .premium-quick-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
 }
 
-
-/* Final mobile bottom bar sizing: compact buttons and keep sync status visible */
 @media (max-width: 520px) {
   #bottomNav {
     min-height: 54px;
@@ -4629,8 +4570,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   }
 }
 
-
-/* Compact account dropdown anchored to the staff avatar */
 .staff-profile { position: relative; }
 #operatorLogoutAction { cursor: pointer; }
 .account-menu {
@@ -4650,8 +4589,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .account-menu-user small { color:#71839a; font-size:.67rem; font-weight:700; letter-spacing:.06em; }
 .account-menu button { width:100%; margin-top:7px; padding:10px 9px; border:0; border-radius:9px; background:#fff1f1; color:#bd3434; text-align:left; font-size:.78rem; font-weight:800; cursor:pointer; }
 
-
-/* Compact premium identity header: app, bank/branch and signed-in staff */
 .app-header {
   min-height: 68px;
   padding: 9px 16px;
@@ -4734,8 +4671,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .app-header .staff-profile-name { max-width: 72px; }
 }
 
-
-/* Mobile refresh: frosted identity bar, preserving the original app logo */
 @media (max-width: 520px) {
   .app-header {
     min-height: 62px;
@@ -4797,8 +4732,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .app-header .brand-text p { max-width: 50vw; font-size: .53rem; }
 }
 
-
-/* Reliable mobile account popover: position independently of the narrow avatar wrapper */
 @media (max-width: 520px) {
   .app-header { position: sticky; overflow: visible; isolation: auto; }
   .app-header .staff-profile { position: static; max-width: none; overflow: visible; }
@@ -4825,8 +4758,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .app-header .account-menu button { min-height: 42px; font-size: .84rem; }
 }
 
-
-/* TRUE FLOATING GLASS HEADER — detached from screen edges */
 .app-header {
   position: sticky;
   top: 10px;
@@ -4871,7 +4802,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   }
 }
 
-/* Four clear report export actions in the View section */
 .view-export-card { margin-bottom: 14px; }
 .view-export-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .view-export-grid .btn { min-height:46px; white-space:normal; line-height:1.25; }
@@ -4884,9 +4814,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .today-associate-export select { width:100%; min-width:0; min-height:42px; border:1px solid #cbd5e1; border-radius:10px; padding:8px 10px; background:#fff; color:#0f172a; }
 .today-associate-export .btn { width:100%; }
 
-
-/* Compact custom report download panel */
-/* Download Reports shares the same compact layout as Associate Slip. */
 .custom-report-card { padding: 18px; }
 .custom-report-card .form-title { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border,#dbe3ee); }
 .custom-report-card .associate-slip-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center; }
@@ -4898,8 +4825,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .custom-report-card .associate-slip-controls select { min-height:46px; padding:0 8px; font-size:.78rem; }
 }
 
-
-/* Refined two-option AS Aadhaar Desk login */
 #loginSection .login-card {
   position: relative;
   background:
@@ -5008,8 +4933,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   #loginSection .login-role-card-arrow { display: none; }
 }
 
-
-/* Compact Staff Management: separate Add and Manage views */
 .staff-management-switch { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:5px; margin:0 0 12px; border:1px solid #dbe5f1; border-radius:13px; background:#edf3fa; }
 .staff-management-tab { min-height:42px; border:1px solid transparent; border-radius:9px; background:transparent; color:#52657d; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer; }
 .staff-management-tab.active { border-color:#d5e2f1; background:#fff; color:#173e68; box-shadow:0 3px 10px rgba(25,57,91,.09); }
@@ -5022,8 +4945,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 
 .staff-view-back { display:inline-flex; align-items:center; gap:6px; margin:0 0 12px; padding:8px 12px; border:1px solid #d8e3f0; border-radius:9px; background:#f4f8fd; color:#244b76; font-size:.78rem; font-weight:750; cursor:pointer; }
 
-
-/* Dashboard refresh — premium banking analytics layout */
 #tabDashboard {padding-top:12px}
 #tabDashboard .dashboard-topbar {
   display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:12px 16px;
@@ -5089,8 +5010,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .dashboard-blue-title span {font-size:.82rem!important}
 }
 
-
-/* Full Desk dashboard: banking analytics reference layout */
 #tabDashboard .period-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 13px;margin:0 0 10px;border:1px solid #d4e2f2;border-radius:13px;background:#f8fbff}
 #tabDashboard .period-toolbar>label{font-size:.72rem;font-weight:800;color:#526985}
 #tabDashboard .period-toolbar .filter-row{display:flex;gap:6px}
@@ -5155,8 +5074,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
  .dashboard-data-table th,.dashboard-data-table td{padding:7px 6px}
 }
 
-
-/* Exact reference dashboard layout */
 #tabDashboard{display:block;width:100%;color:#102b55}
 #tabDashboard .dashboard-topbar{display:flex;align-items:center;gap:10px;min-height:48px;margin:0 0 8px;padding:8px 13px;border:1px solid #b9cce5;border-radius:14px;background:linear-gradient(100deg,#092e75,#1765b8);color:#fff;box-shadow:0 3px 9px #123b7026}
 #tabDashboard .dashboard-topbar-icon{font-size:1.25rem;color:#fff}
@@ -5225,8 +5142,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 #tabDashboard .dashboard-empty{padding:18px 4px;text-align:center;color:#77869a;font-size:.72rem}
 @media(max-width:680px){#dailyAccountingCards.daily-four-boxes{grid-template-columns:1fr;gap:7px}#tabDashboard .dashboard-chart-grid{grid-template-columns:1fr}#tabDashboard .dashboard-lower-grid{grid-template-columns:1fr}#tabDashboard .dashboard-chart-panel{min-height:195px}}
 
-
-/* Keep dashboard totals panels clean like the reference */
 #tabDashboard .dashboard-total-card .section-heading,
 #tabDashboard .dashboard-total-card .weekly-due-list,
 #tabDashboard .dashboard-total-card .due-list-count,
@@ -5235,8 +5150,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 #tabDashboard .dashboard-total-list .accounting-card:last-child{border-bottom:0}
 #tabDashboard .dashboard-section-title:not(.dashboard-blue-title){display:none}
 
-
-/* Mobile Desk: compact single-screen banking dashboard layout */
 @media (max-width: 760px) {
   #tabDashboard:not(.hidden) { display:block!important; }
   #tabDashboard.hidden { display:none!important; }
@@ -5344,8 +5257,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
  #tabDashboard .daily-bgl-box .daily-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
-
-/* Weekly and Monthly Totals: three compact items in one horizontal row on mobile */
 @media (max-width: 760px) {
   #tabDashboard #weeklyAccountingSummary,
   #tabDashboard #monthlyAccountingCards {
@@ -5384,8 +5295,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   }
 }
 
-
-/* View page: All Entry is a full-width centered button */
 #tabView .subtab-switcher {
   display: flex !important;
   flex-direction: row !important;
@@ -5410,8 +5319,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   font-weight: 800 !important;
 }
 
-
-/* Admin Panel aligned with the main AS Aadhaar Desk form */
 #adminPanelModal .modal-card{
   width:min(100%,850px);
   max-width:850px;
@@ -5487,8 +5394,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   #adminPanelModal .admin-form-box{padding:14px}
 }
 
-
-/* Five-section Admin Panel bottom navigation */
 #adminPanelModal .admin-bottom-nav{position:sticky;bottom:-16px;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:20px -16px -16px;padding:9px 5px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #e2eaf4;background:rgba(255,255,255,.97);box-shadow:0 -7px 20px rgba(27,54,91,.08);backdrop-filter:blur(12px)}
 #adminPanelModal .admin-nav-item{display:flex;min-width:0;min-height:53px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border:0;border-radius:11px;background:transparent;color:#718198;font-size:clamp(8px,2.25vw,10px);font-weight:750;line-height:1.15;text-align:center;cursor:pointer}
 #adminPanelModal .admin-nav-item.active{background:#edf4fd;color:#17477e}
@@ -5501,8 +5406,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 #adminTabSettings .admin-sync-settings{margin-top:14px}
 @media(max-width:380px){#adminPanelModal .admin-bottom-nav{gap:1px;padding-left:2px;padding-right:2px}#adminPanelModal .admin-nav-item{font-size:8px}#adminPanelModal .admin-nav-icon{font-size:18px}}
 
-
-/* Modern login Admin Support panel */
 .login-card .admin-support-card {
   position: relative;
   overflow: hidden;
@@ -5559,8 +5462,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .login-card .admin-whatsapp-link::after { font-size: .57rem; }
 }
 
-
-/* Compact luxury Admin Support card: fits login panel without oversized banner */
 .login-card .admin-support-card{margin:12px 0 0;padding:11px 13px;border:1px solid #d7e3f2;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#f3f7fc 100%);box-shadow:0 4px 12px rgba(13,43,82,.07);color:#18365d}
 .login-card .admin-support-title{display:flex;align-items:center;gap:7px;color:#244c7d;font-size:.66rem;font-weight:800;letter-spacing:.12em}
 .login-card .support-shield{width:21px;height:21px;display:inline-grid;place-items:center;border:1px solid #d5b45a;border-radius:7px;background:#fff8e4;color:#b08a2d;font-size:12px}
@@ -5573,7 +5474,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .login-card .admin-whatsapp-link:hover{background:#087342}
 @media(max-width:520px){.login-card .admin-support-card{margin-top:10px;padding:9px 11px}.login-card .admin-founder-name{margin:6px 0 8px;font-size:.88rem}.login-card .admin-whatsapp-link{min-height:35px;font-size:.78rem}.login-card .admin-whatsapp-link::after{font-size:.6rem}}
 
-/* Center compact login support card and make WhatsApp unmistakable */
 .login-card .admin-support-card{text-align:center}
 .login-card .admin-support-title{justify-content:center}
 .login-card .admin-founder-name{justify-content:center;text-align:center}
@@ -5583,29 +5483,23 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .login-card .admin-whatsapp-link span{font-size:.9rem;font-weight:900;color:#fff}
 .login-card .admin-whatsapp-link:hover{background:#066638}
 
-/* Final alignment and high-contrast WhatsApp override */
 .login-card .admin-support-card .admin-founder-name{display:flex!important;width:100%;justify-content:center!important;align-items:center!important;text-align:center!important;margin-left:auto!important;margin-right:auto!important}
 .login-card .admin-support-card .admin-whatsapp-link{display:flex!important;width:100%!important;min-height:44px!important;justify-content:center!important;align-items:center!important;gap:10px!important;background:#006b36!important;background-image:none!important;border:2px solid #004d27!important;border-radius:11px!important;color:#fff!important;opacity:1!important;filter:none!important;box-shadow:0 4px 0 #004d27,0 5px 12px rgba(0,70,35,.22)!important}
 .login-card .admin-support-card .admin-whatsapp-link span{color:#fff!important;font-size:15px!important;font-weight:900!important;opacity:1!important}
 .login-card .admin-support-card .admin-whatsapp-link::after{content:"WHATSAPP"!important;color:#fff!important;font-size:12px!important;font-weight:900!important;opacity:1!important}
 .login-card .admin-support-card .admin-whatsapp-link svg{stroke:#fff!important;opacity:1!important;width:22px!important;height:22px!important}
 
-
-/* App-wide fixed viewport interaction: no pinch zoom or horizontal side-swipe */
 html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none;}
 body{touch-action:pan-y!important;}
 .app-container{width:100%;max-width:100%;overflow-x:clip;}
 img,svg,canvas,video{max-width:100%;}
 
-/* Desk dashboard weekly/monthly totals in a clean horizontal row */
 .dashboard-total-list{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;}
 .dashboard-total-list .accounting-card{min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:12px 6px!important;border:1px solid #dbe3ef!important;border-radius:10px!important;background:#f7faff!important;}
 .dashboard-total-list .accounting-label{font-size:11px!important;line-height:1.25!important;white-space:normal!important;}
 .dashboard-total-list .accounting-card strong{font-size:16px!important;margin-top:5px!important;}
 @media(max-width:360px){.dashboard-total-list{gap:4px!important}.dashboard-total-list .accounting-card{padding:10px 3px!important}.dashboard-total-list .accounting-label{font-size:10px!important}.dashboard-total-list .accounting-card strong{font-size:14px!important}}
 
-
-/* View page entry counters */
 .view-entry-counts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -5648,8 +5542,6 @@ img,svg,canvas,video{max-width:100%;}
   .view-count-card strong { font-size: 1.2rem; }
 }
 
-
-/* Keep View search field and button on one line */
 .view-search-row {
   display: flex;
   flex-direction: row;
@@ -5673,8 +5565,6 @@ img,svg,canvas,video{max-width:100%;}
   white-space: nowrap;
 }
 
-
-/* Refined View page counters and minimal search bar */
 .view-entry-counts { gap: 12px; margin-bottom: 14px; }
 .view-count-card {
   position: relative;
@@ -5743,8 +5633,6 @@ img,svg,canvas,video{max-width:100%;}
   #searchViewEntriesBtn { padding: 0 12px; }
 }
 
-
-/* Clear Admin-only due waiver action in the Payment summary */
 .payment-waive-action {
   display: flex;
   justify-content: flex-end;
@@ -5765,8 +5653,6 @@ img,svg,canvas,video{max-width:100%;}
   transform: translateY(1px);
 }
 
-
-/* Clear, prominent Admin-only Associate due waiver action */
 .payment-waive-action { display:flex; justify-content:flex-start; margin-top:12px; }
 .btn-waive-due {
   display:inline-flex; align-items:center; justify-content:center;
@@ -5777,8 +5663,6 @@ img,svg,canvas,video{max-width:100%;}
 }
 .btn-waive-due:hover { filter:brightness(1.08); }
 
-
-/* Individual payment and waiver PNG slip actions */
 .payment-history-actions {
   display: flex;
   flex-wrap: wrap;
@@ -5799,8 +5683,6 @@ img,svg,canvas,video{max-width:100%;}
   }
 }
 
-
-/* Associate summary slip download card */
 .associate-slip-card {
   border: 1px solid #dce6f3;
   border-radius: 16px;
@@ -5838,8 +5720,6 @@ img,svg,canvas,video{max-width:100%;}
   .associate-slip-controls .btn { padding: 0 11px; font-size: .82rem; }
 }
 
-
-/* Two-row payment form and compact associate slip controls. */
  .payment-inline-form {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, .85fr);
@@ -5888,8 +5768,6 @@ img,svg,canvas,video{max-width:100%;}
   .associate-slip-controls .btn { padding: 0 10px; font-size: .82rem; }
 }
 
-
-/* Premium compact Associate Slip and Report tool cards */
 .associate-slip-card,
 .custom-report-card {
   border: 1px solid rgba(184, 204, 228, .78);
@@ -5971,7 +5849,6 @@ img,svg,canvas,video{max-width:100%;}
   .custom-report-card .associate-slip-controls .btn { min-height: 46px; font-size: .82rem; }
 }
 
-/* Admin waiver amount form */
 .admin-waive-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -6013,12 +5890,10 @@ img,svg,canvas,video{max-width:100%;}
   .admin-waive-controls .btn { justify-self: stretch; width: 100%; min-height: 46px; font-size: .86rem; }
 }
 
-/* Payment and waiver heading symbols; clean unlabeled fields */
 .payment-box-title, .waive-box-title { display:flex; align-items:center; gap:10px; }
 .payment-heading-icon, .waive-heading-icon { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:9px; background:#e8f2ff; color:#1769c2; font-size:1.15rem; font-weight:900; flex:0 0 30px; }
 .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
 
-/* Unified payment and waiver card layout */
 .payment-box-title, .waive-box-title {
   display:flex; align-items:center; gap:11px;
   margin:0 0 18px; padding:0 0 14px;
@@ -6068,8 +5943,6 @@ img,svg,canvas,video{max-width:100%;}
 .associate-ledger-picker-row .btn{min-height:48px;white-space:nowrap}
 @media(max-width:420px){.associate-ledger-picker-row{grid-template-columns:1fr}.associate-ledger-picker-row .btn{width:100%}}
 
-
-/* Associate Ledger banking table */
 .associate-ledger-table-wrap{width:100%;overflow-x:auto;margin:12px 0;border:1px solid #d7e2ef;border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
 .associate-ledger-table{width:100%;min-width:850px;border-collapse:separate;border-spacing:0;font-size:.78rem;color:#17375f}
 .associate-ledger-table th{padding:11px 9px;background:#173b70;color:#fff;text-align:left;font-weight:700;white-space:nowrap;border-right:1px solid rgba(255,255,255,.12)}
@@ -6087,14 +5960,10 @@ img,svg,canvas,video{max-width:100%;}
 .associate-ledger-table tfoot th:first-child{text-align:left}
 @media(max-width:480px){.associate-ledger-table{font-size:.73rem}.associate-ledger-table th,.associate-ledger-table td{padding:9px 8px}}
 
-
-/* Expand the ledger only while rendering its downloadable PNG so no table columns are clipped. */
 .associate-ledger-panel.ledger-exporting{width:max-content;min-width:100%;max-width:none}
 .associate-ledger-panel.ledger-exporting .associate-ledger-table-wrap{width:max-content;min-width:100%;max-width:none;overflow:visible}
 .associate-ledger-panel.ledger-exporting .associate-ledger-table{width:100%;min-width:1050px}
 
-
-/* Refined compact header and summary area for Associate Ledger only. */
 #associateLedgerPanel .associate-ledger-brand{
   display:flex;align-items:center;justify-content:center;gap:11px;
   padding:5px 0 13px;margin:0 0 16px;border-bottom:1px solid #e2eaf3;
@@ -6160,8 +6029,6 @@ img,svg,canvas,video{max-width:100%;}
   #associateLedgerPanel .ledger-summary .accounting-card strong{font-size:.96rem}
 }
 
-
-/* Associate Ledger: centered identity, compact spacing and phone-width PNG export. */
 #associateLedgerPanel{width:100%;max-width:100%;min-width:0;overflow:hidden;padding:16px}
 #associateLedgerPanel .associate-ledger-brand{
   flex-direction:column;align-items:center;justify-content:center;gap:6px;
@@ -6254,8 +6121,6 @@ img,svg,canvas,video{max-width:100%;}
   #associateLedgerPanel.ledger-exporting .associate-ledger-table tfoot th:first-child{grid-column:1/-1;text-align:left}
 }
 
-
-/* Associate Ledger branch summary: spacious, three-column metrics. */
 #associateLedgerPanel .associate-ledger-branch-row{display:block!important;padding:11px 12px!important;margin:8px 0!important;border:1px solid #dce6f2!important;border-radius:10px!important;background:#fff!important}
 #associateLedgerPanel .associate-ledger-branch-row>strong{display:block!important;width:100%;font-size:.82rem!important;line-height:1.4!important;color:#244d7b!important;overflow-wrap:anywhere;padding:0 0 9px;margin:0 0 9px;border-bottom:1px solid #e8eef5}
 #associateLedgerPanel .associate-ledger-branch-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;width:100%;align-items:stretch}
@@ -6264,8 +6129,6 @@ img,svg,canvas,video{max-width:100%;}
 #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.88rem;line-height:1.25;color:#173b70;overflow-wrap:anywhere;font-weight:800}
 @media(max-width:380px){#associateLedgerPanel .associate-ledger-branch-row{padding:9px!important}#associateLedgerPanel .associate-ledger-branch-metrics{gap:5px!important}#associateLedgerPanel .associate-ledger-branch-metrics em{padding:7px 2px!important}#associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.56rem!important}#associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.78rem!important}}
 
-
-/* Associate Ledger branch summary: keep every detail on one horizontal line. */
 #associateLedgerPanel .associate-ledger-branch-row{display:grid!important;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))!important;align-items:center!important;gap:8px!important;padding:10px 12px!important;margin:7px 0!important;border:1px solid #dce6f2!important;border-radius:9px!important;background:#fff!important}
 #associateLedgerPanel .associate-ledger-branch-row>strong{display:block!important;min-width:0;font-size:.76rem!important;line-height:1.3!important;color:#244d7b!important;overflow-wrap:anywhere;padding:0!important;margin:0!important;border:0!important}
 #associateLedgerPanel .associate-ledger-branch-metrics{display:contents!important}
@@ -6280,8 +6143,6 @@ img,svg,canvas,video{max-width:100%;}
  #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.58rem!important}
 }
 
-
-/* Final mobile fit: keep bank/branch and all three figures on one readable line. */
 #associateLedgerPanel .associate-ledger-branches{padding:8px!important;overflow-x:auto}
 #associateLedgerPanel .associate-ledger-branch-row{
   display:grid!important;
@@ -6308,8 +6169,6 @@ img,svg,canvas,video{max-width:100%;}
   #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.64rem!important}
 }
 
-
-/* Admin post-login destination chooser */
 .admin-start-choice-card {
   max-width: 390px;
   padding: 24px 20px 20px;
@@ -6352,8 +6211,6 @@ img,svg,canvas,video{max-width:100%;}
   font-weight: 700;
 }
 
-
-/* Full-screen Admin workspace — red & blue banking identity */
 #adminStartChoiceModal.modal-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:stretch;justify-content:stretch;padding:0;background:linear-gradient(145deg,#071a35 0%,#102e59 55%,#7e1728 100%)}
 #adminStartChoiceModal .admin-start-choice-card{width:100%;max-width:none;min-height:100dvh;border:0;border-radius:0;padding:clamp(24px,6vw,64px);display:flex;flex-direction:column;justify-content:center;background:linear-gradient(145deg,#f8fbff 0%,#fff 58%,#fff5f6 100%)}
 #adminStartChoiceModal .admin-start-choice-heading h3{font-size:clamp(1.6rem,5vw,2.5rem);color:#102f5b}
@@ -6387,7 +6244,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-nav-item{min-width:0;flex:1;padding:7px 8px}
 }
 
-/* Admin destination chooser: enforce a true full-screen page */
 #adminStartChoiceModal.modal-overlay.hidden{display:none!important}
 #adminStartChoiceModal.modal-overlay:not(.hidden){display:flex!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;overflow:auto!important;border-radius:0!important}
 #adminStartChoiceModal .admin-start-choice-card{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;max-height:none!important;margin:0!important;padding:clamp(24px,7vw,56px)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
@@ -6395,8 +6251,6 @@ img,svg,canvas,video{max-width:100%;}
 #adminStartChoiceModal .admin-start-choice-actions{display:flex!important;flex-direction:column!important;width:min(100%,680px)!important;margin:0 auto!important;gap:18px!important}
 #adminStartChoiceModal .admin-start-choice-actions .btn{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:82px!important;font-size:clamp(18px,4vw,22px)!important;border-radius:18px!important}
 
-
-/* Premium Admin Panel layout refresh */
 #adminPanelModal{background:#edf2f8!important;color:#142d4d}
 #adminPanelModal .modal-card.modal-lg{background:#edf2f8!important}
 #adminPanelModal .modal-header{display:flex;align-items:center;justify-content:space-between;min-height:68px;padding:14px 20px!important;background:linear-gradient(112deg,#0b2344 0%,#174a80 68%,#a91f39 100%)!important;box-shadow:0 4px 16px #0b234426}
@@ -6438,8 +6292,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-form-box{padding:14px!important;border-radius:14px!important}
 }
 
-
-/* AS Admin — modern premium command-centre refresh */
 #adminPanelModal{background:#07172c!important}
 #adminPanelModal .modal-card.modal-lg{background:#f3f6fb!important;color:#122b49!important}
 #adminPanelModal .modal-header{min-height:82px!important;padding:16px 20px!important;background:radial-gradient(circle at 92% 10%,#b92d49 0,transparent 34%),linear-gradient(118deg,#071a34 0%,#103c70 58%,#14558b 100%)!important;box-shadow:0 8px 24px #071a3433!important}
@@ -6481,8 +6333,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-form-box,#adminPanelModal .admin-tab-content>.card,#adminPanelModal .admin-tab-content .card{border-radius:15px!important;padding:14px!important}
 }
 
-
-/* Admin feature system — premium navy, sapphire and champagne */
 #adminPanelModal{--admin-ink:#102746;--admin-blue:#2457a6;--admin-gold:#c69b45;--admin-line:#e3eaf3}
 #adminPanelModal .admin-primary-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;padding:18px clamp(12px,2.5vw,28px)!important;background:linear-gradient(180deg,#f8faff,#eef3fa)!important}
 #adminPanelModal .admin-primary-item{min-height:112px!important;position:relative!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:10px!important;padding:15px 16px!important;border:1px solid #dce5f0!important;border-radius:19px!important;background:linear-gradient(145deg,#fff 0%,#f7faff 100%)!important;color:var(--admin-ink)!important;text-align:left!important;box-shadow:0 7px 20px #1027460c!important}
@@ -6515,7 +6365,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-nav-item{min-width:0!important;padding:8px 12px!important}
 }
 
-/* Admin main section selector moved to a fixed bottom switch */
 #adminPanelModal .modal-card.modal-lg{padding-bottom:94px!important}
 #adminPanelModal .admin-primary-nav{
  position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
@@ -6550,7 +6399,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-primary-nav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,760px)!important;border:1px solid #dce5ef!important;border-bottom:0!important;border-radius:18px 18px 0 0!important;padding-left:18px!important;padding-right:18px!important}
 }
 
-/* Management master-detail controls */
 #adminPanelModal .admin-master-select select{width:100%;min-height:48px;margin-top:8px;padding:0 12px;border:1px solid #cbd8e7;border-radius:12px;background:#fff;color:#173b63;font-weight:700}
 #adminPanelModal .admin-selected-profile{display:flex;flex-direction:column;gap:10px}
 #adminPanelModal .admin-selected-profile .admin-item-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -6559,7 +6407,6 @@ img,svg,canvas,video{max-width:100%;}
 #adminPanelModal .associate-discount-preview{padding:12px;border-radius:12px;background:#edf4fc;color:#234b78;font-weight:700;margin:8px 0 14px}
 #adminPanelModal .associate-discount-preview strong{color:#0c754b;font-size:1.05rem}
 
-/* Centered Staff / Associate chooser; no option preselected */
 #adminPanelModal #managementChoiceScreen.management-choice-screen{min-height:48vh;display:flex;align-items:center;justify-content:center;gap:18px;padding:28px 16px;box-sizing:border-box}
 #adminPanelModal #managementChoiceScreen.management-choice-screen.hidden{display:none!important}
 #adminPanelModal .management-choice-btn{width:min(42%,230px);min-height:150px;border:1px solid #d7e2ef;border-radius:20px;background:linear-gradient(155deg,#fff,#f0f5fb);color:#173b63;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 22px #173b6312}
@@ -6570,8 +6417,6 @@ img,svg,canvas,video{max-width:100%;}
 #adminPanelModal #adminBottomNav [data-admintab="staff"],#adminPanelModal #adminBottomNav [data-admintab="rates"]{display:none!important}
 @media(max-width:480px){#adminPanelModal #managementChoiceScreen.management-choice-screen{gap:12px;padding:20px 10px}#adminPanelModal .management-choice-btn{width:46%;min-height:132px}}
 
-
-/* Compact section heading with a close control, consistent across Admin Panel */
 #adminPanelModal .admin-section-top{
   position:sticky!important;top:0!important;z-index:30!important;
   display:flex!important;align-items:center!important;justify-content:space-between!important;
@@ -6592,8 +6437,6 @@ img,svg,canvas,video{max-width:100%;}
 }
 #adminPanelModal .admin-section-close:active{background:#e8eef6!important;transform:scale(.96)}
 
-
-/* Final compact title strip + clear Close label */
 #adminPanelModal .admin-section-top{
   position:relative!important;top:auto!important;z-index:30!important;
   display:flex!important;align-items:center!important;justify-content:space-between!important;
@@ -6636,8 +6479,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .staff-management-tab{min-height:46px!important;height:46px!important;font-size:11px!important}
 }
 
-
-/* Admin Panel: remove decorative blue mark and start content directly under section heading */
 #adminPanelModal .admin-section-top:before,
 #adminPanelModal .admin-section-top:after{
   content:none!important;display:none!important;
@@ -6652,11 +6493,6 @@ img,svg,canvas,video{max-width:100%;}
   margin-top:0!important;
 }
 
-
-/* =========================================================
-   AS ADMIN PANEL — COMPLETE PREMIUM BANKING REDESIGN
-   Visual-only layer: preserves existing IDs, forms and actions.
-   ========================================================= */
 #adminPanelModal{
   --adm-ink:#102744;--adm-navy:#102b4d;--adm-blue:#245b91;
   --adm-gold:#c6a15b;--adm-bg:#f3f6fa;--adm-line:#e1e8f0;
@@ -6836,7 +6672,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-primary-item{min-height:55px!important}
 }
 
-/* Admin home: six equal-sized section tiles; no secondary bottom bar */
 #adminPanelModal .admin-primary-nav{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -6870,8 +6705,6 @@ img,svg,canvas,video{max-width:100%;}
 #adminPanelModal .admin-primary-item.active>span{color:#fff}
 #adminPanelModal .admin-bottom-nav{display:none!important}
 
-
-/* Admin home: keep all six section buttons together; no bottom navigation */
 #adminPanelModal #adminPrimaryNav{display:none!important}
 #adminPanelModal #managementChoiceScreen.management-choice-screen{
   display:grid!important;
@@ -6901,8 +6734,6 @@ img,svg,canvas,video{max-width:100%;}
 #adminPanelModal .management-choice-btn small{font-size:9px!important}
 #adminPanelModal .admin-bottom-nav{display:none!important}
 
-
-/* Admin home: six compact section buttons in one horizontal row */
 #adminPanelModal #managementChoiceScreen.management-choice-screen{
   display:grid!important;
   grid-template-columns:repeat(6,minmax(0,1fr))!important;
@@ -6934,8 +6765,6 @@ img,svg,canvas,video{max-width:100%;}
   #adminPanelModal .management-choice-btn strong{font-size:11px!important}
 }
 
-
-/* Admin home: anchor the six section shortcuts at the bottom of the panel */
 #adminPanelModal .modal-card.modal-lg{
   display:flex!important;
   flex-direction:column!important;
@@ -6947,7 +6776,6 @@ img,svg,canvas,video{max-width:100%;}
   padding-bottom:calc(14px + env(safe-area-inset-bottom))!important;
 }
 
-/* Branded admin welcome screen with section shortcuts anchored at the bottom */
 #adminPanelModal .modal-card.modal-lg{
   display:flex!important;flex-direction:column!important;
   height:min(88dvh,760px)!important;min-height:600px!important;
@@ -6995,8 +6823,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-welcome-points span{padding:5px 7px!important;font-size:9px!important}
 }
 
-/* FIX v2: pin the welcome home screen to the actual bottom of the Admin Panel.
-   The earlier flex-only layout could not anchor it because the modal itself scrolls. */
 #adminPanelModal .modal-card.modal-lg{position:relative!important}
 #adminPanelModal .modal-card.modal-lg:has(#managementChoiceScreen:not(.hidden)){
   height:100dvh!important;max-height:100dvh!important;min-height:0!important;
@@ -7019,8 +6845,6 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal #managementChoiceScreen.management-choice-screen:not(.hidden){top:103px!important}
 }
 
-
-/* MOBILE FIX: force the six admin shortcuts into one bottom row */
 #adminPanelModal #managementChoiceScreen:not(.hidden) .admin-welcome-actions{
   display:grid!important;
   grid-template-columns:repeat(6,minmax(0,1fr))!important;
@@ -7059,8 +6883,6 @@ img,svg,canvas,video{max-width:100%;}
   #adminPanelModal #managementChoiceScreen:not(.hidden) .admin-welcome-actions>.management-choice-btn{border-radius:7px!important}
 }
 
-
-/* Staff post-login welcome screen — matching the premium Admin welcome style */
 #staffWelcomeScreen.staff-welcome-screen{
   width:100%;
   min-height:calc(100dvh - 150px);
@@ -7145,18 +6967,13 @@ img,svg,canvas,video{max-width:100%;}
   #staffWelcomeScreen .staff-welcome-description{font-size:11px;line-height:1.5;margin-bottom:9px}
 }
 
-/* Matching Admin welcome identity */
 #adminPanelModal .admin-welcome-content .staff-welcome-word{font-size:clamp(27px,6vw,42px);font-weight:950;letter-spacing:5px;line-height:1.1;color:#d5a64e;text-shadow:0 0 8px rgba(213,166,78,.45),0 0 20px rgba(213,166,78,.2);margin:2px 0 12px;text-align:center}
 #adminPanelModal .admin-welcome-content #adminWelcomeName.staff-welcome-name{display:inline-block;font-size:clamp(22px,5vw,32px)!important;font-weight:900!important;letter-spacing:.3px;color:#fff!important;background:linear-gradient(120deg,#173b63,#244e78)!important;border:1px solid rgba(213,166,78,.85)!important;border-radius:14px!important;padding:10px 22px!important;margin:0 auto 12px!important;text-shadow:0 1px 5px rgba(0,0,0,.25);box-shadow:0 0 0 3px rgba(213,166,78,.12),0 8px 22px rgba(20,43,75,.15)}
 
-
-/* Ensure the login screen can be hidden after successful authentication.
-   The #loginSection display:flex!important rule otherwise overrides .hidden. */
 #loginSection.hidden {
   display: none !important;
 }
 
-/* AS Aadhaar Desk — Black Gold Luxury Login theme */
 #loginSection {
   position:relative!important; isolation:isolate; overflow:hidden;
   min-height:calc(100svh - 56px)!important;
@@ -7293,8 +7110,6 @@ img,svg,canvas,video{max-width:100%;}
   #loginSection .admin-support-card {margin-top:9px!important;padding:10px 11px!important}
 }
 
-
-/* AS Aadhaar Desk — app-wide Black Gold Luxury theme */
 :root{--primary:#c49a4a;--primary-light:#e0bd73;--accent:#d8b66f;--bg:#090a0d;--surface:#17181c;--text:#f4ead5;--muted:#aa9b80;--border:rgba(203,166,91,.30);--radius:17px;--shadow:0 12px 30px rgba(0,0,0,.34);--shadow-raised:0 18px 42px rgba(0,0,0,.48)}
 html,body{background:#090a0d!important;color:#f4ead5!important}
 body{background:radial-gradient(ellipse at 50% -10%,rgba(173,130,48,.13),transparent 42%),linear-gradient(145deg,#090a0d 0%,#111216 52%,#07080a 100%)!important}
@@ -7336,8 +7151,6 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
 .toast{border:1px solid rgba(220,190,120,.45)!important;box-shadow:0 10px 28px rgba(0,0,0,.5)!important}
 @media(max-width:520px){.screen-section,.main-app{padding:11px!important}.card{border-radius:15px!important}}
 
-
-/* MOBILE VIEW LOCK: prevent page zoom and horizontal page movement */
 @media (max-width: 768px) {
   html {
     width: 100%;
@@ -7363,9 +7176,6 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
   }
 }
 
-
-/* Admin Panel navigation fix: keep the six section buttons visible on every
-   admin section, while leaving the welcome screen's six shortcut cards alone. */
 #adminPanelModal #adminPrimaryNav{
   display:none!important;
 }
@@ -7443,8 +7253,6 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
   #adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item strong{font-size:7.5px!important}
 }
 
-
-/* Admin first welcome screen — unify with the app-wide Black Gold Glass theme */
 #adminPanelModal:has(#managementChoiceScreen:not(.hidden)){
   background:rgba(0,0,0,.82)!important;
 }
@@ -7505,8 +7313,6 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
   box-shadow:0 0 0 5px rgba(196,153,72,.08),0 0 30px rgba(209,167,83,.2)!important;
 }
 
-
-/* APP-WIDE BLACK GOLD GLASS THEME — visual styling only */
 :root{
   --bg:#090a0c;--panel:#151619;--panel-2:#1d1b17;
   --gold:#e4c47b;--gold-soft:#c9a65b;--gold-border:rgba(203,166,91,.38);
@@ -7615,16 +7421,12 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
   .entry-type-card{box-shadow:inset 0 1px 0 rgba(255,225,160,.06),0 6px 15px rgba(0,0,0,.28)!important}
 }
 
-
-/* Reports: five focused Admin tools */
 .reports-five-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
 .reports-five-tabs .logs-tab-btn { flex:1 1 118px; min-height:42px; white-space:normal; line-height:1.2; }
 #dailyClosingSummary { margin:12px 0; }
 #dailyClosingHistory { margin-top:16px; }
 #loginActivityResults, #auditHistoryResults { margin-top:12px; }
 
-
-/* Round header logout control — replaces the staff photo/avatar */
 .app-header #operatorLogoutAction {
   width: 42px !important;
   height: 42px !important;
@@ -7654,8 +7456,6 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
   .app-header #operatorLogoutAction { width: 38px !important; height: 38px !important; flex-basis: 38px !important; }
 }
 
-
-/* Compact Associate page layout for mobile screens */
 @media (max-width: 520px) {
   #tabDue { padding-top: 8px !important; }
   #tabDue > .page-heading { margin: 2px 0 9px !important; padding: 0 2px !important; }
@@ -7731,8 +7531,6 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
   #tabDue .associate-ledger-picker-row .btn { font-size: .68rem !important; }
 }
 
-
-/* Tight, consistent clearance: about one text line above bottom navigation */
 @media (max-width: 700px) {
   .app-container {
     padding-bottom: 16px !important;
@@ -7742,8 +7540,6 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
   }
 }
 
-
-/* Advanced Dashboard — compact Black Gold Glass KPI overview */
 #tabDashboard .dashboard-quick-section{margin:0 0 12px;padding:11px;border:1px solid rgba(203,166,91,.30);border-radius:15px;background:linear-gradient(145deg,rgba(35,31,24,.88),rgba(12,13,15,.94));box-shadow:inset 0 1px 0 rgba(255,226,164,.06),0 8px 20px rgba(0,0,0,.24)}
 #tabDashboard .dashboard-quick-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;color:#f0d28b}
 #tabDashboard .dashboard-quick-heading strong{font-size:.88rem;font-weight:900;letter-spacing:.02em}
@@ -7762,7 +7558,6 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 #tabDashboard .dashboard-outstanding-item>strong{font-size:.72rem;color:#f0d28b;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:380px){#tabDashboard .dashboard-quick-section{padding:8px}#tabDashboard .advanced-dashboard-grid{gap:5px}#tabDashboard .advanced-kpi-card{padding:8px 6px}#tabDashboard .advanced-kpi-card>span{font-size:.54rem}#tabDashboard .advanced-kpi-card>small{font-size:.54rem}#tabDashboard .dashboard-outstanding-item{padding:7px 6px;display:grid;gap:3px}#tabDashboard .dashboard-outstanding-item>span{font-size:.52rem}#tabDashboard .dashboard-outstanding-item>strong{font-size:.66rem}}
 
-/* Mobile-first compact dashboard: one selected period at a time */
 #tabDashboard .dashboard-period-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px;padding:5px;border:1px solid rgba(203,166,91,.28);border-radius:12px;background:rgba(22,21,19,.94)}
 #tabDashboard .dashboard-period-tab{min-height:34px;border:1px solid transparent;border-radius:8px;background:transparent;color:#b9aa8b;font-size:.68rem;font-weight:900;letter-spacing:.08em}
 #tabDashboard .dashboard-period-tab.is-active{background:linear-gradient(135deg,#d8b66e,#9d773b);color:#17130d;box-shadow:0 2px 8px rgba(0,0,0,.22)}
@@ -7824,7 +7619,6 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
  #tabDashboard .dashboard-outstanding-item strong{font-size:.68rem}
 }
 
-/* Requested chart rules: no Daily chart, weekly grouped vertical bars, monthly chart gallery */
 #tabDashboard .dashboard-daily-chart-card,#tabDashboard #dailyWorkChart{display:none!important}
 #tabDashboard .weekly-vertical-chart{height:158px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;align-items:end;padding:6px 2px 0}
 #tabDashboard .weekly-vertical-day{height:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
@@ -7848,8 +7642,6 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 #tabDashboard .monthly-week-column small{font-size:.6rem;color:#d4c6a8}
 #tabDashboard .monthly-week-column b{font-size:.55rem;color:#f0d28b}
 
-
-/* FINAL APP-WIDE BLACK GOLD GLASS CONSISTENCY PASS — visual only */
 :root{
   color-scheme:dark;
   --primary:#c9a45d;
@@ -7970,8 +7762,6 @@ svg text{fill:currentColor}
   .login-card{background:linear-gradient(145deg,rgba(39,34,25,.97),rgba(17,18,20,.99))!important}
 }
 
-
-/* ADMIN PANEL — dedicated BLACK GOLD GLASS override */
 #adminPanelModal,
 #adminPanelModal.modal-overlay{
   background:rgba(4,5,7,.94)!important;
@@ -8165,7 +7955,6 @@ svg text{fill:currentColor}
 }
 #adminStartChoiceModal .admin-start-choice-card p{color:#c3b69d!important}
 
-/* Reliable mobile rendering for Weekly Associate vs Bank comparison */
 #tabDashboard #weeklyEntryTrend .weekly-vertical-chart{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:4px;height:154px;min-height:154px;padding:6px 2px 0;box-sizing:border-box}
 #tabDashboard #weeklyEntryTrend .weekly-vertical-day{display:flex!important;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;min-width:0}
 #tabDashboard #weeklyEntryTrend .weekly-vertical-values{display:flex;justify-content:center;gap:3px;width:100%;min-height:13px}
@@ -8179,12 +7968,9 @@ svg text{fill:currentColor}
 #tabDashboard #weeklyEntryTrend .weekly-vertical-day small{font-size:10px;color:#e2d2b2;font-weight:850}
 @media(max-width:380px){#tabDashboard #weeklyEntryTrend .weekly-vertical-chart{gap:2px}#tabDashboard #weeklyEntryTrend .weekly-vertical-track{gap:2px}#tabDashboard #weeklyEntryTrend .weekly-vertical-bar{flex-basis:11px;width:11px}}
 
-
-/* Dashboard Associate chart: compact initials with tap-to-expand name */
 .dashboard-associate-code{display:inline-block;max-width:100%;margin:4px 0 0;padding:3px 6px;border:1px solid rgba(212,175,55,.55);border-radius:7px;background:rgba(212,175,55,.10);color:var(--gold,#d4af37);font:700 11px/1.2 inherit;letter-spacing:.4px;cursor:pointer;overflow-wrap:anywhere;}
 .dashboard-associate-code.is-expanded{font-size:10px;letter-spacing:0;white-space:normal;}
 
-/* Black Gold compact Dashboard redesign */
 #tabDashboard .dashboard-topbar{padding:11px 13px;margin-bottom:8px;border:1px solid #69532d;border-radius:14px;background:linear-gradient(115deg,#171716,#292116);color:#f1e7d2}#tabDashboard .dashboard-topbar strong{color:#e8c66a}#tabDashboard .dashboard-topbar small{color:#b9ad96}
 #tabDashboard .period-toolbar{margin:0 0 8px;padding:8px;background:#171716;border:1px solid #554426;border-radius:12px}#tabDashboard .period-toolbar label{color:#cbbd9f;font-size:.7rem}#tabDashboard .period-toolbar select{background:#101113;color:#f1e7d2;border:1px solid #69532d}
 #tabDashboard .dashboard-period-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px;padding:5px;border:1px solid #554426;border-radius:12px;background:#101113}#tabDashboard .dashboard-period-tab{min-height:36px;border:1px solid transparent;border-radius:8px;background:#202124;color:#b9ad96;font-size:.73rem;font-weight:900}#tabDashboard .dashboard-period-tab.is-active{background:#382d1b;border-color:#c9a45d;color:#f2d58f}
@@ -8195,13 +7981,11 @@ svg text{fill:currentColor}
 #tabDashboard .monthly-vertical-scroll{overflow-x:auto;width:100%;scrollbar-width:thin}#tabDashboard .monthly-vertical-chart{height:140px;min-width:max-content;display:grid;grid-auto-flow:column;grid-auto-columns:23px;gap:5px;align-items:end}#tabDashboard .monthly-vertical-track{height:100px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid #554426}#tabDashboard .monthly-vertical-track i{width:8px;border-radius:3px 3px 0 0}#tabDashboard .monthly-vertical-day small,#tabDashboard .weekly-vertical-day small{color:#cbbd9f;font-size:.56rem}
 #tabDashboard .dashboard-agent-chart{height:110px;max-height:110px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}#tabDashboard .dashboard-associate-list{display:grid;gap:4px}#tabDashboard .dashboard-associate-row{min-height:29px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:7px;padding:4px 7px;border:1px solid #403722;border-radius:7px;background:#202124}#tabDashboard .dashboard-associate-code{padding:3px 5px;border:1px solid #806638;border-radius:6px;background:#342a19;color:#e8c66a;font-size:.68rem;font-weight:900}#tabDashboard .dashboard-associate-row span{color:#b9ad96;font-size:.61rem}#tabDashboard .dashboard-associate-row strong{color:#f1e7d2;font-size:.65rem;white-space:nowrap}
 
-/* Dashboard: Daily summary on top, Weekly and Monthly stacked below */
 #tabDashboard .dashboard-period-section{display:block!important}
 #tabDashboard .dashboard-period-switch{display:none!important}
 #tabDashboard .dashboard-daily-section{margin-bottom:12px}
 #tabDashboard .dashboard-analytics-section{margin-top:12px}
 
-/* Dashboard lower analytics tabs: Daily remains visible; Weekly/Monthly/All switch below */
 #tabDashboard .dashboard-period-switch{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));position:sticky;top:0;z-index:4;margin:10px 0;padding:5px;background:#101113;border:1px solid #69532d;border-radius:12px}
 #tabDashboard .dashboard-period-section{display:none!important}
 #tabDashboard .dashboard-period-section.is-active{display:block!important}
@@ -8210,8 +7994,6 @@ svg text{fill:currentColor}
 #tabDashboard .dashboard-all-count{padding:10px;border:1px solid #554426;border-radius:10px;background:#1b1b19;display:flex;justify-content:space-between;align-items:center;color:#cbbd9f;font-size:.7rem;font-weight:800}
 #tabDashboard .dashboard-all-count strong{color:#e8c66a;font-size:1rem}
 
-
-/* Dashboard compact spacing: keep KPI cards and charts visually connected */
 #tabDashboard .dashboard-topbar{margin-bottom:5px;padding:9px 12px}
 #tabDashboard .period-toolbar{margin-bottom:5px;padding:6px 8px}
 #tabDashboard .dashboard-daily-section{margin-bottom:4px!important}
@@ -8220,8 +8002,6 @@ svg text{fill:currentColor}
 #tabDashboard .dashboard-section-title{margin:2px 2px 5px!important}
 #tabDashboard .dashboard-chart-panel{margin-bottom:6px;padding:8px}
 
-
-/* V46 — cohesive compact mobile banking dashboard */
 #tabDashboard{padding:8px 9px 18px!important}
 #tabDashboard .dashboard-topbar{display:flex;align-items:center;gap:10px;margin:0 0 9px!important;padding:10px 12px!important;border-radius:14px;background:linear-gradient(115deg,#211b11,#111316);border:1px solid rgba(211,174,99,.38);box-shadow:0 5px 16px rgba(0,0,0,.18)}
 #tabDashboard .dashboard-topbar-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(215,177,99,.13);color:#f0d28b;font-size:19px}
@@ -8266,8 +8046,6 @@ svg text{fill:currentColor}
  #tabDashboard .dashboard-quick-kpis{grid-auto-columns:minmax(120px,1fr);grid-auto-flow:unset;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
 }
 
-
-/* V47 — fix Dashboard white canvas and narrow analytics summary cards */
 #tabDashboard{
   background:linear-gradient(180deg,#111214 0%,#171716 100%)!important;
   color:#f1e7d2!important;
@@ -8326,8 +8104,6 @@ svg text{fill:currentColor}
   }
 }
 
-
-/* V48 — correct the host grid nesting: the host must not become a 3-column grid */
 @media(max-width:760px){
   #tabDashboard #weeklyAccountingSummary,
   #tabDashboard #monthlyAccountingCards,
@@ -8377,8 +8153,6 @@ svg text{fill:currentColor}
   border:1px solid #554426!important;
 }
 
-
-/* V49 — Associate Performance: full names, four metrics, A4-height scroll area */
 #tabDashboard .dashboard-associate-performance-card .dashboard-agent-chart{
   display:block!important;
   height:auto!important;
@@ -8447,8 +8221,6 @@ svg text{fill:currentColor}
   #tabDashboard .dashboard-associate-metrics b{font-size:.78rem!important}
 }
 
-
-/* V50 — Weekly weekday labels and fit-to-screen monthly entry dates */
 #tabDashboard #weeklyEntryTrend .weekly-vertical-chart{
   grid-template-columns:repeat(6,minmax(0,1fr))!important;
   width:100%!important;
@@ -8502,8 +8274,6 @@ svg text{fill:currentColor}
   font-weight:800!important;
 }
 
-
-/* V51 — compact Associate table: Name / Entry / Reject / Amt / Due */
 #tabDashboard .dashboard-associate-compact-table{
   width:100%!important;
   table-layout:fixed!important;
@@ -8541,8 +8311,6 @@ svg text{fill:currentColor}
   #tabDashboard .dashboard-associate-compact-table td{padding:5px 2px!important}
 }
 
-
-/* Ensure Reports & Logs sub-tabs stay above overlapping admin layout layers. */
 #adminPanelModal #adminTabReports .reports-five-tabs {
   position: relative !important;
   z-index: 100 !important;
@@ -8557,8 +8325,6 @@ svg text{fill:currentColor}
   cursor: pointer !important;
 }
 
-
-/* AS Aadhaar Desk — responsive Black Gold Advanced Dashboard */
 #tabDashboard{color:#f5ead2!important;padding:clamp(7px,1.5vw,16px)!important;box-sizing:border-box}
 #tabDashboard .dashboard-topbar{
   min-height:44px!important;margin:0 0 9px!important;padding:8px 12px!important;
@@ -8657,11 +8423,8 @@ svg text{fill:currentColor}
   #tabDashboard #dailyAccountingCards{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
-/* Keep the six dashboard KPIs in a fixed 3-by-2 mobile grid, not a sideways scroller. */
 #tabDashboard .dashboard-quick-kpis{grid-auto-flow:row!important;grid-auto-columns:unset!important;overflow:visible!important;scroll-snap-type:none!important;padding:0!important}
 
-
-/* Fix daily four amount cards: use the full available dashboard width evenly. */
 #tabDashboard .dashboard-daily-section,
 #tabDashboard #dailyAccountingCards{
   display:block!important;
@@ -8700,7 +8463,6 @@ svg text{fill:currentColor}
   }
 }
 
-/* Admin Panel six-section layout */
 #adminPrimaryNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #adminPrimaryNav .admin-primary-item{min-width:0}
 #adminPrimaryNav .admin-primary-item strong{font-size:clamp(10px,2.8vw,12px);letter-spacing:.02em}
@@ -8709,8 +8471,6 @@ svg text{fill:currentColor}
 #adminTabReports .logs-tab-btn.hidden{display:none!important}
 @media(max-width:420px){#adminPrimaryNav{gap:6px}#adminPrimaryNav .admin-primary-item{padding:9px 4px}}
 
-
-/* V63 — Admin welcome page and fixed five-button bottom navigation */
 #adminPanelModal{align-items:stretch!important;justify-content:stretch!important;padding:0!important;overflow:hidden!important}
 #adminPanelModal .modal-card.modal-lg{position:relative!important;display:flex!important;flex-direction:column!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0 0 calc(76px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;overflow-y:auto!important;overflow-x:hidden!important;background:#090a0d!important;color:#f4e8ce!important}
 #adminPanelModal .modal-header{flex:0 0 auto!important;background:linear-gradient(110deg,#0b0c0f,#211a10 58%,#101114)!important;border-bottom:1px solid rgba(205,166,94,.28)!important}
@@ -8740,8 +8500,6 @@ svg text{fill:currentColor}
 #adminFinancePaymentHost{display:block!important;width:100%!important}
 @media(max-width:390px){#adminPanelModal #adminPrimaryNav{gap:3px;padding-left:4px!important;padding-right:4px!important}#adminPanelModal #adminPrimaryNav .admin-primary-item{min-height:52px!important}#adminPanelModal #adminPrimaryNav .admin-primary-item strong{font-size:7.5px!important}}
 
-
-/* V64 — precise mobile bottom navigation and reliable admin page scrolling */
 #adminPanelModal.modal-overlay{
   position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
   display:flex!important;align-items:stretch!important;justify-content:stretch!important;
@@ -8833,8 +8591,6 @@ svg text{fill:currentColor}
   #adminPanelModal #adminPrimaryNav{left:50%!important;right:auto!important;width:min(100%,900px)!important;transform:translateX(-50%)!important}
 }
 
-
-/* V65: equal five-button admin footer, scroll clearance and section sub-tabs */
 #adminPanelModal.modal-overlay{overflow:hidden!important}
 #adminPanelModal>.modal-card.modal-lg{
   height:100dvh!important;max-height:100dvh!important;min-height:0!important;
@@ -8879,8 +8635,6 @@ svg text{fill:currentColor}
   #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7.4px!important}
 }
 
-
-/* V66: compact page flow, true full-width five-button footer, stacked sub-pages */
 #adminPanelModal #adminPrimaryNav{
   position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
   transform:none!important;width:100vw!important;max-width:none!important;
@@ -8924,8 +8678,6 @@ svg text{fill:currentColor}
  #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}
 }
 
-
-/* V67: single-source admin layout override */
 #adminPanelModal.modal-overlay{
   position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
   padding:0!important;margin:0!important;overflow:hidden!important;
@@ -8988,8 +8740,6 @@ svg text{fill:currentColor}
  #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}
 }
 
-
-/* V68: enforce a single-column admin content flow and keep footer inside the viewport */
 #adminPanelModal.modal-overlay{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;display:block!important;overflow:hidden!important;padding:0!important}
 #adminPanelModal>.modal-card.modal-lg{position:absolute!important;inset:0!important;width:100%!important;max-width:900px!important;height:100dvh!important;max-height:100dvh!important;margin:0 auto!important;padding:0 0 calc(78px + env(safe-area-inset-bottom))!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}
 #adminPanelModal #adminPrimaryNav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;max-width:900px!important;margin:0 auto!important;transform:none!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;z-index:100000!important;box-sizing:border-box!important}
@@ -9001,8 +8751,6 @@ svg text{fill:currentColor}
 #adminPanelModal #adminSubNav.hidden{display:none!important}
 @media(min-width:600px){#adminPanelModal>.modal-card.modal-lg{left:50%!important;right:auto!important;transform:translateX(-50%)!important}#adminPanelModal #adminPrimaryNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important}}
 
-
-/* V69 — Admin layout corrections: five equal bottom tabs, stacked Management choices */
 #adminPanelModal .admin-primary-nav{
   grid-template-columns:repeat(5,minmax(0,1fr))!important;
   gap:3px!important;
@@ -9048,8 +8796,6 @@ svg text{fill:currentColor}
   }
 }
 
-
-/* V70 — viewport-safe Admin scrolling, clear Associate heading, balanced footer */
 #adminPanelModal.modal-overlay{
   position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
   display:block!important;overflow:hidden!important;padding:0!important;margin:0!important;
@@ -9115,8 +8861,6 @@ svg text{fill:currentColor}
   #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7.5px!important}
 }
 
-
-/* V71 — final equal-width, readable Admin bottom buttons */
 #adminPanelModal #adminPrimaryNav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;max-width:900px!important;height:76px!important;min-height:76px!important;margin:0 auto!important;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px))!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:space-between!important;gap:3px!important;transform:none!important;box-sizing:border-box!important;z-index:100000!important;background:linear-gradient(180deg,#211d16 0%,#090a0d 100%)!important;border-top:1px solid rgba(219,180,105,.48)!important}
 #adminPanelModal #adminPrimaryNav>.admin-primary-item{flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;padding:5px 1px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;border:1px solid rgba(220,185,115,.16)!important;border-radius:9px!important;background:rgba(255,255,255,.035)!important;box-sizing:border-box!important;overflow:hidden!important}
 #adminPanelModal #adminPrimaryNav>.admin-primary-item>span{flex:0 0 24px!important;width:24px!important;height:24px!important;display:grid!important;place-items:center!important;margin:0!important;color:#e5c27d!important;font-size:18px!important}
@@ -9126,7 +8870,6 @@ svg text{fill:currentColor}
 #adminPanelModal>.modal-card.modal-lg{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;padding-bottom:10px!important}
 @media(max-width:380px){#adminPanelModal #adminPrimaryNav{gap:2px!important;padding-left:3px!important;padding-right:3px!important}#adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}}
 
-/* V72: win against conditional :has() footer selectors */
 #adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav{position:fixed!important;inset:auto 0 0!important;display:flex!important;flex-flow:row nowrap!important;grid-template-columns:none!important;gap:3px!important;width:100%!important;max-width:900px!important;height:76px!important;min-height:76px!important;margin:0 auto!important;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px))!important;transform:none!important;box-sizing:border-box!important;z-index:100000!important;background:linear-gradient(180deg,#211d16,#090a0d)!important;border-top:1px solid rgba(219,180,105,.48)!important}
 #adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item{display:flex!important;flex:1 1 0!important;flex-basis:0!important;width:auto!important;max-width:none!important;min-width:0!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;padding:5px 1px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;border:1px solid rgba(220,185,115,.22)!important;border-radius:9px!important;background:rgba(255,255,255,.035)!important;color:#f3dfb8!important;box-sizing:border-box!important;overflow:hidden!important;text-align:center!important}
 #adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item>span{flex:0 0 24px!important;width:24px!important;height:24px!important;display:grid!important;place-items:center!important;margin:0!important;padding:0!important;background:transparent!important;color:#e5c27d!important;font-size:18px!important}
@@ -9136,21 +8879,15 @@ svg text{fill:currentColor}
 #adminPanelModal:has(#managementChoiceScreen.hidden)>.modal-card.modal-lg{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:380px){#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav{gap:2px!important;padding-left:3px!important;padding-right:3px!important}#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}}
 
-
-/* V74 — Associate content starts clearly below Staff/Associate tabs */
 #adminPanelModal #adminTabRates{
   margin-top:18px!important;
   padding-top:14px!important;
 }
 #adminPanelModal #adminTabRates.hidden{display:none!important}
 
-
-/* V76 — Associate uses the exact same tab-to-content spacing as Staff */
 #adminPanelModal #adminTabRates{margin:0!important;padding:10px 10px 16px!important;}
 #adminPanelModal #adminTabRates.hidden{display:none!important}
 
-
-/* V78 — reserve a real row for Management tabs before Associate content */
 #adminPanelModal #adminSubNav.admin-sub-nav{
   position:relative!important;inset:auto!important;display:flex!important;
   flex:0 0 70px!important;width:100%!important;height:70px!important;
@@ -9171,8 +8908,6 @@ svg text{fill:currentColor}
 }
 #adminPanelModal #adminTabRates.hidden{display:none!important}
 
-
-/* V79 — clearly indicate selected Today Entry / All Entry range */
 #viewTotalPanel .view-count-card{
   transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;
   border:1px solid rgba(207,174,112,.38)!important;
@@ -9191,8 +8926,6 @@ svg text{fill:currentColor}
 #viewTotalPanel .view-count-card.active span,
 #viewTotalPanel .view-count-card.active strong{color:#17120a!important}
 
-
-/* V82 — remove excess trailing space after the final View Desk entry */
 #adminPanelModal #adminTabViewDesk{
   min-height:0!important;height:auto!important;margin-bottom:0!important;
   padding-bottom:0!important;box-sizing:border-box!important;
@@ -9215,8 +8948,6 @@ svg text{fill:currentColor}
   margin-bottom:0!important;
 }
 
-
-/* V83 — compact the shared bottom of every Admin page while preserving footer clearance */
 #adminPanelModal>.modal-card.modal-lg{
   padding-bottom:0!important;
 }
@@ -9239,8 +8970,6 @@ svg text{fill:currentColor}
   min-height:0!important;height:auto!important;margin-bottom:0!important;
 }
 
-
-/* V84 — prevent the shared page content area from stretching to viewport height */
 #adminPanelModal>.modal-card.modal-lg>.admin-tab-content,
 #adminPanelModal>.modal-card.modal-lg .admin-tab-content{
   flex:0 0 auto!important;
@@ -9260,8 +8989,6 @@ svg text{fill:currentColor}
   padding-bottom:0!important;
 }
 
-
-/* V85 — restore comfortable size of fixed Admin bottom navigation buttons */
 #adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav{
   height:76px!important;min-height:76px!important;
   padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))!important;
@@ -9281,9 +9008,6 @@ svg text{fill:currentColor}
   font-size:clamp(8px,2.5vw,10px)!important;line-height:1.16!important;
 }
 
-
-/* V86 — Admin content card must end with its content, not stretch to the footer.
-   The fixed 76px navigation remains untouched; long pages scroll inside this card. */
 #adminPanelModal>.modal-card.modal-lg{
   position:absolute!important;
   top:0!important;
@@ -9307,16 +9031,11 @@ svg text{fill:currentColor}
   }
 }
 
-
-/* V87 — hide Admin sub-navigation with higher specificity on unrelated sections */
 #adminPanelModal #adminSubNav.admin-sub-nav.hidden,
 #adminPanelModal #adminSubNav.admin-sub-nav[style*="display: none"]{
   display:none!important;
 }
 
-
-/* V88 — visibility is tied to the active primary Admin section.
-   This guards against legacy display:flex!important rules on the shared subnav. */
 #adminPanelModal:has(#adminPrimaryNav [data-admingroup="viewdesk"].active) #adminSubNav,
 #adminPanelModal:has(#adminPrimaryNav [data-admingroup="settings"].active) #adminSubNav,
 #adminPanelModal:has(#adminPrimaryNav [data-admingroup="viewdesk"][aria-current="page"]) #adminSubNav,
@@ -9330,7 +9049,6 @@ svg text{fill:currentColor}
 }
 #adminPanelModal #adminSubNav.hidden{display:none!important}
 
-/* V91 — compact single-row Reports navigation and Settings history tabs */
 #adminPanelModal #adminSubNav[data-group="reports"]{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:6px!important;padding:7px 10px!important;min-height:48px!important;height:48px!important;overflow:hidden!important;box-sizing:border-box!important;}
 #adminPanelModal #adminSubNav[data-group="reports"]>.admin-sub-nav-item{flex:1 1 0!important;min-width:0!important;width:auto!important;height:34px!important;min-height:34px!important;max-height:34px!important;padding:5px 3px!important;margin:0!important;font-size:clamp(9px,2.6vw,11px)!important;line-height:1.1!important;white-space:nowrap!important;text-align:center!important;}
 #adminPanelModal .settings-history-tabs{display:flex!important;flex-flow:row nowrap!important;gap:8px!important;width:100%!important;margin:10px 0 14px!important;}
@@ -9338,8 +9056,6 @@ svg text{fill:currentColor}
 #adminPanelModal .settings-history-btn.active{background:linear-gradient(145deg,rgba(190,145,65,.32),rgba(255,255,255,.07))!important;border-color:rgba(235,199,126,.78)!important;color:#ffe0a0!important;}
 #adminPanelModal .settings-history-box #logsLoginView,#adminPanelModal .settings-history-box #logsAuditView{margin-top:8px!important;}
 
-/* V95 — Weekly Closing: flatten nested report wrappers so the Admin card can scroll.
-   Finance Payment uses the Salary tab container as its shared parent; keep that shell visible. */
 #adminPanelModal #adminTabReports,
 #adminPanelModal #tabLogs,
 #adminPanelModal #logsDailyView,
@@ -9359,8 +9075,6 @@ svg text{fill:currentColor}
   overflow:visible!important;position:relative!important;
 }
 
-/* V96 — Give Weekly Closing its own bounded touch-scroll viewport.
-   Keep all other Admin pages and the fixed bottom navigation unchanged. */
 #adminPanelModal #adminTabReports #logsDailyView{
   display:block!important;
   height:calc(100dvh - 260px)!important;
@@ -9382,8 +9096,6 @@ svg text{fill:currentColor}
   touch-action:pan-y!important;
 }
 
-
-/* V98 — Use the same reserved tab row and content placement as the working Associate layout. */
 #adminPanelModal #adminSubNav.admin-sub-nav[data-group="reports"]{
   position:relative!important;inset:auto!important;display:flex!important;
   flex:0 0 70px!important;width:100%!important;height:70px!important;
@@ -9410,8 +9122,6 @@ svg text{fill:currentColor}
   transform:none!important;box-sizing:border-box!important;
 }
 
-
-/* V99 — one shared sub-navigation size and zero gap before every page's content. */
 #adminPanelModal #adminSubNav.admin-sub-nav[data-group]{
   position:relative!important;inset:auto!important;display:flex!important;
   flex:0 0 58px!important;width:100%!important;height:58px!important;
@@ -9440,9 +9150,6 @@ svg text{fill:currentColor}
 }
 #adminPanelModal #adminTabRates{padding-left:10px!important;padding-right:10px!important;padding-bottom:16px!important;}
 
-
-/* V101 — Ledger uses the Admin modal's internal scroll viewport.
-   Do not force display on the view wrapper; switchLogsView controls visibility. */
 #adminPanelModal>.modal-card.modal-lg{
   touch-action:pan-y!important;
   -webkit-overflow-scrolling:touch!important;
@@ -9468,8 +9175,6 @@ svg text{fill:currentColor}
   min-width:0!important;
 }
 
-
-/* V102 — Ledger has its own touch-scroll viewport, matching the working Weekly Closing page. */
 #adminPanelModal #adminTabReports #logsLedgerView{
   display:block!important;
   height:calc(100dvh - 260px)!important;
@@ -9492,7 +9197,6 @@ svg text{fill:currentColor}
   touch-action:pan-y!important;
 }
 
-/* V104 — full-width Settings control center and functional detail panels */
 #adminTabSettings .settings-control-center{width:100%;display:flex;flex-direction:column;gap:14px;padding:2px 0 24px;box-sizing:border-box}
 #adminTabSettings .settings-control-header{padding:18px 16px;border:1px solid rgba(220,185,115,.28);border-radius:16px;background:linear-gradient(145deg,rgba(31,28,23,.98),rgba(12,14,18,.98));box-shadow:0 10px 28px rgba(0,0,0,.22)}
 #adminTabSettings .settings-control-kicker{font-size:10px;letter-spacing:1.8px;font-weight:900;color:#c9a76b}
@@ -9517,8 +9221,6 @@ svg text{fill:currentColor}
 #adminTabSettings .settings-detail-panel .filter-row input{flex:1;min-width:0}
 #adminTabSettings .settings-detail-panel .entries-list{max-height:none;overflow:visible}
 
-
-/* V107: compact two-column Settings home (six options in three rows) */
 #adminTabSettings .settings-control-center{gap:9px;padding:0 0 6px}
 #adminTabSettings .settings-control-header{padding:10px 12px;border-radius:12px}
 #adminTabSettings .settings-control-header h3{margin:3px 0;font-size:18px}
@@ -9537,11 +9239,8 @@ svg text{fill:currentColor}
  #adminTabSettings .settings-launch-icon{width:26px;height:26px;flex-basis:26px;font-size:15px}
 }
 
-/* V108: consistent inline SVG icons for Settings tiles */
 #adminTabSettings .settings-launch-icon svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-
-/* V109: Cloud Sync counters and action — blue/yellow cloud tiles, existing black-gold action */
 #adminTabSettings .cloud-sync-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 12px}
 #adminTabSettings .cloud-sync-metric{display:flex;align-items:center;gap:10px;min-height:76px;padding:12px;border-radius:14px;border:1px solid;box-sizing:border-box;box-shadow:0 5px 15px rgba(0,0,0,.18)}
 #adminTabSettings .cloud-sync-metric-synced{background:linear-gradient(145deg,rgba(18,75,132,.34),rgba(10,29,51,.96));border-color:rgba(72,160,255,.48);color:#8bc5ff}
@@ -9555,8 +9254,6 @@ svg text{fill:currentColor}
 #adminTabSettings .cloud-sync-now-btn{min-height:48px;border:1px solid rgba(221,185,111,.65);border-radius:12px;background:linear-gradient(110deg,#29251e,#101216);color:#f3d69c;font-weight:850;letter-spacing:.35px;box-shadow:0 7px 18px rgba(0,0,0,.24)}
 #adminTabSettings .cloud-sync-now-btn:disabled{opacity:.7}
 
-
-/* V110 — Login role cards: separated raised frosted-glass tiles, no center divider */
 #loginSection .login-role-cards{
   display:grid!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -9635,9 +9332,6 @@ svg text{fill:currentColor}
   #loginSection .login-role-card-arrow{display:none!important}
 }
 
-
-/* V111 — App-wide Black & Gold Glass 3D theme.
-   Visual-only overrides: preserve layout, IDs, states, scrolling and app behavior. */
 :root{
   --primary:#d4ad62;--primary-light:#e8c77f;--accent:#f0d79e;
   --success:#36b98a;--danger:#ef7777;--warning:#e9bd55;
@@ -9839,8 +9533,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
-
-/* V113 — COMPLETE APP-WIDE PREMIUM BLACK / GOLD GLASS UI REDESIGN */
 :root{
   color-scheme:dark!important;
   --primary:#e1bd72!important;--primary-light:#f4d99b!important;
@@ -10041,7 +9733,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
-/* Performance Monitor — black/gold 3D glass treatment */
 #adminTabSettings .performance-monitor-panel{background:radial-gradient(ellipse at 90% 0%,rgba(193,151,65,.16),transparent 42%),linear-gradient(145deg,#171613 0%,#090b0e 58%,#1b1710 100%)!important;border:1px solid rgba(224,187,108,.48)!important;box-shadow:inset 0 1px 0 rgba(255,235,185,.13),0 12px 30px rgba(0,0,0,.42)!important}
 .performance-monitor-heading{padding:8px 2px 14px}.performance-monitor-kicker{font-size:9px;letter-spacing:1.6px;font-weight:900;color:#c9a65b}
 .performance-monitor-heading h4{margin:5px 0 4px!important;font-size:18px!important;letter-spacing:.8px;color:#f4d894!important}.performance-monitor-heading p,.performance-monitor-note{font-size:10px;line-height:1.5;color:#b8ad96}
@@ -10050,7 +9741,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .performance-detail-card{padding:12px;border:1px solid rgba(220,185,115,.25);border-radius:12px;background:rgba(255,255,255,.025)}.performance-detail-card h5{font-size:12px;color:#ecd49e;margin-bottom:8px}.performance-history-list{display:flex;flex-direction:column;gap:6px}.performance-history-list>p{font-size:10px;color:#a99f8c}
 .performance-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(220,185,115,.12)}.performance-history-row>span{display:flex;flex-direction:column;gap:2px;min-width:0}.performance-history-row strong{font-size:10px;color:#e9d8b2}.performance-history-row small{font-size:9px;color:#9e9585}.performance-history-row b{font-size:11px;font-variant-numeric:tabular-nums}.performance-history-row b.is-good{color:#9bd4a8}.performance-history-row b.is-error{color:#ff9b91}.performance-monitor-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.performance-monitor-note{margin-top:8px}
 
-/* Performance Monitor extended diagnostics */
 .performance-extra-card{margin-top:10px}
 .performance-subnote{font-size:9px;line-height:1.45;color:#a99f8c;margin:4px 0 8px}
 .performance-status-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:#d9c9a8}
@@ -10066,7 +9756,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .performance-bar-col small{font-size:7px;color:#b8aa8d;white-space:nowrap;overflow:hidden;max-width:100%}
 .performance-speed-graph>small{font-size:8px;color:#a99f8c}
 
-/* System Health Report */
 .system-health-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .system-health-heading h5{margin-bottom:3px}
 .system-health-overall{margin:10px 0;padding:11px;border-radius:10px;font-size:11px;font-weight:900;letter-spacing:.45px;background:rgba(255,255,255,.04);border:1px solid rgba(220,185,115,.2);color:#e8d4a5}
@@ -10081,8 +9770,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .system-health-row>b{font-size:9px;flex-shrink:0}
 .health-pending-text{color:#e9d39e}
 
-
-/* Unified A4 Work Ledger header and compact single-table layout. */
 #associateLedgerPanel .associate-ledger-brand{flex-direction:column;align-items:center;text-align:center;gap:5px}
 #associateLedgerPanel .associate-ledger-brand>div{display:flex;flex-direction:column;align-items:center;gap:3px}
 #associateLedgerPanel .associate-ledger-brand strong{font-size:1.2rem;letter-spacing:.06em}
@@ -10092,8 +9779,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #associateLedgerPanel .associate-ledger-table td{font-size:.72rem}
 #associateLedgerPanel .associate-ledger-table tfoot th{font-size:.72rem}
 
-
-/* Weekly Closing: ten compact summary cards in two rows of five. */
 #weeklyFundSummary.accounting-cards {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -10135,7 +9820,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #weeklyFundSummary .accounting-card strong { font-size: 10px; }
 }
 
-/* REPORT summary: eight compact cards in two rows of four. */
 #tabReports #reportSummaryCards.accounting-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -10182,8 +9866,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #tabReports #reportSummaryCards .accounting-detail { font-size: 7px; }
 }
 
-
-/* Compact report group summaries: emphasize entry counts and amounts. */
 #tabReports #reportResults .agent-metrics.report-group-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -10231,8 +9913,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
-
-/* Weekly Closing page layout */
 .weekly-select-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .weekly-closing-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .weekly-closing-actions .btn{min-width:0;white-space:normal}
@@ -10248,8 +9928,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .weekly-closing-history-card{margin-top:12px}
 @media(max-width:700px){.weekly-select-grid{gap:7px}.weekly-closing-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-closing-actions .btn{font-size:11px;padding:10px 6px}.weekly-closing-table{font-size:10px}.weekly-closing-table th,.weekly-closing-table td{padding:7px 5px}}
 
-
-/* Payment page: precise icon alignment and tighter premium controls */
 #tabPayments .card {
   padding: 16px;
   margin-bottom: 12px;
@@ -10349,8 +10027,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #tabPayments .admin-waive-controls .btn { min-height: 41px; }
 }
 
-
-/* Payment field icon correction: small glyphs, no oversized icon tiles. */
 #tabPayments .payment-field-wrap > .payment-field-icon {
   box-sizing: border-box !important;
   position: absolute !important;
@@ -10406,8 +10082,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
-
-/* Final payment control alignment: keep glyphs small and reserve text space. */
 #tabPayments .payment-field-wrap { position:relative !important; }
 #tabPayments .payment-field-wrap > .payment-field-icon {
   all: unset !important;
@@ -10458,8 +10132,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #tabPayments .payment-field-wrap > input { padding-left:32px !important; }
 }
 
-
-/* Payment fields: remove decorative icon tiles and restore clean text alignment. */
 #tabPayments .payment-field-wrap {
   display:block !important;
   position:relative !important;
@@ -10483,8 +10155,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   margin:0 !important;
 }
 
-
-/* Withdrawal report: four compact summary cards in a single row. */
 #logsWithdrawalView .withdrawal-summary-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -10523,8 +10193,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #logsWithdrawalView .withdrawal-summary-cards .accounting-detail { font-size: 6px; }
 }
 
-
-/* Associate entry: two compact horizontal information rows. */
 .associate-entry-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
@@ -10557,8 +10225,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .associate-entry-action .btn { min-width: 48px; padding: 5px 7px; }
 }
 
-
-/* Extra-compact associate entry card: keep the two requested rows tight. */
 .associate-entry-card {
   padding: 8px 10px !important;
   margin-bottom: 7px !important;
@@ -10617,8 +10283,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
-
-/* Final compact pass for Associate cards. */
 .associate-entry-card {
   padding: 5px 7px !important;
   margin-bottom: 5px !important;
@@ -10676,8 +10340,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .associate-entry-card .entry-top .entry-meta { font-size: 8px !important; }
 }
 
-
-/* Associate entry: clearer typography, tighter spacing, centered staff line. */
 .associate-entry-card {
   padding: 7px 9px !important;
   margin: 0 0 5px !important;
@@ -10773,8 +10435,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
-
-/* Associate card final layout: one-line heading and roomy, contained actions. */
 .associate-entry-card .associate-entry-heading-line {
   display: flex !important;
   align-items: center !important;
@@ -10892,11 +10552,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
-/* Dedicated Finance Salary and Investment workspaces */
 .finance-page-heading{margin:4px 0 16px}.finance-page-heading h3{margin:4px 0;color:#173c67}.finance-page-heading p{margin:0;color:#718096;font-size:.88rem}.investment-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.investment-stat{padding:14px;border:1px solid #e1e9f3;border-radius:12px;background:#f7faff;display:grid;gap:6px}.investment-stat span{font-size:.76rem;color:#64748b}.investment-stat strong{font-size:1.2rem;color:#153e6b}.investment-form-box{padding:16px;border-radius:14px}.investment-form-box h4{margin:0 0 14px}.investment-history-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}.investment-history-head h4{margin:0}.investment-history-head span{font-size:.76rem;color:#718096}.investment-history-list{display:grid;gap:8px}.investment-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px;border:1px solid #e5ebf3;border-radius:11px;background:#fff}.investment-history-main{display:grid;gap:4px;min-width:0}.investment-history-main strong{color:#233f60}.investment-history-main span,.investment-history-main small{font-size:.78rem;color:#718096;overflow-wrap:anywhere}.investment-amount{white-space:nowrap;color:#174b7e}#adminSalaryContent{padding-top:12px}#adminSalaryContent>h4:first-child{font-size:1.25rem;color:#173c67;margin:4px 0 5px}#adminSalaryContent>p.hint{margin:0 0 16px;line-height:1.5}#salaryPaymentForm{padding:16px;border:1px solid #e1e9f3;border-radius:14px;background:#fff}#salaryPaymentForm .btn{min-height:42px}#salaryStaffSummaryList{display:grid;gap:10px}#salarySlipCapture{margin-top:12px}@media(max-width:560px){.investment-summary-grid{gap:7px}.investment-stat{padding:10px}.investment-stat strong{font-size:1rem}.investment-history-item{grid-template-columns:minmax(0,1fr) auto;gap:8px}.investment-history-item .btn{grid-column:1/-1;justify-self:end}.investment-form-box{padding:12px}}
 
-
-/* V102 — restore reliable pointer hit-testing for View entry actions. */
 #adminPanelModal #adminViewDeskHost,
 #adminPanelModal #adminViewDeskHost #tabView,
 #adminPanelModal #adminViewDeskHost #viewTotalPanel,
@@ -10931,8 +10588,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   cursor: pointer !important;
 }
 
-
-/* V103 — app-wide glass button system; preserves existing button actions and markup. */
 button,
 .btn,
 a.btn,
@@ -10979,8 +10634,6 @@ input:disabled,
   box-shadow: none !important;
 }
 
-
-/* V104 — high-specificity glass overrides for themed and ID-targeted buttons. */
 html body button,
 html body .btn,
 html body a.btn,
@@ -11021,8 +10674,6 @@ html body [role="button"]:hover,
               0 8px 20px rgba(17,55,99,.22) !important;
 }
 
-
-/* V105 — EXTRA-STRONG premium frosted glass finish for every app button. */
 html body button,
 html body .btn,
 html body a.btn,
@@ -11071,8 +10722,6 @@ html body a.btn:active {
   transform: translateY(1px) scale(.985);
 }
 
-
-/* V106 — Black obsidian glass buttons with premium gold typography. */
 html body button,
 html body .btn,
 html body a.btn,
@@ -11131,8 +10780,6 @@ html body input:disabled {
   border-color: rgba(218, 177, 83, .28) !important;
 }
 
-
-/* V107 — matching obsidian crystal + liquid gold treatment for headings and icons. */
 html body :is(h1,h2,h3,h4,h5,h6,
   .page-heading,.section-heading,.section-header,.dashboard-section-title,
   .form-title,.finance-page-heading,.weekly-report-heading,
@@ -11207,7 +10854,6 @@ html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
   }
 }
 
-/* V108 — Luxury Black Diamond + Liquid Gold admin navigation */
 #adminPanelModal .admin-primary-nav.luxury-icon-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important;padding:13px 8px!important;background:linear-gradient(180deg,#08090b,#11100d)!important;border-top:1px solid rgba(239,197,91,.42)!important;border-bottom:1px solid rgba(239,197,91,.34)!important;box-shadow:0 -8px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,238,185,.10)!important}
 #adminPanelModal .luxury-icon-nav .admin-primary-item{min-width:0!important;min-height:91px!important;padding:8px 2px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;overflow:hidden!important;border:1px solid rgba(231,190,91,.76)!important;border-radius:17px!important;color:#ffe7a0!important;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(31,30,29,.86) 25%,rgba(4,5,7,.98) 68%,rgba(111,78,23,.38))!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -5px 12px rgba(0,0,0,.72),0 4px 13px rgba(0,0,0,.65),0 0 10px rgba(225,174,58,.16)!important;-webkit-backdrop-filter:blur(18px) saturate(150%)!important;backdrop-filter:blur(18px) saturate(150%)!important}
 #adminPanelModal .luxury-icon-nav .luxury-nav-icon{width:43px!important;height:43px!important;flex:0 0 43px!important;display:grid!important;place-items:center!important;border-radius:12px!important;border:1px solid rgba(255,222,132,.86)!important;background:linear-gradient(145deg,#4c3a16,#171513 38%,#030405 78%,#72521b)!important;box-shadow:inset 0 1px 5px rgba(255,244,201,.55),inset 0 -5px 9px rgba(0,0,0,.8),0 0 12px rgba(255,193,57,.25)!important}
@@ -11217,29 +10863,24 @@ html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
 #adminPanelModal .luxury-icon-nav .admin-primary-item:active{transform:scale(.96)!important}
 @media(max-width:420px){#adminPanelModal .admin-primary-nav.luxury-icon-nav{gap:5px!important;padding:10px 5px!important}#adminPanelModal .luxury-icon-nav .admin-primary-item{min-height:82px!important;border-radius:13px!important;gap:6px!important}#adminPanelModal .luxury-icon-nav .luxury-nav-icon{width:37px!important;height:37px!important;flex-basis:37px!important}#adminPanelModal .luxury-icon-nav .luxury-nav-icon svg{width:27px!important;height:27px!important}}
 
-/* Withdrawal ledger: bank and branch on row one, full-width PDF action on row two */
 #logsWithdrawalView .withdrawal-filter-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;align-items:end!important}
 #logsWithdrawalView .withdrawal-filter-row>.form-group{min-width:0!important;width:100%!important}
 #logsWithdrawalView .withdrawal-filter-row select{width:100%!important;min-width:0!important}
 #logsWithdrawalView .withdrawal-download-wrap{grid-column:1/-1!important}
 #logsWithdrawalView .withdrawal-download-btn{width:100%!important;min-height:46px!important}
 
-/* Account ledger: type + matching name selectors on row one; full-width PDF on row two */
 #logsLedgerView .ledger-picker-top-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;align-items:end!important}
 #logsLedgerView .ledger-picker-top-row>.form-group{min-width:0!important;width:100%!important}
 #logsLedgerView .ledger-picker-top-row select{width:100%!important;min-width:0!important}
 #logsLedgerView .ledger-picker-download-row{display:flex!important;margin-top:10px!important}
 #logsLedgerView .ledger-download-btn{width:100%!important;min-height:46px!important}
 
-/* Account ledger selectors: Associate left, Staff right; PDF full width below */
 #logsLedgerView .ledger-picker-top-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;align-items:end!important}
 #logsLedgerView .ledger-picker-top-row>.form-group{min-width:0!important;width:100%!important}
 #logsLedgerView .ledger-picker-top-row select{width:100%!important;min-width:0!important}
 #logsLedgerView .ledger-picker-download-row{display:flex!important;margin-top:10px!important}
 #logsLedgerView .ledger-download-btn{width:100%!important;min-height:46px!important}
 
-
-/* Luxury black crystal + liquid gold select controls */
 :root {
   --as-select-gold: #d6ad52;
   --as-select-gold-bright: #f5d98b;
@@ -11277,10 +10918,7 @@ select option:hover {
   color: #080808 !important;
   background: #d6ad52 !important;
 }
-/* Native dropdowns keep OS-specific popup rendering; selected value is styled consistently. */
 
-
-/* V109 — Unified black/gold controls: default black + gold; selected/active gold + black. */
 :root{--as-lux-gold:#d6ad52;--as-lux-gold-bright:#ffe6a0;--as-lux-black:#090909}
 html body :is(button,.btn,a.btn,input[type=button],input[type=submit],input[type=reset],[role=button],.nav-item,.admin-primary-item,.admin-control-card,.tab-btn,.tab-button,.filter-chip,.chip,.toggle-btn,.segmented-control button,.modal-tab){color:var(--as-lux-gold-bright)!important;-webkit-text-fill-color:var(--as-lux-gold-bright)!important;background:linear-gradient(145deg,#1b1914 0%,#08090b 55%,#17130a 100%)!important;border:1px solid rgba(214,173,82,.82)!important;box-shadow:inset 0 1px 0 rgba(255,235,180,.16),inset 0 -5px 12px rgba(0,0,0,.58),0 4px 13px rgba(0,0,0,.32),0 0 8px rgba(214,173,82,.10)!important}
 html body :is(button,.btn,a.btn,input[type=button],input[type=submit],input[type=reset],[role=button],.nav-item,.admin-primary-item,.admin-control-card,.tab-btn,.tab-button,.filter-chip,.chip,.toggle-btn,.segmented-control button,.modal-tab):is(.active,.selected,[aria-selected=true],[aria-pressed=true],[data-state=active],:checked){color:#080808!important;-webkit-text-fill-color:#080808!important;background:linear-gradient(145deg,#ffe7a0 0%,#d6ad52 55%,#b8872d 100%)!important;border-color:#ffe6a0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 -3px 8px rgba(112,72,10,.18),0 0 14px rgba(214,173,82,.30)!important;text-shadow:none!important}
@@ -11290,8 +10928,6 @@ html body input[type=checkbox],html body input[type=radio]{accent-color:var(--as
 html body input[type=checkbox]:checked,html body input[type=radio]:checked{accent-color:#d6ad52!important}
 html body select option:checked{color:#080808!important;background:#d6ad52!important}
 
-
-/* V110 — Pearl Soft 3D complete visual refresh. Layout and application logic remain unchanged. */
 :root{
   color-scheme:light;
   --primary:#234b83;--primary-light:#4778b8;--accent:#c99d3d;
@@ -11357,8 +10993,6 @@ hr,.divider,.section-divider{border-color:#dce2ec!important}
 @media(prefers-reduced-motion:no-preference){html body .card,html body .entry-type-card,html body .nav-item,html body .btn{transition:transform .18s ease,box-shadow .18s ease!important}html body .entry-type-card:hover,html body .card:hover{transform:translateY(-1px)}}
 @media(prefers-color-scheme:dark){html,body{color-scheme:light!important}}
 
-
-/* V111 — Pearl 3D contrast correction: remove legacy dark panels and restore readable dark text. */
 html body{color:#26364e!important}
 html body :is(.card,.filter-card,.summary-card,.modal-card,.login-card,.weekly-card,.ledger-card,.report-card,.payment-card,.associate-tool-card,.expense-card,.history-card,.list-card,.data-card,.stat-card,.accounting-card,.accounting-cards>*,.settings-history-box,.admin-form-box,.settings-control-header,.settings-detail-panel,.performance-monitor-panel,.performance-detail-card,.performance-metric-card,.performance-history-row,.performance-stat-grid>div,.system-health-overall,.system-health-row,.settings-launch-btn,.settings-back-btn,.settings-history-btn,.admin-sub-nav,.admin-sub-nav-item,.mode-switcher,.subtab-switcher,.admin-tabs,.login-role-cards,.dashboard-period-switch,.metric-pill,.tag-chip,.badge,.staff-badge,.status-badge,.empty-state,.payment-inline-form,.admin-waive-fields,.filter-row,.table-responsive){
  background:linear-gradient(145deg,#ffffff 0%,#f2f4f9 65%,#e9edf5 100%)!important;
@@ -11420,8 +11054,6 @@ html body .btn-success,html body .btn-danger,html body .btn-warning{background:l
 html body .btn-success:active,html body .btn-danger:active,html body .btn-warning:active{background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important}
 html body .modal-overlay{background:rgba(45,58,78,.34)!important;backdrop-filter:blur(7px)!important}
 
-
-/* V112 — final high-specificity cleanup for legacy dark-theme selectors. */
 html body #adminPanelModal,
 html body #adminPanelModal .modal-card,
 html body #adminPanelModal .admin-tab-content,
@@ -11511,8 +11143,6 @@ html body .login-card .admin-whatsapp-link,
 html body .login-card .admin-whatsapp-link *{background:linear-gradient(110deg,#087b48,#15985b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body .modal-overlay{background:rgba(49,61,80,.30)!important;backdrop-filter:blur(7px)!important}
 
-
-/* V113 — STAFF LOGIN PAGE ONLY: Pearl Soft 3D. Admin Panel styling is untouched. */
 html body #loginSection.screen-section{
  background:radial-gradient(ellipse at 50% 0%,#ffffff 0%,#f1f4fa 55%,#e7ecf4 100%)!important;
  color:#26364e!important;min-height:calc(100svh - 56px)!important;
@@ -11615,10 +11245,6 @@ html body #loginSection .error-msg{color:#b42318!important}
  html body #loginSection.screen-section>.login-card{padding:20px 15px 16px!important}
 }
 
-
-/* V114 — STAFF WORKSPACE DEEP CRYSTAL GLASS 3D.
-   Scoped to the authenticated staff workspace and staff login only.
-   No application logic, data, forms, or Admin Panel styling is changed. */
 html body #mainApp{
   --staff-glass-ink:#153a70;
   --staff-glass-muted:#607795;
@@ -11803,10 +11429,6 @@ html body #mainApp .success-msg{color:#087747!important}
   html body #mainApp .filter-card{border-radius:18px!important}
 }
 
-
-/* V115 — UNIFIED DEEP CRYSTAL GLASS SYSTEM FOR THE ENTIRE STAFF APP.
-   Normalizes legacy and dynamically-rendered staff components to one visual language.
-   Structure, IDs, data attributes, handlers and business logic remain untouched. */
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header{
   background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(213,233,255,.94))!important;
   color:#153e70!important;border-bottom:1px solid rgba(105,169,228,.55)!important;
@@ -11915,10 +11537,6 @@ html body #bottomNav .nav-item:not(.active) *{color:#31577f!important;stroke:cur
  html body #mainApp :is(.card,.panel,.box,.summary-card,.entry-card,.history-card,.payment-card){border-radius:17px!important}
 }
 
-
-/* V116 — FINAL DEEP CRYSTAL GLASS LOGIN + STAFF LEGACY STYLE NORMALIZATION.
-   Login now matches the authenticated Staff workspace. Scoped only to login/staff UI;
-   Admin Panel layout and all application logic/data remain unchanged. */
 html body #loginSection{
   --staff-glass-ink:#153a70;
   color:#153a70!important;
@@ -12027,8 +11645,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
  html body #loginSection .login-role-card{border-radius:16px!important}
 }
 
-
-/* Admin View edit/delete dialogs must appear above the full-screen Admin Panel. */
 #confirmModal.modal-overlay,
 #agentEntryEditModal.modal-overlay{
   z-index: 1305 !important;
@@ -12041,8 +11657,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   pointer-events: auto !important;
 }
 
-
-/* Compact Desk Page — date-wise six-card daily report and one weekly chart */
 #tabDashboard{padding:10px 9px 16px!important;background:#f3f6fb!important;color:#152b49!important}
 #tabDashboard .desk-date-toolbar{display:grid;grid-template-columns:1fr 1.25fr;gap:6px 9px;align-items:center;margin:0 0 10px;padding:9px 10px;border:1px solid #d7e1ef;border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(22,48,82,.06)}
 #tabDashboard .desk-date-toolbar label{grid-column:1/-1;font-size:.64rem;font-weight:900;letter-spacing:.08em;color:#49617f}
@@ -12072,8 +11686,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
 #tabDashboard #legacyDashboardData{display:none!important}
 @media(min-width:700px){#tabDashboard{max-width:760px;margin:0 auto!important}#tabDashboard .desk-daily-grid{gap:9px}#tabDashboard .desk-metric-card{min-height:88px;padding:11px}#tabDashboard .desk-metric-card span{font-size:.68rem}#tabDashboard .desk-metric-card strong{font-size:.95rem}}
 
-
-/* Full-width, single-line View entry summary */
 .view-entry-counts {
   width: 100%;
   box-sizing: border-box;
@@ -12119,8 +11731,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   .view-entry-counts strong { font-size: 0.76rem; }
 }
 
-
-/* Four separate slim counter boxes in one row */
 #viewTotalPanel .view-entry-counts {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -12170,8 +11780,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   #viewTotalPanel .view-entry-counts strong { font-size: .88rem !important; }
 }
 
-
-/* Selected Associate details under the report controls */
 .custom-report-associate-details {
   margin-top: 12px;
   padding: 12px;
@@ -12213,8 +11821,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   text-align: right;
 }
 
-
-/* Entry Page — Premium Navy Banking UI refresh */
 #tabEntry {
   --entry-navy: #102b4e;
   --entry-blue: #1e4f83;
@@ -12319,8 +11925,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   #tabEntry .form-title { font-size: 1.04rem; }
 }
 
-
-/* Associate Entry: compact two-column mobile-first layout */
 #tabEntry #formAgentEntry {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
   column-gap: 12px;
@@ -12383,8 +11987,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   #tabEntry #formAgentEntry .entry-work-group .chips-group { gap: 6px; }
 }
 
-
-/* Force the two name fields to stay side-by-side on narrow phones */
 @media (max-width: 700px) {
   #tabEntry #formAgentEntry {
     display: grid !important;
@@ -12407,8 +12009,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   }
 }
 
-
-/* Reliable mobile layout: keep both name inputs inside one dedicated row */
 #tabEntry #formAgentEntry > .agent-name-row {
   grid-column: 1 / -1 !important;
   display: grid !important;
@@ -12432,8 +12032,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   box-sizing: border-box !important;
 }
 
-
-/* FINAL OVERRIDE: Associate entry mobile name row and status colors */
 html body #tabEntry #formAgentEntry {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
@@ -12481,8 +12079,6 @@ html body #tabEntry #formAgentEntry .status-toggle button.active[data-status="Re
   box-shadow: none !important;
 }
 
-
-/* Associate Work Details: keep all six work options on one horizontal line */
 html body #tabEntry #formAgentEntry .entry-work-group .chips-group,
 html body #mainApp #tabEntry #formAgentEntry .entry-work-group .chips-group {
   display: grid !important;
@@ -12515,9 +12111,6 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
   }
 }
 
-
-/* Native datalist handles Associate suggestions; no custom popup positioning. */
-/* FINAL MOBILE FIX: six work choices stay in one row; suggestions float above keyboard */
 @media (max-width: 760px) {
   html body #tabEntry #formAgentEntry .entry-work-group .chips-group,
   html body #mainApp #tabEntry #formAgentEntry .entry-work-group .chips-group {
@@ -12540,11 +12133,6 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
   }
 }
 
-
-
-
-
-/* Associate dropdown and new-name field */
 #tabEntry #formAgentEntry #agentNameSelect,
 #tabEntry #formAgentEntry #agentNameInput {
   display: block;
@@ -12558,8 +12146,6 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
   padding: 8px 30px 8px 10px;
 }
 
-
-/* Associate autocomplete: JS anchors this fixed panel directly above the input. */
 #tabEntry #formAgentEntry #agentNameSuggestions.associate-suggestion-list {
   position: fixed !important;
   z-index: 12000 !important;
@@ -12591,8 +12177,6 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
   background: #f0faf4;
 }
 
-
-/* Body-level Associate suggestion popup (portal) */
 body > #agentNameSuggestions.associate-suggestion-list {
   position: fixed !important;
   z-index: 2147483000 !important;
@@ -12605,10 +12189,6 @@ body > #agentNameSuggestions.associate-suggestion-list {
 }
 body > #agentNameSuggestions.hidden { display: none !important; }
 
-
-/* ENTRY MODE VISIBILITY GUARD
-   Keep Associate's mobile grid layout from forcing its form visible
-   when Bank, BGL, or Expenses is selected. */
 html body #tabEntry #formAgentEntry.hidden,
 html body #tabEntry #formBankEntry.hidden,
 html body #tabEntry #formBglEntry.hidden,
@@ -12620,8 +12200,6 @@ html body #tabEntry #formExpenseEntry[hidden] {
   display: none !important;
 }
 
-
-/* Associate suggestions: clearer spacing when popup is portaled to body */
 body > #agentNameSuggestions.associate-suggestion-list button {
   display: block !important;
   width: 100% !important;
@@ -12644,8 +12222,6 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   border-bottom: 0 !important;
 }
 
-
-/* Compact two-row BGL entry layout */
 #formBglEntry .bgl-entry-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -12677,8 +12253,6 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   #formBglEntry .bgl-entry-grid label { font-size: 12px; }
 }
 
-
-/* BGL: force a true two-column form layout on mobile and desktop */
 #tabEntry #formBglEntry {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -12726,8 +12300,6 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   }
 }
 
-
-/* Daily Expenses: compact two-column, two-row category layout */
 #formExpenseEntry .expense-category-grid {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -12765,8 +12337,6 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   #formExpenseEntry .expense-category-grid { gap: 8px !important; }
 }
 
-
-/* Keep Total Expenses as the second-row right tile beside Stationery */
 #formExpenseEntry .expense-category-grid > .expense-total-row {
   grid-column: auto !important;
   display: flex !important;
@@ -12784,7 +12354,6 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   font-size: 1.15rem !important;
 }
 
-/* Force exact two-row expense layout on all mobile widths */
 #formExpenseEntry .expense-category-grid {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
@@ -12824,8 +12393,6 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   width: 100% !important;
 }
 
-
-/* Daily Expenses — compact premium navy banking theme */
 html body #tabEntry #formExpenseEntry {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
@@ -12969,8 +12536,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   html body #tabEntry #formExpenseEntry .expense-amount-row { padding: 6px !important; }
 }
 
-
-/* Bank Entry: compact side-by-side customer details */
 #tabEntry #formBankEntry .bank-customer-row {
   display: grid !important;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
@@ -13011,8 +12576,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabEntry #formBankEntry .bank-customer-row input { padding: 7px 6px !important; font-size: .76rem !important; }
 }
 
-
-/* Bank Entry: Amount and Remarks side by side */
 #tabEntry #formBankEntry .bank-amount-remarks-row {
   display: grid !important;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
@@ -13048,7 +12611,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabEntry #formBankEntry .bank-amount-remarks-row input { padding: 7px 6px !important; font-size: .76rem !important; }
 }
 
-/* Compact associate payment controls and accounting tables. */
 #tabPayment .page-heading { margin-bottom: 10px; }
 #tabPayment .page-heading p { display: none !important; }
 #tabPayment .payment-action-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:10px; align-items:stretch; margin-bottom:12px; }
@@ -13078,8 +12640,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment .payment-inline-form { grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto; }
 }
 
-
-/* Payment tables: fit completely inside narrow phone screens. */
 @media (max-width: 620px) {
   #tabPayment .payment-table-wrap {
     overflow-x: hidden !important;
@@ -13104,12 +12664,12 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
     font-size: .64rem !important;
     letter-spacing: -.01em;
   }
-  /* Due table: give the associate name a little more room. */
+
   #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(1),
   #tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(1) { width: 29%; }
   #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(n+2),
   #tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(n+2) { width: 23.66%; }
-  /* History: keep all four columns visible without sideways scrolling. */
+
   #tabPayment #paymentHistoryList .payment-data-table th:nth-child(1),
   #tabPayment #paymentHistoryList .payment-data-table td:nth-child(1) { width: 24%; }
   #tabPayment #paymentHistoryList .payment-data-table th:nth-child(2),
@@ -13142,8 +12702,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment .payment-data-table th { font-size: .59rem !important; }
 }
 
-
-/* Premium accounting table finish — clear hierarchy and red outstanding dues. */
 #tabPayment .card:has(#paymentAgentsSummary),
 #tabPayment .card:has(#paymentHistoryList) {
   padding: 14px;
@@ -13192,8 +12750,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   }
 }
 
-
-/* Due Summary: clean white ledger with centered cells. */
 #tabPayment #paymentAgentsSummary .payment-table-wrap {
   background: #fff !important;
   border-color: #dce4ee;
@@ -13235,8 +12791,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(5) { width: 19%; }
 }
 
-
-/* Give associate names more room in the five-column Due Summary. */
 #tabPayment #paymentAgentsSummary .payment-data-table { table-layout: fixed; width: 100%; }
 #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(1),
 #tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(1) { width: 32%; }
@@ -13254,8 +12808,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment #paymentAgentsSummary .payment-data-table td { padding-left: 4px; padding-right: 4px; }
 }
 
-
-/* Final mobile fit: keep numbered associate names on one visible line. */
 @media (max-width: 620px) {
   #tabPayment #paymentAgentsSummary .payment-data-table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
   #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(1),
@@ -13271,12 +12823,8 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment #paymentAgentsSummary .payment-data-table td.payment-name-cell { white-space: nowrap !important; overflow: visible !important; font-size: .7rem !important; letter-spacing: -.02em; }
 }
 
-
-/* Due Summary: align associate names to the left for easier scanning. */
 #tabPayment #paymentAgentsSummary .payment-data-table tbody td.payment-name-cell { text-align: left !important; padding-left: 10px !important; }
 
-
-/* Payment History: match the Due Summary ledger styling. */
 #tabPayment #paymentHistoryList .payment-table-wrap { background:#fff !important; border:1px solid #dce4ee; border-radius:11px; overflow-x:auto; }
 #tabPayment #paymentHistoryList .payment-history-table { width:100%; background:#fff !important; text-align:center; }
 #tabPayment #paymentHistoryList .payment-history-table thead th { text-align:center !important; vertical-align:middle; background:linear-gradient(105deg,#173d70,#285b91); color:#fff; }
@@ -13303,8 +12851,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment #paymentHistoryList .payment-history-table td:nth-child(4) { width:22%; }
 }
 
-
-/* Payment page compact layout: show five table rows, scroll the rest inside each table. */
 #tabPayment #paymentAgentsSummary .payment-table-wrap,
 #tabPayment #paymentHistoryList .payment-table-wrap {
   max-height: 286px !important;
@@ -13340,8 +12886,6 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment .page-heading { margin-bottom: 7px !important; }
 }
 
-
-/* Payment page: three clean sub-sections for entry, dues and paid history. */
 #tabPayment .payment-section-tabs {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px;
   margin:0 0 12px; padding:5px; border:1px solid #dce6f2; border-radius:12px;
@@ -13366,8 +12910,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   html body #tabPayment .payment-section-tabs .payment-section-tab { min-height:34px; padding:6px 3px; font-size:.66rem; }
 }
 
-
-/* Paid History: use the available screen height and scroll older rows internally. */
 #tabPayment #paymentSectionPaid #paymentHistoryList .payment-table-wrap {
   height:auto !important;
   max-height:calc(100vh - 330px) !important;
@@ -13397,8 +12939,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   }
 }
 
-
-/* Desk page: compact single-screen dashboard on phones (no page-level vertical scroll). */
 @media (max-width: 520px) {
   #tabDashboard {
     box-sizing:border-box !important;
@@ -13506,8 +13046,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-metric-card strong { font-size:.61rem !important; }
 }
 
-
-/* Desk dashboard: restore comfortable, readable sizing on mobile screens. */
 @media (max-width:520px) {
   #tabDashboard { gap:8px !important; padding:8px 9px 7px !important; }
   #tabDashboard .desk-date-toolbar { gap:7px !important; padding:7px 8px !important; }
@@ -13535,8 +13073,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-metric-card strong { font-size:.82rem !important; }
 }
 
-
-/* Monthly performance chart uses the unused space beneath the weekly chart. */
 #tabDashboard .desk-monthly-section {
   flex:1 1 auto; min-height:90px; margin-top:8px; padding:8px 9px 6px;
   border:1px solid #d5e0ed; border-radius:11px; background:#fff;
@@ -13567,8 +13103,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-month-day small { height:10px !important; font-size:.43rem !important; line-height:10px !important; }
 }
 
-
-/* Ensure the monthly chart is visibly rendered in the lower Desk dashboard area. */
 #tabDashboard .desk-monthly-section {
   display:flex !important; flex-direction:column !important;
   flex:0 0 142px !important; height:142px !important; min-height:142px !important;
@@ -13598,8 +13132,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-monthly-chart { height:80px !important; min-height:80px !important; }
 }
 
-
-/* Weekly Entry Performance: use the available dashboard space for a readable 7-day chart. */
 #tabDashboard .desk-weekly-section {
   display:flex !important; flex-direction:column !important;
   flex:1 1 auto !important; min-height:180px !important;
@@ -13630,8 +13162,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-weekly-chart .desk-chart-bars { min-height:52px !important; }
 }
 
-
-/* Slightly larger daily summary cards for easier reading on phones. */
 @media (max-width:520px) {
   #tabDashboard .desk-daily-grid { gap:7px !important; }
   #tabDashboard .desk-metric-card {
@@ -13651,8 +13181,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-metric-card strong { font-size:.9rem !important; }
 }
 
-
-/* Force readable Daily Report cards on mobile; cache-busted release. */
 @media (max-width:520px) {
   #tabDashboard .desk-daily-report { flex:0 0 auto !important; }
   #tabDashboard .desk-daily-grid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:8px !important; }
@@ -13669,8 +13197,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-daily-grid .desk-metric-card strong { font-size:.9rem !important; }
 }
 
-
-/* Daily report typography only: keep existing card surfaces unchanged, fit text neatly. */
 @media (max-width:520px) {
   #tabDashboard .desk-daily-grid .desk-metric-card {
     min-width:0 !important; overflow:hidden !important;
@@ -13699,8 +13225,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-daily-grid .desk-metric-card strong { font-size:10.5px !important; }
 }
 
-
-/* Daily, weekly and monthly report cards — preserve existing card surfaces */
 #tabDashboard .desk-daily-report,
 #tabDashboard .desk-period-report{margin:0 0 11px}
 #tabDashboard .desk-period-report .desk-section-heading{margin:0 0 8px}
@@ -13713,16 +13237,12 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
  #tabDashboard .desk-metric-card{min-height:78px}
 }
 
-
-/* Dashboard report: 12 metrics in a readable three-column layout. */
 #tabDashboard .desk-daily-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
 #tabDashboard .desk-daily-grid .desk-metric-card{min-width:0!important;min-height:68px!important;height:auto!important;padding:8px 5px!important;gap:5px!important;align-items:center!important;text-align:center!important;justify-content:center!important}
 #tabDashboard .desk-daily-grid .desk-metric-card span{width:100%!important;font-size:clamp(9px,2.7vw,11px)!important;line-height:1.15!important;text-align:center!important;overflow-wrap:anywhere!important}
 #tabDashboard .desk-daily-grid .desk-metric-card strong{width:100%!important;font-size:clamp(11px,3.1vw,13px)!important;line-height:1.15!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
 @media(min-width:700px){#tabDashboard .desk-daily-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}#tabDashboard .desk-daily-grid .desk-metric-card{min-height:76px!important}}
 
-
-/* Visible report period tabs */
 #tabDashboard .desk-date-toolbar{grid-template-columns:minmax(0,1fr) auto!important;align-items:center}
 #tabDashboard .desk-period-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
 #tabDashboard .desk-period-tab{min-width:0;height:36px;padding:0 8px;border:1px solid #cbd8e9;border-radius:9px;background:#f5f8fd;color:#25466f;font-size:.72rem;font-weight:900;letter-spacing:.025em}
@@ -13730,12 +13250,9 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
 #tabDashboard .desk-date-toolbar input[type="date"]{width:100%;min-width:0}
 @media(max-width:520px){#tabDashboard .desk-date-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important}#tabDashboard .desk-period-tabs{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}#tabDashboard .desk-period-tab{height:36px;font-size:.72rem}}
 
-/* Period tabs occupy the full toolbar width after removing date selection */
 #tabDashboard .desk-date-toolbar{grid-template-columns:minmax(0,1fr)!important}
 #tabDashboard .desk-period-tabs{width:100%}
 
-
-/* Single-screen dashboard: monthly entry chart fills the remaining space without page scrolling. */
 #tabDashboard {
   box-sizing:border-box !important;
   overflow:hidden !important;
@@ -13810,8 +13327,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-monthly-section {min-height:78px !important}
 }
 
-
-/* Anchor the monthly summary panel slightly lower, using bottom free space without scrolling. */
 @media(max-width:520px) {
   #tabDashboard .desk-monthly-section {
     flex:0 0 142px !important;
@@ -13821,9 +13336,6 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   }
 }
 
-
-/* V112 — App-wide light Pearl UI correction.
-   Overrides legacy Black/Gold panels that were still forcing black backgrounds. */
 :root{
   color-scheme:light!important;
   --primary:#234b83!important;
@@ -13922,7 +13434,6 @@ html body .status-btn.active[data-status="Rejected"]{background:#fff0f1!importan
 .modal-header h3{color:#234b83!important}
 .toast{background:#fff!important;color:#26364e!important;border:1px solid #dce2ec!important}
 
-/* Admin panel: explicitly replace all remaining black/gold legacy surfaces. */
 #adminPanelModal .modal-card.modal-lg,
 #adminPanelModal>.modal-card.modal-lg{
   background:#f1f4f9!important;color:#26364e!important;
@@ -13988,8 +13499,6 @@ html body .status-btn.active[data-status="Rejected"]{background:#fff0f1!importan
 #adminPanelModal .admin-sub-nav-item:not(.active) *{color:inherit!important}
 #adminPanelModal .admin-master-select select{background:#fff!important;color:#26364e!important;color-scheme:light!important}
 
-
-/* V113 — Remove the remaining high-specificity Black/Gold legacy screens. */
 html body #loginSection,
 html body #staffWelcomeScreen,
 html body .staff-welcome-screen,
@@ -14132,9 +13641,6 @@ html body .admin-tab-content :is(.admin-form-box,.card,.admin-list>*){
 html body .admin-tab-content :is(h1,h2,h3,h4,strong,label){color:#234b83!important}
 html body .admin-tab-content :is(p,small,span){color:#59677d}
 
-
-/* V114 — FULL APP PEARL WHITE + NAVY THEME RESET.
-   Final override for legacy Black/Gold rules retained in older screen styles. */
 html,body{
   background:#f3f6fb!important;
   color:#26364e!important;
@@ -14155,7 +13661,7 @@ body .admin-panel-content{
   background:#f3f6fb!important;
   color:#26364e!important;
 }
-/* All common content surfaces across every app module. */
+
 html body :is(
   .card,.login-card,.entry-form,.entry-type-card,.form-section,.form-card,
   .summary-card,.snapshot-box,.metric-pill,.metric-card,.stat-card,
@@ -14184,7 +13690,7 @@ html body :is(
   border-color:#dce4ef!important;
   box-shadow:0 2px 9px rgba(28,55,91,.055)!important;
 }
-/* Inner panels and repeated rows. */
+
 html body :is(
   .dashboard-associate-row,.dashboard-associate-code,
   .admin-primary-item,.admin-section-top,.admin-form-row,
@@ -14201,7 +13707,7 @@ html body :is(
   color:#26364e!important;
   border-color:#e0e7f0!important;
 }
-/* Keep table surfaces consistently white with readable navy text. */
+
 html body :is(table,.data-table,.payment-data-table,.payment-history-table){
   background:#fff!important;
   color:#26364e!important;
@@ -14218,7 +13724,7 @@ html body :is(table, .data-table, .payment-data-table, .payment-history-table) t
   color:#26364e!important;
   border-color:#e6ebf2!important;
 }
-/* Headings and labels use navy; preserve semantic success/error colors. */
+
 html body :is(
   .card-header,.section-heading,.form-title,.dashboard-section-title,
   .admin-form-box h1,.admin-form-box h2,.admin-form-box h3,.admin-form-box h4,
@@ -14233,7 +13739,7 @@ html body :is(
 html body :is(label,.subtitle,.helper-note,.form-hint,.field-hint,.muted-text){
   color:#52657d!important;
 }
-/* Inputs, selects and editable fields must never inherit dark legacy fills. */
+
 html body input:not([type="checkbox"]):not([type="radio"]),
 html body select,
 html body textarea,
@@ -14248,7 +13754,7 @@ html body .admin-tab-content textarea{
 }
 html body input::placeholder,
 html body textarea::placeholder{color:#8492a5!important;opacity:1!important}
-/* Main navigation and action controls remain premium navy/blue, not black. */
+
 html body .app-header,
 html body .bottom-nav,
 html body #adminPanelModal .modal-header,
@@ -14269,27 +13775,23 @@ html body :is(.btn-primary,.btn-secondary,.btn-action,.admin-primary-item.active
 html body :is(.btn-primary,.btn-secondary,.btn-action,.admin-primary-item.active) :is(span,strong,small){
   color:inherit!important;
 }
-/* Modal dimmer stays translucent; modal itself stays white. */
+
 html body .modal-overlay{background:rgba(20,35,55,.42)!important}
 html body .modal-card,html body .modal-content,
 html body #adminPanelModal .modal-card,
 html body #adminPanelModal .modal-content{
   background:#fff!important;color:#26364e!important;border-color:#dce4ef!important;
 }
-/* Keep status and financial meaning colors intact. */
+
 html body :is(.status-executed,.badge-executed,.badge-active,.text-success,.success-text,.paid-amount,.payment-clear-value){color:#16804f!important}
 html body :is(.status-rejected,.badge-rejected,.badge-blocked,.text-danger,.error-text,.due-amount,.payment-due-value){color:#c62828!important}
 html body .status-btn.active[data-status="Executed"]{background:#e7f6ee!important;color:#16734b!important;border-color:#7bc49f!important}
 html body .status-btn.active[data-status="Rejected"]{background:#fff0ef!important;color:#bd3028!important;border-color:#e6a09a!important}
-/* Do not allow legacy decorative shadows to make white surfaces look black. */
+
 html body :is(.card,.modal-card,.admin-form-box,.admin-tab-content,.bottom-nav){
   text-shadow:none!important;
 }
 
-
-/* V115 — FIX CONTENT HIDING UNDER SECTION/PAGE HEADINGS.
-   Keep headings in normal document flow, allow long titles to wrap,
-   and reserve space before the content that follows them. */
 html body #mainApp :is(h1,h2,h3,h4,h5,h6,
   .page-heading,.page-heading h1,.page-heading h2,.page-heading h3,
   .form-title,.section-heading,.desk-section-heading,
@@ -14339,9 +13841,6 @@ html body #mainApp :is(.page-heading,.section-heading,.form-title) *{
   }
 }
 
-
-/* V116 — APP-WIDE TEXT CONTRAST FIX.
-   Legacy components still set pale text on the new white surfaces. */
 html body #mainApp :is(
   h1,h2,h3,h4,h5,h6,p,span,strong,b,small,em,i,label,a,
   li,dt,dd,th,td,legend,figcaption,caption,
@@ -14396,9 +13895,6 @@ html body #mainApp textarea::placeholder{
   color:#8492a5 !important;-webkit-text-fill-color:#8492a5 !important;opacity:1 !important;
 }
 
-
-/* V117 — A.S INFOTECH GLASSMORPHIC 3D UI
-   Presentation-only layer: preserves all app structure and behavior. */
 :root{
   --bg:#eaf1fb;
   --surface:rgba(255,255,255,.78);
@@ -14523,8 +14019,6 @@ input:focus,select:focus,textarea:focus{
   *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
 }
 
-
-/* V118 — BLUE + GREEN + ORANGE GLASS PALETTE */
 :root{
   --brand-blue:#2675d8;
   --brand-green:#19a879;
@@ -14577,8 +14071,6 @@ html{
   background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(235,246,244,.88)) !important;
 }
 
-
-/* LOGIN GLASS 3D — dedicated premium login surface */
 html body #loginSection{
   min-height:calc(100svh - 76px);
   display:flex;
@@ -14742,8 +14234,6 @@ html body #loginSection .admin-whatsapp-link{
   html body #loginSection .login-brand-logo{width:66px !important;height:66px !important}
 }
 
-
-/* DESK SCREEN — lock the dashboard to the visible viewport (no page scroll). */
 @media(max-width:700px){
   html:has(#tabDashboard:not(.hidden)),
   body:has(#tabDashboard:not(.hidden)){
@@ -14811,8 +14301,6 @@ html body #loginSection .admin-whatsapp-link{
   }
 }
 
-
-/* V119 — tighter mobile dashboard fit + compact bottom navigation */
 @media(max-width:700px){
   body:has(#tabDashboard:not(.hidden)) #mainApp{
     top:60px !important;
@@ -14863,7 +14351,6 @@ html body #loginSection .admin-whatsapp-link{
   }
 }
 
-/* ADMIN SHELL: single canonical layout, content directly beneath submenus. */
 html body #adminPanelModal>.modal-card.modal-lg{
  display:grid!important;
  grid-template-columns:minmax(0,1fr)!important;
@@ -14896,7 +14383,6 @@ html body #adminPanelModal #adminPager:not(.hidden){grid-row:5!important;grid-co
 html body #adminPanelModal #adminPrimaryNav{grid-row:6!important;grid-column:1!important;position:static!important;bottom:auto!important;margin:0!important}
 html body #adminPanelModal .admin-tab-content:not(.hidden)>:first-child{margin-top:0!important}
 
-/* Fix legacy ID-specific grid-row:auto overrides that displaced admin content. */
 html body #adminPanelModal>.modal-card>#adminTabStaff:not(.hidden),
 html body #adminPanelModal>.modal-card>#adminTabRates:not(.hidden),
 html body #adminPanelModal>.modal-card>#adminTabSalary:not(.hidden),
@@ -14911,7 +14397,6 @@ html body #adminPanelModal>.modal-card>#adminTabViewDesk:not(.hidden){
 }
 html body #adminPanelModal>.modal-card>.admin-tab-content.hidden{display:none!important}
 
-/* Admin only: no vertical swipe; long sections use Previous / Next. */
 html body #adminPanelModal,
 html body #adminPanelModal>.modal-card,
 html body #adminPanelModal>.modal-card>.admin-tab-content:not(.hidden),
@@ -14923,7 +14408,6 @@ html body #adminPanelModal #adminPager:not(.hidden){display:flex!important;z-ind
 html body #adminPanelModal #adminPagePrev,
 html body #adminPanelModal #adminPageNext{min-height:36px!important;touch-action:manipulation}
 
-/* Center-screen save feedback: green for saved locally, red for failures. */
 #toast.toast {
   top: 50%;
   left: 50%;
@@ -14951,8 +14435,6 @@ html body #adminPanelModal #adminPageNext{min-height:36px!important;touch-action
 }
 @media (prefers-reduced-motion: reduce) { #toast.toast { animation: none; } }
 
-
-/* Separate Staff App: fixed shell, sticky navigation, no browser-level scrolling. */
 body[data-as-app-mode="staff"] {
   overflow: hidden !important;
   height: 100dvh !important;
@@ -14988,8 +14470,6 @@ body[data-as-app-mode="staff"] .staff-edit-row { display:flex; align-items:cente
 body[data-as-app-mode="staff"] .staff-edit-row .staff-edit-text { flex:1; min-width:0; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 body[data-as-app-mode="staff"] .staff-edit-row .staff-edit-btn { flex:0 0 auto; min-height:30px; padding:5px 10px; border:0; border-radius:999px; background:linear-gradient(135deg,#52b6ff,#1266bd); color:#fff; font-size:10px; font-weight:800; }
 
-
-/* Final Staff mobile navigation alignment. */
 body[data-as-app-mode="staff"] #bottomNav {
   left: 0 !important;
   right: 0 !important;
@@ -15012,7 +14492,6 @@ body[data-as-app-mode="staff"] #bottomNav .nav-item {
   justify-self: stretch !important;
 }
 
-/* Staff Report search results */
 body[data-as-app-mode="staff"] .staff-report-search {
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
@@ -15052,7 +14531,6 @@ body[data-as-app-mode="staff"] .staff-report-result-text {
   white-space:nowrap;
 }
 
-/* Two-line clickable Staff Report capsules */
 body[data-as-app-mode="staff"] .staff-report-result-row {
   position:relative;
   min-height:44px;
@@ -15079,7 +14557,6 @@ body[data-as-app-mode="staff"] .staff-report-result-text small {
 body[data-as-app-mode="staff"] .staff-report-result-text strong { font-size:10px; color:#173f68; }
 body[data-as-app-mode="staff"] .staff-report-result-text small { font-size:9px; color:#63819d; font-weight:800; }
 
-/* Staff Payment: only Payment, Dues and History tabs. */
 body[data-as-app-mode="staff"] #adminWaiveCard { display:none !important; }
 body[data-as-app-mode="staff"] #tabPayment .payment-action-grid { grid-template-columns:1fr !important; }
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
@@ -15096,7 +14573,6 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-
 }
 body[data-as-app-mode="staff"] #tabPayment .payment-section-panel:not(.hidden) { display:block !important; }
 
-/* Keep Staff Payment tabs visible while the payment panel is viewed. */
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   position:sticky !important;
   top:0 !important;
@@ -15118,12 +14594,10 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-
   background:linear-gradient(110deg,#168de0,#075eb1) !important;
 }
 
-/* Staff Payment entry card spacing requested by user. */
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry {
   padding-top: 40px !important;
 }
 
-/* Staff Payment: move only the inner payment card, not the outer panel. */
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry {
   padding-top: 0 !important;
   background: transparent !important;
@@ -15134,7 +14608,6 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-
   margin-top: 40px !important;
 }
 
-/* Staff Payment final glass 3D design */
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid {
   margin-top: 12px !important;
 }
@@ -15182,7 +14655,6 @@ body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-history-
   color:#148758 !important;
 }
 
-/* Staff Payment/Dues/History aligned card position and row separators. */
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
 body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
@@ -15198,7 +14670,6 @@ body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody td {
   border-bottom: 1px solid rgba(131,171,204,.46) !important;
 }
 
-/* Staff: force all three payment content boxes lower; only outer bottom border. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
@@ -15218,7 +14689,6 @@ html body[data-as-app-mode="staff"] #tabPayment .payment-data-table tbody td {
   border-bottom: 0 !important;
 }
 
-/* Remove the empty gap under Staff Payment tabs. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid {
@@ -15233,7 +14703,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   margin-top: 0 !important;
 }
 
-/* Staff Payment tabs: separate capsule buttons, no outer capsule. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   display:grid !important;
   grid-template-columns:repeat(3,minmax(0,1fr)) !important;
@@ -15282,7 +14751,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-sec
   background:linear-gradient(135deg,#42cf92,#078052) !important;
 }
 
-/* Remove extra Staff Payment capsule wrappers. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-field-wrap {
   border:0 !important;
   border-radius:0 !important;
@@ -15308,7 +14776,6 @@ html body[data-as-app-mode="staff"] #tabPayment #payAgentSnapshot:not(.hidden) {
   margin-top:4px !important;
 }
 
-/* Staff Payment: flatten all nested wrappers; keep one content panel only. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid > .card,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry #paymentForm,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry #payAgentSnapshot:not(.hidden) {
@@ -15336,7 +14803,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-in
   box-shadow:none !important;
 }
 
-/* Staff Payment content boxes: requested 24px separation below tabs. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
@@ -15344,7 +14810,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   top:24px !important;
 }
 
-/* Remove the outer capsule under Staff Payment/Dues/History tabs. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-action-grid,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue > .card,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
@@ -15354,7 +14819,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   box-shadow:none !important;
 }
 
-/* Staff flat glass card treatment: tabs, associate selector and details. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   gap:8px !important;
 }
@@ -15380,14 +14844,12 @@ html body[data-as-app-mode="staff"] #tabPayment #payAgentSnapshot:not(.hidden) {
   padding:10px 12px !important;
 }
 
-/* Remove pill/capsule look from Staff Payment tabs and fields. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab,
 html body[data-as-app-mode="staff"] #tabPayment #payAgentSelect,
 html body[data-as-app-mode="staff"] #tabPayment #payAmount {
   border-radius:7px !important;
 }
 
-/* Remove the exact parent wrappers marked in Staff screenshot. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   padding:0 !important;
   margin:0 !important;
@@ -15409,7 +14871,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentForm .payment-field-wrap
   box-shadow:none !important;
 }
 
-/* Staff Payment tab clipping and excessive gap fix. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   height:auto !important;
   min-height:0 !important;
@@ -15428,7 +14889,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid > .card {
   top:8px !important;
 }
 
-/* Final root fix: never clip Staff Payment tab buttons. */
 html body[data-as-app-mode="staff"] #tabPayment,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab {
@@ -15443,9 +14903,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   padding-bottom:4px !important;
 }
 
-
-/* FINAL STAFF PAYMENT TAB VISIBILITY FIX v28
-   Keep the three tabs in normal flow; the scroll container must not crop their lower edge. */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   position:relative !important;
   top:auto !important;
@@ -15478,8 +14935,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-sec
   -webkit-clip-path:none !important;
 }
 
-
-/* STAFF PAYMENT TABS v29 — segmented glass 3D raised bar */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs {
   position:relative !important;
   display:grid !important;
@@ -15554,8 +15009,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-sec
   background:linear-gradient(145deg,#45d49a,#087e53) !important;
 }
 
-
-/* STAFF PAYMENT TABLE BOXES v30 */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-box-title,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .form-title,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .form-title {
@@ -15603,8 +15056,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-dat
   border-top:0 !important;
 }
 
-
-/* STAFF PAYMENT HEADING + REAL TABLE WRAP FIX v31 */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-box-title,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .form-title,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .form-title {
@@ -15665,8 +15116,6 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .payment-dat
   border:0 !important;
 }
 
-
-/* STAFF PAYMENT HEADING-TABLE GAP v32 */
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionEntry .payment-box-title,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionDue .form-title,
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionPaid .form-title {
