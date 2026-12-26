@@ -6002,21 +6002,9 @@ function handleAgentEntrySubmit(e) {
     showToast(`Salary payment recorded for ${staff.name}.`);
   }
 
-  function exportStaffSalary(format) {
-    const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
-      (member) => normalizeKey(member.id) === normalizeKey(document.getElementById("salaryStaffSelect").value)
-    );
-    if (!staff) {
-      showToast("Select an existing staff member before exporting.", "error");
-      return;
-    }
-    const safeStaffId = staff.id.replace(/[^a-z0-9_-]/gi, "_");
-    exportHtmlCanvas(document.getElementById("salarySlipCapture"), `AS_Staff_Salary_${safeStaffId}.jpg`, format);
-  }
 
-  function exportDailySalary(format) {
-    exportHtmlCanvas(document.getElementById("dailySalaryCapture"), `AS_Daily_Staff_Salary_${todayDateKey()}.jpg`, format);
-  }
+
+
 
   function renderAdminStaffList() {
     const staffList=readJSON(STORAGE_KEYS.STAFF,[]), container=document.getElementById("adminStaffList");
@@ -7012,20 +7000,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
 
 
-  async function refreshAdminBackupStatus() {
-    const host = document.getElementById("adminBackupStatus");
-    if (!host) return;
-    host.textContent = "Checking backup status…";
-    try {
-      const result = await callCloudApi("adminBackupStatus");
-      const info = result.data || {};
-      host.textContent = info.lastBackupAt
-        ? "Last backup: " + formatDateTime(info.lastBackupAt) + (info.fileName ? " · " + info.fileName : "")
-        : "No Drive backup has been created yet. Run Backup Now once.";
-    } catch (error) {
-      host.textContent = "Backup status unavailable: " + (error.message || String(error));
-    }
-  }
+
 
 
 
@@ -7131,7 +7106,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         renderLedgerTab();
       }
     }, true);
-    document.getElementById("refreshBackupStatusBtn")?.addEventListener("click", refreshAdminBackupStatus);
     // Dashboard period tabs use one delegated capture handler so taps keep working
     // even if optional page initialization or nested UI listeners fail later.
     if (!document.documentElement.dataset.dashboardPeriodHandlerBound) {
@@ -7731,7 +7705,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (!["backup","cloud","login","audit","performance","health","d1","logs"].includes(name)) return;
         showPanel(name);
         if (name === "logs") openAdminCombinedLog("login");
-        if (name === "backup") refreshAdminBackupStatus();
         if (name === "cloud") { renderAdminCloudSyncStatus(); refreshGoogleDriveConnectionStatus(); }
         if (name === "login" || name === "audit") switchSettingsHistory(name);
         if (name === "performance") renderPerformanceMonitor();
@@ -8044,8 +8017,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("restoreJsonInput")?.addEventListener("change", restoreJsonBackup);
     document.getElementById("importRestoredBackupBtn")?.addEventListener("click", importRestoredBackupToCloud);
     renderLocalRestoreStatus();
-    document.getElementById("downloadDailySalaryJpgBtn").addEventListener("click", () => exportDailySalary("jpg"));
-    document.getElementById("downloadDailySalaryPdfBtn").addEventListener("click", () => exportDailySalary("pdf"));
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
@@ -8093,8 +8064,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("salaryPaymentDate")?.addEventListener("change", (event) => {
       if (event.target.value) renderStaffSalaryTab();
     });
-    document.getElementById("downloadSalaryJpgBtn")?.addEventListener("click", () => exportStaffSalary("jpg"));
-    document.getElementById("downloadSalaryPdfBtn")?.addEventListener("click", () => exportStaffSalary("pdf"));
     document.getElementById("cancelEditStaffBtn")?.addEventListener("click", () => { resetStaffForm(); switchStaffManagementView("add"); });
 
 
