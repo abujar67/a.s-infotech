@@ -59,6 +59,7 @@
   const D1_API_URL = "https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_b9YLHw8mtMsks_2RMGtTZQ_dRTCZKuY";
   const CLOUD_SESSION_KEY = "as_cloud_session";
+  const cloudSessionStorage = APP_MODE === "staff" ? localStorage : sessionStorage;
 
   // ---------- Storage Helpers ----------
   function readJSON(key, fallback) {
@@ -149,7 +150,7 @@
   }
 
   function queueCloudAutoSync(delay = 1400) {
-    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    if (!cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
     renderAdminCloudSyncStatus();
     if (!navigator.onLine) return;
@@ -163,7 +164,7 @@
 
   async function runCloudAutoSync() {
     if (cloudAutoSyncInFlight || localStorage.getItem(CLOUD_SYNC_PENDING_KEY) !== "1") return;
-    if (!navigator.onLine || !sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    if (!navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     const retryAt = Number(localStorage.getItem(CLOUD_RETRY_AT_KEY) || 0);
     if (retryAt > Date.now()) { queueCloudAutoSync(retryAt - Date.now()); return; }
     cloudAutoSyncInFlight = true;
@@ -182,7 +183,7 @@
       cloudAutoSyncInFlight = false;
     }
     if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" && navigator.onLine &&
-        sessionStorage.getItem(CLOUD_SESSION_KEY)) queueCloudAutoSync(1000);
+        cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) queueCloudAutoSync(1000);
   }
 
   const PERFORMANCE_STORAGE_KEY = "as_performance_metrics_v1";
@@ -298,7 +299,7 @@
     checks.insertAdjacentHTML("beforeend",'<div id="providerUsageMonitor" class="system-health-row" style="display:block">Cloudflare usage: checking…</div>');
     const usageHost=document.getElementById("providerUsageMonitor");
     try{
-      const res=await fetch("/api/usage-monitor",{method:"POST",headers:{Authorization:"Bearer "+sessionStorage.getItem(CLOUD_SESSION_KEY)}});
+      const res=await fetch("/api/usage-monitor",{method:"POST",headers:{Authorization:"Bearer "+cloudSessionStorage.getItem(CLOUD_SESSION_KEY)}});
       const usage=await res.json();
       if(!res.ok||!usage.success)throw new Error("Unavailable");
       if(!usage.configured)usageHost.textContent="Cloudflare usage: API credentials not configured.";
@@ -401,7 +402,7 @@
     if (action === "load" || action === "adminLoad") {
       return { success: true, data: await loadCloudPages() };
     }
-    const sessionToken = action === "login" ? null : sessionStorage.getItem(CLOUD_SESSION_KEY);
+    const sessionToken = action === "login" ? null : cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "logout" && !sessionToken) {
       throw new Error("Please log in again to access shared data.");
     }
@@ -438,6 +439,12 @@
       throw new Error("D1 service returned a non-JSON response (HTTP " + response.status + "). Please retry; local work remains saved.");
     }
     if (!response.ok || !result || result.success !== true) {
+      if (action !== "login" && response.status === 401 && APP_MODE === "staff") {
+        cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+        staffDataLoadedForSession = false;
+        updateAuthUI();
+      }
       throw new Error(result && result.message ? result.message : "D1 service rejected the request (HTTP " + response.status + ").");
     }
     return result;
@@ -1975,7 +1982,7 @@ function ensureAgentRegistered(agentName) {
     if (!session) return null;
     // A successful cloud login has already been verified by the server.
     // Do not block the UI because the locally cached staff list is stale or not yet synced.
-    if (sessionStorage.getItem(CLOUD_SESSION_KEY) && session.name) {
+    if (cloudSessionStorage.getItem(CLOUD_SESSION_KEY) && session.name) {
       const verifiedRole = String(session.role || "OPERATOR").toUpperCase();
       return {
         ...session,
@@ -2215,7 +2222,7 @@ function ensureAgentRegistered(agentName) {
       closeWelcome = showLoginLoadingWelcome("Welcome", false);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const result = await callCloudApi("login", null, { pin });
-      sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
+      cloudSessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
@@ -2348,7 +2355,7 @@ function ensureAgentRegistered(agentName) {
       }
       loginCompleted = true;
     } catch (error) {
-      sessionStorage.removeItem(CLOUD_SESSION_KEY);
+      cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       updateAuthUI();
       errEl.textContent = error.message || String(error);
@@ -2364,7 +2371,7 @@ function ensureAgentRegistered(agentName) {
 
   async function handleLogout() {
     try { await callCloudApi("logout"); } catch (error) { console.warn("D1 logout request failed:", error); }
-    sessionStorage.removeItem(CLOUD_SESSION_KEY);
+    cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     staffDataLoadedForSession = false;
     adminUnlocked = false;
@@ -2855,7 +2862,7 @@ function handleAgentEntrySubmit(e) {
   }
   let bglQueueWorkerRunning = false;
   async function processBglUploadQueue() {
-    if (bglQueueWorkerRunning || !navigator.onLine || !sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    if (bglQueueWorkerRunning || !navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     bglQueueWorkerRunning = true;
     try {
       const queue = await getBglQueueItems();
@@ -2871,7 +2878,7 @@ function handleAgentEntrySubmit(e) {
           form.append("file", item.file, String(item.name || "BGL-slip"));
           const response = await fetch("/api/bgl-drive-upload", {
             method: "POST",
-            headers: { "Authorization": "Bearer " + sessionStorage.getItem(CLOUD_SESSION_KEY) },
+            headers: { "Authorization": "Bearer " + cloudSessionStorage.getItem(CLOUD_SESSION_KEY) },
             body: form,
             cache: "no-store"
           });
@@ -5558,7 +5565,7 @@ function handleAgentEntrySubmit(e) {
 
   function isAdminPaymentManager() {
     const current = getCurrentStaff();
-    return Boolean(current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY));
+    return Boolean(current && current.role === "ADMIN" && cloudSessionStorage.getItem(CLOUD_SESSION_KEY));
   }
 
   function editPaymentRecord(paymentId) {
@@ -6628,7 +6635,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   async function refreshCloudSharedData(force = false) {
     const profile = getCurrentStaff();
-    if (!profile || !sessionStorage.getItem(CLOUD_SESSION_KEY) || cloudSharedRefreshInFlight) return;
+    if (!profile || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY) || cloudSharedRefreshInFlight) return;
     const staffSession = String(profile.role || "").toUpperCase() === "STAFF";
     if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || !navigator.onLine) return;
 
@@ -7034,7 +7041,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (!silent) showToast("Data saved to D1 cloud.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
-        sessionStorage.removeItem(CLOUD_SESSION_KEY);
+        cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
         updateAuthUI();
       }
@@ -7608,19 +7615,20 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     renderCustomReportAssociateDetails();
     initDefaults();
     populateAccountingPeriodSelectors();
-    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (!cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
     // Restore the Admin-only workspace after a page refresh when the cloud session is still valid.
     const startupProfile = getCurrentStaff();
+    if (APP_MODE === "staff" && startupProfile && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) switchMainTab("dashboard");
     if (startupProfile && startupProfile.role !== "ADMIN" &&
         sessionStorage.getItem("as_refresh_to_first_page") === "1") {
       sessionStorage.removeItem("as_refresh_to_first_page");
       switchMainTab("dashboard");
     }
-    if (APP_MODE !== "staff" && startupProfile && startupProfile.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (APP_MODE !== "staff" && startupProfile && startupProfile.role === "ADMIN" && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
       adminUnlocked = true;
       adminSessionPin = "SESSION";
       document.getElementById("staffWelcomeScreen")?.classList.add("hidden");
@@ -7642,7 +7650,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }, 20000);
 
     // Automatic two-way shared-data refresh for Admin and every Staff device.
-    if (sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => {
         refreshCloudSharedData(true);
         refreshCloudAgents(true);
@@ -7652,7 +7660,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     // Keep background checks infrequent; writes still sync immediately.
     // The shared refresh already includes Associate data, so avoid a second full read.
     window.setInterval(() => {
-      if (!document.hidden && navigator.onLine && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      if (!document.hidden && navigator.onLine && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
         refreshCloudSharedData();
       }
     }, 300000);
@@ -7798,7 +7806,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       output.textContent = "Checking Google Drive connection…";
       connect.disabled = true;
       try {
-        const token = sessionStorage.getItem(CLOUD_SESSION_KEY);
+        const token = cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
         if (!token) throw new Error("Admin session required. Please log in again.");
         const response = await fetch("/api/drive-oauth-status", {
           method: "GET",
@@ -7820,7 +7828,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("adminConnectGoogleDriveBtn")?.addEventListener("click", async () => {
       const button = document.getElementById("adminConnectGoogleDriveBtn");
       const output = document.getElementById("adminDriveConnectionStatus");
-      const token = sessionStorage.getItem(CLOUD_SESSION_KEY);
+      const token = cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
       if (!token) { if (output) output.textContent = "Admin session required. Please log in again."; return; }
       button.disabled = true;
       if (output) output.textContent = "Opening Google authorization…";
@@ -7845,7 +7853,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const button = document.getElementById("runD1ReadinessBtn");
       const output = document.getElementById("d1ReadinessResult");
       const current = getCurrentStaff();
-      if (!current || String(current.role || "").toUpperCase() !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      if (!current || String(current.role || "").toUpperCase() !== "ADMIN" || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
         if (output) output.textContent = "Admin session required. Please log in again as Admin.";
         return;
       }
@@ -7923,7 +7931,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
-      if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      if (current && current.role === "ADMIN" && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
         adminUnlocked = true;
         adminSessionPin = "SESSION";
         document.getElementById("adminPanelModal")?.classList.remove("hidden");
