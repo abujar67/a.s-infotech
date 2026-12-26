@@ -140,7 +140,10 @@ check(backend.includes('sameBranch(value,user,staffRows)'),
       "Backend branch visibility check missing");
 check(backend.includes('if(page.length===pageSize){filled=true;break;}'),
       "Backend must stop at page size");
-check(js.indexOf("for (const batch of staffSyncBatches") < js.indexOf("writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS"),
+const syncStart = js.indexOf("async function syncAppData(");
+const batchStart = js.indexOf("for (const batch of staffSyncBatches",syncStart);
+const ackStart = js.indexOf("writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS",syncStart);
+check(syncStart >= 0 && batchStart > syncStart && ackStart > batchStart,
       "Server must confirm all Staff batches before marking entry IDs as synced");
 
 console.log("V2.1.1 Staff static and isolated behavior checks passed (" + verified + " assertions).");
