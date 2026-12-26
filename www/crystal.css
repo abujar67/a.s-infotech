@@ -1,4 +1,4 @@
-/* Crystal test theme: white base, glass depth and explicit semantic accents. */
+
 :root{--crystal-shadow:0 14px 25px -12px #23486f65,0 4px 8px #496b8e20,inset 0 2px 0 #fff,inset 0 -3px 6px #acc7e832;--crystal-glass:linear-gradient(155deg,#fff 5%,#f8fbff 48%,#e8f1fc 100%);--crystal-ink:#153552}
 html,body{background:#fff!important;color:var(--crystal-ink)!important;max-width:100%;overflow-x:hidden}
 body .app-container,body .main-app,body .screen-section,body .tab-panel{background:#fff!important;background-image:none!important}
@@ -46,7 +46,7 @@ body #tabDashboard .desk-daily-bgl-section{display:none!important}
 #crystalLedger,#crystalEntryReport{display:grid;gap:12px}
 body #staffWelcomeScreen,body #loginSection .helper-note{color:#37566e!important}
 @media(max-width:420px){body #tabEntry .entry-type-grid{gap:5px!important}body #tabEntry .entry-type-card{min-height:66px!important}body #tabEntry .entry-type-name{font-size:10px!important}body .desk-metric-card strong{font-size:16px!important}body #bottomNav .nav-label{font-size:10px!important}}
-/* Strong final overrides for the legacy layout's older high-specificity theme rules. */
+
 html body,html body .app-container.app-container,html body #mainApp#mainApp,html body #mainApp#mainApp>.tab-panel,html body #loginSection#loginSection{background:#fff!important;background-image:none!important}
 html body #loginSection#loginSection #loginBtn#loginBtn{background:linear-gradient(145deg,#91cfff,#2679d3 45%,#174792)!important;color:#fff!important;text-shadow:0 1px 1px #123f7755!important}
 html body #mainApp#mainApp #tabEntry#tabEntry .entry-picker-heading{display:none!important}
@@ -79,7 +79,7 @@ html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .adm
 html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon{color:inherit!important;background:transparent!important;box-shadow:none!important}
 html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon svg,html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon svg *{stroke:currentColor!important;fill:none!important}
 html body #adminPanelModal#adminPanelModal #closeAdminPanelBtn{background:linear-gradient(145deg,#fff,#dfebfa)!important;color:#25496c!important;border:1px solid #c1d5eb!important}
-/* Final crystal review: purpose-built mobile panels. */
+
 html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;width:100%!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab{min-width:0!important;padding:10px 2px!important;font-size:11px!important;background:linear-gradient(150deg,#fff,#e4eefc)!important;color:#224c7b!important;border:1px solid #c6d9ed!important;border-radius:12px!important;box-shadow:var(--crystal-shadow)!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab.is-active{background:linear-gradient(155deg,#92d1ff,#286ac5 53%,#16417c)!important;color:white!important}
@@ -115,8 +115,7 @@ html body #mainApp#mainApp #tabView#tabView #totalEntriesContainer .empty-state{
 .crystal-payment-totals article{display:grid;gap:5px;background:linear-gradient(145deg,#fff,#d8f5e8);border:1px solid #b4e3ca;border-radius:14px;padding:12px;color:#087144;box-shadow:var(--crystal-shadow)}
 .crystal-payment-totals article+article{background:linear-gradient(145deg,#fff,#ffe4e7);border-color:#efc1c7;color:#b52845}.crystal-payment-totals span{font-size:12px;font-weight:700}.crystal-payment-totals strong{font-size:20px}
 html body #bottomNav#bottomNav .nav-item[data-tab=entry]{transform:translateY(-6px)!important;min-height:57px!important;box-shadow:0 5px 12px #37629634!important;border-radius:15px!important}
-/* The old Desk used a 60px fixed content offset, but the test banner and
-   larger glass header occupy more space. Keep controls below the header. */
+
 @media(max-width:700px){
 html body:has(#tabDashboard:not(.hidden)) .app-container.app-container>header.app-header{position:fixed!important;top:8px!important;left:7px!important;right:7px!important;height:65px!important;min-height:65px!important;max-height:65px!important;margin:0!important;box-sizing:border-box!important;z-index:100!important}
 html body:has(#tabDashboard:not(.hidden)) #mainApp#mainApp{top:81px!important;bottom:76px!important;overflow-y:auto!important;overflow-x:hidden!important;padding:4px 8px 8px!important}
