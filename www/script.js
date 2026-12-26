@@ -2100,7 +2100,7 @@ function ensureAgentRegistered(agentName) {
     #loginLoadingWelcome .cw-inner{width:100%;height:100%;border-radius:50%;background:radial-gradient(#fff,#c6e5ff);display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid white;box-sizing:border-box}
     #loginLoadingWelcome .cw-steps{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px;font-size:clamp(9px,2.6vw,12px);font-weight:700}
     #loginLoadingWelcome .cw-steps b{display:block;margin:0 auto 4px;padding:6px;border:1px solid white;border-radius:12px;background:#ffffff99;font-size:19px;box-shadow:0 3px 7px #4786cc44}
-    </style><div class="cw-wrap"><img class="cw-logo" src="as-infotech-logo.png" alt="A.S INFOTECH"><div class="cw-title">AS AADHAAR DESK</div><small style="font-weight:800">AADHAAR DATA ENTRY PORTAL</small><div class="cw-card"><div class="cw-banner">Welcome</div><div class="cw-profile"><strong data-welcome-name style="font-size:22px"></strong><div data-welcome-branch style="font-size:12px"></div></div><small data-login-status></small><div class="cw-ring"><div class="cw-inner"><strong data-count style="font-size:clamp(36px,8dvh,65px);line-height:1"></strong><small data-loading-label style="font-weight:700;max-width:90%">Loading your data…</small></div></div><div class="cw-steps"><div><b>▤</b>Syncing Data</div><div><b>▥</b>Loading Dashboard</div><div><b>☷</b>Preparing Reports</div><div><b>✓</b>Almost Ready</div></div></div><small style="font-weight:800;background:#ffffff99;border:1px solid white;border-radius:24px;padding:8px 12px">♛ DULCIS PUER REX · WhatsApp Support</small></div>`;
+    </style><div class="cw-wrap"><img class="cw-logo" src="file_00000000a2b8920a8ca8a83ac3413106.png" alt="A.S INFOTECH"><div class="cw-title">AS AADHAAR DESK</div><small style="font-weight:800">AADHAAR DATA ENTRY PORTAL</small><div class="cw-card"><div class="cw-banner">Welcome</div><div class="cw-profile"><strong data-welcome-name style="font-size:22px"></strong><div data-welcome-branch style="font-size:12px"></div></div><small data-login-status></small><div class="cw-ring"><div class="cw-inner"><strong data-count style="font-size:clamp(36px,8dvh,65px);line-height:1"></strong><small data-loading-label style="font-weight:700;max-width:90%">Loading your data…</small></div></div><div class="cw-steps"><div><b>▤</b>Syncing Data</div><div><b>▥</b>Loading Dashboard</div><div><b>☷</b>Preparing Reports</div><div><b>✓</b>Almost Ready</div></div></div><small style="font-weight:800;background:#ffffff99;border:1px solid white;border-radius:24px;padding:8px 12px">♛ DULCIS PUER REX · WhatsApp Support</small></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = verified ? name : "Staff";
     overlay.querySelector("[data-login-status]").textContent = verified ? "✓ Login Successful" : "Checking PIN…";
     document.body.appendChild(overlay);
@@ -4243,7 +4243,7 @@ function handleAgentEntrySubmit(e) {
     // Official app logo from the repository.
     try {
       const logo = new Image();
-      logo.src = "as-infotech-logo.png";
+      logo.src = "file_00000000a2b8920a8ca8a83ac3413106.png";
       await new Promise((resolve, reject) => {
         logo.onload = resolve;
         logo.onerror = reject;
