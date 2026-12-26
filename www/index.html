@@ -2,25 +2,7 @@
 <html lang="en">
 <head>
 <script>window.__AS_APP_MODE__ = "staff";</script>
-<script>
-(function () {
-  var key = "as_hard_cache_reset_paymentfit_v86";
-  if (sessionStorage.getItem(key) === "done") return;
-  sessionStorage.setItem(key, "done");
-  var jobs = [];
-  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rows) {
-      return Promise.all(rows.map(function (row) { return row.unregister(); }));
-    }));
-  }
-  if (window.caches && window.caches.keys) {
-    jobs.push(window.caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (name) { return window.caches.delete(name); }));
-    }));
-  }
-  Promise.all(jobs).then(function () { window.location.reload(); });
-}());
-</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
@@ -495,7 +477,418 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
 #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-orb{font-size:clamp(8px,min(17cqh,8cqw),26px)!important;background:#e1efff!important;color:#0865cf!important;white-space:nowrap}
 #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-orb:last-child{background:#dcf8e9!important;color:#078447!important}
 #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-orb:after{content:attr(data-label)}
-</style></head>
+</style><style>
+#globalRefreshButton {
+  position:fixed; top:calc(env(safe-area-inset-top, 0px) + 8px); right:8px;
+  z-index:2147483000; width:38px; height:38px; display:flex; align-items:center;
+  justify-content:center; border:1px solid rgba(100,150,200,.65);
+  border-radius:50%; background:#123867; color:#fff; font-size:23px;
+  line-height:1; box-shadow:0 3px 12px rgba(0,0,0,.24); cursor:pointer;
+}
+body:has(#loginSection:not(.hidden)) #globalRefreshButton { display:none; }
+/* Entry already has its own Sync control. Keep refresh on other screens. */
+body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
+  display:none;
+}
+#connectionNotice {
+  position:fixed; top:calc(env(safe-area-inset-top, 0px) + 54px); left:50%;
+  transform:translateX(-50%); z-index:2147483001; max-width:calc(100vw - 32px);
+  padding:9px 16px; border-radius:12px; color:white; font:600 14px system-ui,sans-serif;
+  background:#a52c36; box-shadow:0 4px 16px rgba(0,0,0,.24);
+  pointer-events:none; text-align:center;
+}
+#connectionNotice.online { background:#087c51; }
+#connectionNotice[hidden] { display:none!important; }
+</style>
+<style id="staffPaymentViewportFit">
+/* Staff Payment: use the screen area between the app header and fixed bottom nav. */
+@media (max-width:700px) {
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment:not(.hidden) {
+    box-sizing:border-box!important;
+    height:calc(100vh - 142px)!important;
+    height:calc(100dvh - 142px)!important;
+    max-height:calc(100dvh - 142px)!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:4px 6px 3px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:5px!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > #crystalPaymentTotals,
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-tabs {
+    flex:0 0 auto!important;
+    margin-block:0!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-panel:not(.hidden) {
+    flex:1 1 0!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-section-panel > .card {
+    box-sizing:border-box!important;
+    height:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:8px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-action-grid {
+    height:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    gap:6px!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-host {
+    flex:1 1 0!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-wrap {
+    box-sizing:border-box!important;
+    height:100%!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+  }
+}
+</style>
+<style id="quickReportOrbDesign">
+#tabDue#tabDue #quickReportGrid .quick-report-card{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:3px!important;padding:4px 6px!important;border:1px solid #b5cce4!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#eaf5ff 45%,#c8e1fa)!important;box-shadow:inset 0 1px 2px #fff,2px 3px 5px #9db5ce!important;overflow:hidden!important}
+#tabDue#tabDue #quickReportGrid .quick-report-name{position:static!important;transform:none!important;width:100%!important;text-align:center!important;font-size:clamp(10px,3.5vw,16px)!important;line-height:1.1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--associate-ink,#7139b5)!important}
+#tabDue#tabDue #quickReportGrid .quick-report-serial{display:none!important}
+#tabDue#tabDue #quickReportGrid .quick-report-counts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{position:static!important;width:auto!important;height:auto!important;min-width:0!important;border-radius:8px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:2px!important;font-size:clamp(10px,4vw,18px)!important;line-height:1!important;text-shadow:none!important;box-shadow:inset 0 1px 2px #fff,0 1px 2px #b4c8dc!important}
+#tabDue#tabDue #quickReportGrid .qt{color:#0865cf!important;background:#e1efff!important}
+#tabDue#tabDue #quickReportGrid .qr{color:#d72340!important;background:#ffe5e8!important}
+#tabDue#tabDue #quickReportGrid .qe{color:#078447!important;background:#dcf8e9!important}
+#tabDue .quick-report-counts .qt:after{content:"TOTAL"}#tabDue .quick-report-counts .qr:after{content:"REJ"}#tabDue .quick-report-counts .qe:after{content:"EXE"}
+#tabDue .quick-report-counts .quick-report-orb:after{font:700 7px/1.1 system-ui,sans-serif;margin-top:2px}
+.as-digital-number{display:inline-flex;align-items:baseline;white-space:nowrap;gap:.055em;vertical-align:baseline;font:inherit;color:inherit}
+.as-digital-number svg{display:inline-block;width:.59em;height:1em;flex:none;fill:currentColor;vertical-align:baseline}
+</style>
+<style id="adaptiveReportFit">
+#tabDue:not(.hidden):has(#quickReportPage){box-sizing:border-box!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+#tabDue #quickReportPage{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important}
+#tabDue #quickReportGrid{flex:1 1 0!important;min-height:0!important;height:0!important;grid-auto-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:5px!important;padding:2px!important;box-sizing:border-box!important}
+#tabDue#tabDue #quickReportGrid .quick-report-card{height:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;box-sizing:border-box!important;container-type:size!important;padding:3px!important;gap:2px!important}
+#tabDue#tabDue #quickReportGrid .quick-report-name{font-size:clamp(13px,min(29cqh,15cqw),46px)!important;line-height:1.05!important;font-weight:900!important;flex:none!important}
+#tabDue#tabDue #quickReportGrid .quick-report-counts{min-height:0!important;max-height:70%!important;gap:3px!important}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-size:clamp(9px,min(20cqh,15cqw),42px)!important;min-height:0!important;padding:1px!important}
+#tabDue .quick-report-counts .quick-report-orb:after{font-size:clamp(6px,min(9cqh,7cqw),13px)!important}
+#quickReportPager{flex:none!important}
+</style>
+<style>
+#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)!important}
+#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-orb{background:#e1efff!important;color:#0865cf!important;font-size:clamp(8px,min(19cqh,9cqw),28px)!important;white-space:nowrap}
+#tabDue .quick-bank-card .bank-entry:after{content:"BANK ENTRY"}
+#tabDue .quick-bank-card .bank-amount:after{content:"AMOUNT"}
+</style>
+<style>
+#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-icon{display:none!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy{width:100%!important;min-width:0!important;text-align:center!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{font-size:clamp(16px,5.5vw,32px)!important;white-space:nowrap!important}
+.desk-bgl-blue{color:#1763cb!important}.desk-bgl-green{color:#16803d!important}
+</style>
+<style id="simpleDesk58">
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card{background:#fff!important;border:1px solid #cbd9e8!important;box-shadow:none!important;border-radius:12px!important;padding:5px!important;min-height:0!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:4px!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy>span{font-family:system-ui,sans-serif!important;font-size:clamp(12px,3.8vw,20px)!important;font-weight:800!important;letter-spacing:0!important;line-height:1.1!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{font-family:system-ui,sans-serif!important;font-size:clamp(20px,6vw,34px)!important;font-weight:800!important;line-height:1.1!important;letter-spacing:-.04em!important;font-variant-numeric:tabular-nums!important}
+</style>
+<style id="extraGlassDesk59">
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card{--glass:#d9eaff;--ink:#1856a2;position:relative!important;background:linear-gradient(155deg,#fff 0%,var(--glass) 65%,#ffffffa8 100%)!important;border:1px solid #ffffff!important;box-shadow:inset 0 2px 3px #fff,inset 0 -3px 5px #263b621c,0 3px 0 #9aacc64d,0 5px 9px #253b602b!important;border-radius:13px!important;overflow:hidden!important}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(1){--glass:#d1fae5;--ink:#087342}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(2){--glass:#c7f3d5;--ink:#087342}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(3){--glass:#d7eaff;--ink:#1459b8}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(4){--glass:#c7dcff;--ink:#164cb0}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(5){--glass:#e9ddff;--ink:#6533a9}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(6){--glass:#f0d9ff;--ink:#8030a5}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(7){--glass:#bdf5ef;--ink:#087c70}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(8){--glass:#ffd8e0;--ink:#bd2347}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(9){--glass:#c7efff;--ink:#087ba5}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(10){--glass:#ffe2c7;--ink:#b34217}
+:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy>span,:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;text-shadow:0 1px 0 #fff,0 2px 1px #ffffffaa,0 3px 3px #20334b35!important;font-weight:900!important}
+</style>
+<style id="monthlyDesk64">
+#tabDashboard .desk-date-toolbar,#tabDashboard .desk-daily-report,#tabDashboard .desk-weekly-report,#tabDashboard .desk-daily-bgl-section{display:none!important}
+#tabDashboard .desk-monthly-report:not(.hidden){display:block!important}
+#tabDashboard #deskMonthlyCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;gap:5px!important}
+#deskMonthlyCards .desk-metric-card:nth-child(10){--glass:#c7f3d5;--ink:#087342}
+#deskMonthlyCards .desk-metric-card:nth-child(11){--glass:#ffd8e0;--ink:#bd2347}
+#deskMonthlyCards .desk-metric-card:nth-child(12){--glass:#ffe2c7;--ink:#b34217}
+</style>
+<style id="payment-history-full-height-final">
+@media(max-width:700px){
+  html body #mainApp #tabPayment.payment-single-screen:not(.hidden){
+    height:calc(100dvh - 150px)!important;
+    max-height:calc(100dvh - 150px)!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:4px!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-due-compact,
+  html body #mainApp #tabPayment .payment-cleared-compact{
+    display:none!important;
+  }
+  html body #mainApp #tabPayment .payment-entry-compact{
+    flex:0 0 auto!important;
+    padding-bottom:13px!important;
+    overflow:visible!important;
+  }
+  html body #mainApp #tabPayment .payment-inline-save{
+    position:relative!important;
+    top:8px!important;
+  }
+  html body #mainApp #tabPayment .payment-recent-compact{
+    display:flex!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+    margin:0!important;
+    padding:0 2px!important;
+  }
+  html body #mainApp #tabPayment #paymentHistoryList{
+    display:block!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+  }
+  html body #mainApp #tabPayment .payment-table-wrap{
+    height:100%!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  html body #mainApp #tabPayment #paymentCombinedPager{
+    flex:0 0 auto!important;
+    padding:4px 0 2px!important;
+  }
+}
+</style>
+<style id="payment-history-column-alignment-colors">
+@media(max-width:700px){
+  html body #mainApp #tabPayment .payment-data-table{
+    width:100%!important;
+    table-layout:fixed!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th,
+  html body #mainApp #tabPayment .payment-data-table tbody td{
+    text-align:center!important;
+    vertical-align:middle!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:first-child{
+    text-align:center!important;
+    padding-left:0!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table tbody td:first-child{
+    text-align:left!important;
+    padding-left:6px!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(2),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(2){
+    color:#1672e8!important;
+    font-weight:800!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(3),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(3){
+    color:#159447!important;
+    font-weight:800!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(4),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(4){
+    color:#ed8a12!important;
+    font-weight:800!important;
+  }
+  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(5),
+  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(5){
+    color:#ff1738!important;
+    font-weight:900!important;
+  }
+}
+
+<style id="payment-history-force-colors-v2">
+html body #mainApp #tabPayment table.payment-data-table thead th:first-child{ text-align:center!important; padding-left:0!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:first-child{ text-align:left!important; padding-left:6px!important; }
+html body #mainApp #tabPayment table.payment-data-table thead th:not(:first-child),
+html body #mainApp #tabPayment table.payment-data-table tbody td:not(:first-child){ text-align:center!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(2),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(2) *{ color:#1672e8!important; -webkit-text-fill-color:#1672e8!important; font-weight:800!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(3),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(3) *{ color:#159447!important; -webkit-text-fill-color:#159447!important; font-weight:800!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4) *{ color:#ed8a12!important; -webkit-text-fill-color:#ed8a12!important; font-weight:800!important; }
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5),
+html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5) *{ color:#ff1738!important; -webkit-text-fill-color:#ff1738!important; font-weight:900!important; }
+</style>
+<style id="bank-final-digital">#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-single-line{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:2px!important;background:linear-gradient(145deg,#f7fcff,#dcecff)!important;border:1px solid #c5d9eb!important;border-radius:12px!important;box-shadow:inset 1px 1px 3px white,2px 3px 5px #9bb9d4!important;padding:8px 5px!important;color:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line svg.bank-digit{display:block!important;width:clamp(7px,7cqw,20px)!important;height:auto!important;flex:none!important;fill:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line>span{flex:none!important;font-size:clamp(10px,10cqw,24px)!important}</style>
+<style id="payment-table-20-fit-v1">@media(max-width:700px){html body #mainApp #tabPayment.payment-single-screen:not(.hidden){height:calc(100dvh - 112px)!important;max-height:calc(100dvh - 112px)!important;min-height:0!important;overflow:hidden!important}html body #mainApp #tabPayment .payment-recent-compact{flex:1 1 0!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}html body #mainApp #tabPayment #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;margin-bottom:0!important;overflow:hidden!important}html body #mainApp #tabPayment .payment-table-wrap{height:100%!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important}html body #mainApp #tabPayment table.payment-data-table{height:100%!important;max-height:100%!important;line-height:1.05!important}html body #mainApp #tabPayment table.payment-data-table tbody tr{height:auto!important;min-height:0!important}html body #mainApp #tabPayment table.payment-data-table td,html body #mainApp #tabPayment table.payment-data-table th{padding-top:1px!important;padding-bottom:1px!important;font-size:clamp(8px,2.55vw,11px)!important;line-height:1.05!important}html body #mainApp #tabPayment #paymentCombinedPager{flex:0 0 auto!important;margin-top:2px!important;padding:2px 0!important}}</style>
+<style id="payment-gap-fit-v86">@media(max-width:700px){html body #mainApp #tabPayment .payment-entry-compact{padding-bottom:5px!important;margin-bottom:0!important}html body #mainApp #tabPayment #payAgentSnapshot{position:relative!important;top:auto!important;margin-top:10px!important;margin-bottom:0!important;box-sizing:border-box!important;max-width:100%!important}html body #mainApp #tabPayment .payment-recent-compact{margin-top:0!important;padding-top:0!important;gap:2px!important}html body #mainApp #tabPayment .payment-recent-compact>.form-title{margin:0!important;padding:2px 0!important;min-height:0!important}html body #mainApp #tabPayment #paymentHistoryList{margin-top:0!important;padding-top:0!important}html body #mainApp #tabPayment .payment-table-wrap{margin-top:0!important;padding-top:0!important}}</style>
+<style id="pearl-crystal-infinity">
+html body #loginSection#loginSection:not(.hidden){background:radial-gradient(ellipse at 50% 35%,#fff 0%,#eaf3fc 52%,#cbdff2 100%)!important}
+html body #loginSection#loginSection .login-card,html body #loginSection#loginSection .login-form-panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html body #loginSection#loginSection .login-brand-logo{border:2px solid white!important;border-radius:26px!important;box-shadow:0 0 0 8px #ffffff80,0 0 0 10px #b8d1e655,0 12px 24px #345d8860!important}
+html body #loginSection#loginSection .login-brand-name{color:#193b60!important}
+html body #loginSection#loginSection .login-role-badge{display:none!important}
+html body #loginSection#loginSection #loginHeading{font-size:16px!important;letter-spacing:1.8px!important;text-transform:uppercase;color:#305b86!important}
+html body #loginSection#loginSection .login-field-row{border-radius:999px!important;background:linear-gradient(145deg,#fff,#dceafa)!important;border:2px solid white!important;box-shadow:0 9px 20px #42688d40,inset 0 2px 5px #fff!important}
+html body #loginSection#loginSection .login-field-row:focus-within{box-shadow:0 0 0 3px #7bc8ff88,0 9px 20px #42688d40!important}
+html body #loginSection#loginSection .login-field-label{display:none!important}
+html body #loginSection#loginSection #loginPin{width:100%!important;text-align:center!important;letter-spacing:1em!important;padding-left:1em!important;background:transparent!important;border:0!important;color:#246bb1!important}
+html body #loginSection#loginSection #loginBtn{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;padding:0!important;opacity:0!important}
+html body #loginSection#loginSection .admin-support-card{background:transparent!important;box-shadow:none!important;border:0!important}
+html body #loginSection#loginSection .admin-whatsapp-link{border-radius:999px!important;background:linear-gradient(145deg,#fff,#d9f2e8)!important;color:#078956!important;border:1px solid white!important;box-shadow:0 5px 12px #467a6b30!important}
+</style>
+<style id="royal-gold-crystal">
+html body #loginSection#loginSection .login-card{background:linear-gradient(145deg,#ffffffc9,#e1eff966 48%,#ffffffb0)!important;border:3px solid #c79a42!important;border-radius:28px!important;box-shadow:inset 0 0 0 2px #fff4c8,inset 0 4px 10px #fff,0 5px 0 #a77c30,0 12px 0 -5px #e4c77d,0 19px 28px #344e7160!important}
+html body #loginSection#loginSection .login-brand-logo{border:3px solid #e9c66d!important;box-shadow:0 0 0 5px #fff5cf,0 0 0 8px #c79a42,0 12px 20px #354d7c66!important}
+html body #loginSection#loginSection .login-form-panel{background:linear-gradient(150deg,#ffffffd9,#d4e6f588)!important;border:2px solid #d5ac58!important;border-radius:22px!important;box-shadow:inset 0 0 0 2px #fff8dc,0 5px 0 #b18a43,0 12px 22px #36557555!important}
+html body #loginSection#loginSection .login-field-row{border:3px solid #d1a64d!important;background:linear-gradient(160deg,#fff,#e2edf9 50%,#fff)!important;box-shadow:inset 0 0 0 2px #fff6d4,0 4px 0 #a87e34,0 10px 16px #375b8455!important}
+html body #loginSection#loginSection .login-field-row:focus-within{box-shadow:0 0 0 3px #73caff,0 5px 0 #b18a43,0 12px 20px #36557566!important}
+html body #loginSection#loginSection .admin-support-card{background:linear-gradient(145deg,#ffffffdc,#dcebf8a0)!important;border:2px solid #d1a64d!important;border-radius:18px!important;box-shadow:inset 0 0 0 2px #fff5d2,0 4px 0 #b18a43,0 9px 16px #36557544!important}
+html body #loginSection#loginSection .admin-whatsapp-link{border:2px solid #d1a64d!important;box-shadow:0 4px 0 #b18a43,0 7px 12px #375b8444!important}
+</style>
+<style id="associate-detail-v1">#tabDue{position:relative}#asAssociateDetails{position:absolute;inset:0;z-index:20;background:linear-gradient(145deg,#f8fcff,#dcecf9);display:flex;flex-direction:column;gap:7px;padding:8px;box-sizing:border-box;overflow:hidden;color:#17466d}#asAssociateDetails .ad-title{text-align:center;font-size:30px;margin:0;font-weight:900}#asAssociateDetails .ad-date{text-align:center;font-size:12px}#asAssociateDetails .ad-stats,#asAssociateDetails .ad-actions{display:flex;gap:6px;flex:none}#asAssociateDetails .ad-stats span,#asAssociateDetails button{flex:1;border:1px solid #b6cce1;border-radius:10px;background:linear-gradient(145deg,#fff,#d5e7f8);box-shadow:0 3px 5px #91adc780;padding:8px 4px;font-weight:800;color:#17466d;text-align:center;font-size:12px}#asAssociateDetails .ad-stats span:nth-child(2){color:#c12638}#asAssociateDetails .ad-stats span:nth-child(3){color:#07843e}#asAssociateDetails .ad-back{flex:none;align-self:flex-start}#asAssociateDetails .ad-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:1;min-height:0;overflow:auto}#asAssociateDetails .ad-col{background:#ffffffb0;border:1px solid #b8cfe5;border-radius:12px;padding:6px;box-shadow:inset 0 1px 4px white;align-self:start}#asAssociateDetails .ad-row{display:flex;align-items:center;gap:3px;padding:5px 0;border-bottom:1px solid #dce8f3;font-size:12px;font-weight:800;overflow-wrap:anywhere}#asAssociateDetails .ad-row span{flex:1;min-width:0}#asAssociateDetails .ad-row button{flex:none;font-size:9px;padding:3px}#asAssociateDetails .ad-green{color:#07833b}#asAssociateDetails .ad-red{color:#c51b30}#asAssociateDetails .ad-actions button:last-child{background:linear-gradient(145deg,#438dd4,#15518c);color:white}</style>
+<style>#tabDue #quickReportGrid .quick-report-card{pointer-events:auto!important;cursor:pointer!important;touch-action:manipulation}#tabDue #quickReportGrid .quick-report-card>*{pointer-events:none!important}#asAssociateDetails{z-index:100!important;pointer-events:auto!important}</style>
+<style>#asAssociateDetails{position:fixed!important;left:0!important;right:0!important;z-index:900!important;visibility:visible!important;display:flex!important}#asAssociateDetails button{touch-action:manipulation}</style>
+<style id="bgl-slip-picker-v71">.bgl-slip-picker{position:relative;display:flex;align-items:center;gap:9px;min-width:0;width:100%;height:46px;box-sizing:border-box;padding:6px 9px;border:1px solid #b6cce0;border-radius:12px;background:linear-gradient(145deg,#e3effa,#fff);box-shadow:inset 2px 2px 5px #b9d0e580;color:#194e80;overflow:hidden}.bgl-slip-picker .bgl-slip-icon{display:flex;flex:none;align-items:center;justify-content:center}.bgl-slip-picker #bglSlipLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}.bgl-slip-picker #bglSlipFile{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer!important;z-index:2!important;margin:0!important;padding:0!important}#bglSlipPreview{display:none!important}</style>
+<style id="desk-grid-recovery">
+@media(max-width:700px){
+html body #mainApp #tabDashboard:not(.hidden) .desk-monthly-report:not(.hidden){display:block!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+html body #mainApp #tabDashboard #deskMonthlyCards{display:grid!important;height:calc(100dvh - 220px)!important;max-height:none!important;min-height:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{min-height:0!important;height:100%!important;box-sizing:border-box!important;padding:3px!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{gap:2px!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy strong{font-size:clamp(13px,5vw,3.2dvh)!important}
+}
+</style>
+<style id="crystal-login-final">
+html:has(#loginSection:not(.hidden)),body:has(#loginSection:not(.hidden)),html body #loginSection#loginSection:not(.hidden){background:linear-gradient(145deg,#a8d8ff,#f7fcff 48%,#c4dcff)!important}
+html body #loginSection#loginSection .login-card,html body #loginSection#loginSection .login-form-panel,html body #loginSection#loginSection .admin-support-card{border:1px solid white!important;background:linear-gradient(145deg,#ffffffb8,#d4eaff88)!important;box-shadow:inset 0 2px 8px white,0 8px 20px #456da333!important}
+html body #loginSection#loginSection img.login-brand-logo{background:transparent!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 5px 8px #487ac344)!important}
+html body #loginSection#loginSection .admin-whatsapp-link{border:1px solid white!important;box-shadow:0 4px 9px #457f7333!important}
+html body #loginSection#loginSection .login-field-row{position:relative!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html body #loginSection#loginSection #loginPin{position:absolute!important;inset:0!important;height:100%!important;opacity:0!important;z-index:2!important;cursor:text}
+.crystal-pin-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:100%;pointer-events:none}
+.crystal-pin-tiles i{height:52px;border:2px solid white;border-radius:14px;background:linear-gradient(145deg,#fff,#d9eaff);box-shadow:inset 0 2px 5px white,0 5px 9px #4976ac44;display:grid;place-items:center}
+.crystal-pin-tiles i:after{content:"";width:24px;height:24px;border-radius:60% 40% 60% 60%;transform:rotate(-45deg);background:radial-gradient(circle at 30% 25%,white,var(--gem) 48%,#ffffff88);box-shadow:inset 0 -3px 5px #0002,0 3px 6px #4565a355;opacity:0}
+.crystal-pin-tiles i.filled:after{opacity:1}
+</style>
+<style id="crystal-settings-v1">
+#staffSettingsPanel#staffSettingsPanel .staff-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;padding:4px 6px 12px!important}
+#staffSettingsPanel#staffSettingsPanel .staff-settings-card{box-sizing:border-box!important;min-height:clamp(76px,13dvh,125px)!important;border:2px solid white!important;border-radius:19px!important;background:linear-gradient(145deg,#fff,#e4f3ff 48%,#c6dff8 52%,#f8fcff)!important;box-shadow:inset 0 3px 5px white,inset 0 -4px 8px #8bb6e144,0 5px 0 #9ebcda,0 10px 15px #315b8a55!important;text-align:center!important;align-items:center!important;padding:6px!important;gap:3px!important;text-decoration:none!important}
+#staffSettingsPanel#staffSettingsPanel .staff-settings-card span{font-size:clamp(22px,4dvh,32px)!important;text-shadow:0 3px 5px #7399c477}
+#staffSettingsPanel#staffSettingsPanel .staff-settings-card strong{font-size:clamp(12px,3.5vw,16px)!important}
+#staffSettingsPanel#staffSettingsPanel .staff-settings-card small{font-size:10px!important}
+#staffSettingsPanel#staffSettingsPanel .staff-settings-card:active{transform:translateY(3px)}
+</style>
+<style id="desk-crystal-shadow-v2">
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{border:2px solid white!important;border-radius:16px!important;background:linear-gradient(145deg,#fff,#e4f3ff 48%,#c6dff8 52%,#f8fcff)!important;box-shadow:inset 0 3px 5px white,inset 0 -4px 8px #8bb6e144,0 3px 0 #9ebcda,0 6px 9px #315b8a55!important}
+html body #mainApp #tabDashboard #deskMonthlyCards{gap:7px!important}
+</style>
+<style id="desk-floating-crystal-v3">
+html body #mainApp #tabDashboard #deskMonthlyCards{gap:10px!important;padding:8px 9px 12px!important;box-sizing:border-box!important;overflow:visible!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{position:relative!important;isolation:isolate;border:1.5px solid #fff!important;border-radius:17px!important;background:linear-gradient(155deg,#ffffffee 0%,#eaf7ffbb 36%,#b9d9f47a 49%,#ffffffd9 51%,#d3e8ffb0 100%)!important;box-shadow:0 0 7px 2px #6a94bc55,0 8px 13px -2px #31557b88,0 3px 0 #9bb9d5,inset 0 2px 5px #fff,inset 0 -3px 6px #80a9d255!important;backdrop-filter:blur(5px)!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card:before{content:""!important;position:absolute!important;inset:3px 5px auto!important;height:36%!important;border-radius:12px 12px 50% 50%!important;background:linear-gradient(180deg,#ffffffb0,#ffffff00)!important;pointer-events:none!important;z-index:-1!important}
+</style>
+<style>html body #brandLogo,html body #loginSection#loginSection img.login-brand-logo,html body img.staff-welcome-logo{background:transparent!important;object-fit:contain!important}</style>
+<style id="desk-ice-crystal-v4">
+html body #brandLogo{width:72px!important;height:64px!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 3px 4px #77a8d455)!important;object-fit:contain!important}
+@media(max-width:700px){
+html body:has(#tabDashboard:not(.hidden)){background:radial-gradient(ellipse at 15% 25%,#d1eaff,transparent 55%),linear-gradient(145deg,#f9fdff,#e3f2ff 65%,#fff)!important}
+html body #mainApp #tabDashboard #deskMonthlyCards{gap:9px!important;padding:5px 8px 10px!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{background:linear-gradient(145deg,#fffffffa 0%,#ffffff60 30%,var(--glass,#d7eaff) 100%)!important;border:1px solid #fff!important;border-radius:19px!important;box-shadow:0 0 5px #81a9c966,0 7px 10px -3px #41698b77,inset 0 2px 3px #fff,inset 0 -3px 5px #8daec444!important;overflow:hidden!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card:before{inset:2px 3px auto!important;height:48%!important;background:linear-gradient(170deg,#ffffffee,#ffffff00)!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-icon{display:grid!important;place-items:center!important;border:1px solid #ffffffc9!important;border-radius:14px!important;box-shadow:inset 0 3px 5px #ffffff99,0 4px 6px #31577b55!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{width:auto!important;flex:1!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy strong{font-size:clamp(15px,5vw,3.3dvh)!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy>span{font-size:clamp(10px,3.1vw,14px)!important}
+}
+</style>
+<style id="report-triple-crystal-v77">
+html body #mainApp #tabDue#tabDue #quickReportGrid{gap:8px!important;padding:5px 7px 8px!important;overflow:visible!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-card{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;border-radius:16px!important;padding:5px!important;gap:4px!important;box-shadow:inset 0 0 0 2px #b6d3eb,inset 0 3px 5px white,0 0 5px #668dbb88,0 6px 8px -1px #345c8399!important;overflow:visible!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-name{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;border-radius:10px!important;flex:1 1 0!important;min-height:0!important;max-height:54%!important;font-family:Arial Black,Arial,sans-serif!important;font-weight:1000!important;-webkit-text-stroke:.35px currentColor;font-size:clamp(11px,min(29cqh,12cqw),38px)!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;padding:1px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts{width:100%!important;flex:1 1 0!important;min-height:0!important;max-height:43%!important;gap:4px!important;align-items:stretch!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb,html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;border-radius:8px!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;padding:1px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:clamp(8px,min(15cqh,9cqw),22px)!important;line-height:1!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{flex-direction:column!important;gap:1px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb:after,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:after{font-size:clamp(5px,min(8cqh,5cqw),10px)!important;line-height:1!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-serial{display:none!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important;display:grid!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{white-space:nowrap!important;font-size:clamp(7px,min(13cqh,6.8cqw),19px)!important;color:#0865cf!important;font-weight:900!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:last-child{color:#078447!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:after{content:attr(data-label);font-weight:800}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{width:100%!important;flex-direction:row!important;gap:1px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line svg.bank-digit{width:clamp(4px,5cqw,15px)!important}
+</style>
+<style id="report-normal-font-bgl-v78">
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(10px,min(18cqh,11cqw),26px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .qt{color:#125db0!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .qr{color:#c51c37!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .qe{color:#008343!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{font-family:Arial,sans-serif!important;font-weight:900!important;color:#125db0!important;white-space:nowrap!important;font-size:clamp(10px,min(18cqh,10cqw),24px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card.bgl-wide{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:6px!important;padding:3px 8px!important;border-radius:999px!important;container-type:normal!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-name{flex:0 0 auto!important;width:auto!important;max-height:none!important;height:100%!important;font-size:clamp(11px,3.6vw,20px)!important;padding:0 8px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-counts{flex:1!important;max-height:none!important;height:100%!important;min-width:0!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value{flex-direction:row-reverse!important;gap:4px!important;font-size:clamp(9px,3.2vw,18px)!important;white-space:nowrap!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value:after{font-size:clamp(7px,2.2vw,11px)!important}
+#tabDue #quickReportTotals span{font-family:Arial,sans-serif!important;font-weight:800!important}
+</style>
+<style id="report-exp-final-v79">
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(10px,min(18cqh,11cqw),26px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .qt{color:#125db0!important}html body #mainApp #tabDue#tabDue #quickReportGrid .qr{color:#c51c37!important}html body #mainApp #tabDue#tabDue #quickReportGrid .qe{color:#008343!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{font-family:Arial,sans-serif!important;color:#125db0!important;font-weight:900!important;white-space:nowrap!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value{font-family:Arial,sans-serif!important;font-size:clamp(6px,min(13cqh,5.8cqw),16px)!important;white-space:nowrap!important;color:#125db0!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value:nth-child(2){color:#008343!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value:nth-child(3){color:#c51c37!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-name{font-size:clamp(10px,min(26cqh,10cqw),32px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card.bgl-wide{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:4px!important;padding:3px 6px!important;border-radius:999px!important;container-type:normal!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-name{flex:0 0 auto!important;width:auto!important;max-height:none!important;height:100%!important;font-size:clamp(10px,3vw,18px)!important;padding:0 4px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-counts{flex:1!important;max-height:none!important;height:100%!important;min-width:0!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value{flex-direction:row-reverse!important;gap:2px!important;font-size:clamp(7px,2.65vw,16px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value:after{font-size:clamp(6px,1.9vw,10px)!important}
+</style>
+<style id="desk-final-v80">
+html body #mainApp #tabDashboard #deskMonthlyCards{height:calc(100dvh - 256px)!important;gap:8px!important;padding:5px 8px 8px!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{--ink:#1265ad;display:flex!important;flex-direction:column!important;justify-content:center!important;border:1.7px solid var(--ink)!important;box-shadow:0 0 6px #7598bb88,0 7px 9px -2px #365d8799,inset 0 2px 4px white,inset 0 -3px 5px #8daec455!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .tone-green{--ink:#008454}html body #mainApp #tabDashboard #deskMonthlyCards .tone-indigo{--ink:#5143ad}html body #mainApp #tabDashboard #deskMonthlyCards .tone-teal{--ink:#008477}html body #mainApp #tabDashboard #deskMonthlyCards .tone-red{--ink:#b51c42}html body #mainApp #tabDashboard #deskMonthlyCards .tone-orange{--ink:#b76a09}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{width:100%!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:2px!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy>span{display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;font-family:Arial,sans-serif!important;font-size:clamp(12px,4.2vw,19px)!important;font-weight:900!important;color:var(--ink)!important;white-space:nowrap!important;line-height:1!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy .crystal-kpi-icon{display:inline-flex!important;width:1.25em!important;height:1.25em!important;min-width:0!important;flex:none!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--ink)!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-icon svg{width:100%!important;height:100%!important;stroke:currentColor!important}
+html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy strong{font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(15px,5.5vw,3.5dvh)!important;color:var(--ink)!important;line-height:1.1!important;white-space:nowrap!important}
+#tabDashboard #deskAverageCapsule{height:26px;min-height:26px;flex:none;margin:2px 8px 5px;display:grid;grid-template-columns:1fr 1.28fr 1fr;align-items:center;text-align:center;border:1px solid #829fc4;border-radius:20px;background:linear-gradient(145deg,#fff,#dcecff,#bdd6ee);box-shadow:0 4px 7px #537ca477;font:900 clamp(7px,2.65vw,12px)/1 Arial,sans-serif;white-space:nowrap;color:#008454}
+#deskAverageCapsule span:last-child{color:#5143ad}
+#deskAverageCapsule b{display:flex;align-items:center;justify-content:center;height:30px;margin-top:-3px;border:1px solid #e6b64d;border-radius:12px;background:linear-gradient(#4a81c6,#102653 55%,#254b92);color:#ffe49a;box-shadow:0 4px 6px #31577b88;font-size:clamp(8px,3vw,14px)}
+</style>
+<style id="desk-correct-v81">
+html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards{display:grid!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;gap:8px 10px!important;height:calc(100dvh - 246px)!important;min-height:0!important;max-height:calc(100dvh - 246px)!important;flex:none!important;padding:4px 8px 8px!important;box-sizing:border-box!important}
+html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .desk-metric-card.crystal-kpi{height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:3px!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;border:1.5px solid var(--ink)!important;box-shadow:0 4px 6px #365d8777,inset 0 2px 4px white,inset 0 -3px 5px #8daec455!important}
+html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy{height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:3px!important}
+html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy>span{font-size:clamp(12px,4.4vw,20px)!important;font-weight:900!important;color:var(--ink)!important;line-height:1.1!important}
+html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy>span .crystal-kpi-icon{width:1.15em!important;height:1.15em!important;min-width:0!important;min-height:0!important;max-width:1.15em!important;max-height:1.15em!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important}
+html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy>span .crystal-kpi-icon svg{width:100%!important;height:100%!important;stroke:var(--ink)!important;fill:none!important}
+html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy strong{font-size:clamp(16px,5.7vw,26px)!important;font-weight:900!important;color:var(--ink)!important}
+html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule{position:relative!important;z-index:5!important;margin:8px 8px 5px!important;height:26px!important;min-height:26px!important;max-height:26px!important;flex:none!important;display:grid!important;grid-template-columns:1fr 1.18fr 1fr!important;align-items:center!important;font-size:clamp(7px,2.55vw,11px)!important}
+html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule span{color:#008454!important;font-weight:900!important}
+html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule span:last-child{color:#5143ad!important}
+html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule b{color:#ffe49a!important;-webkit-text-fill-color:#ffe49a!important;background:linear-gradient(#4a81c6,#102653 55%,#254b92)!important;font-size:clamp(8px,2.8vw,13px)!important;font-weight:900!important;text-shadow:none!important;position:relative!important;z-index:6!important}
+</style>
+<style id="desk-no-scroll-v83">
+html body #mainApp #tabDashboard#tabDashboard{overflow:hidden!important;overscroll-behavior:none!important;touch-action:pan-x!important;min-height:0!important}
+html body #mainApp #tabDashboard#tabDashboard .desk-monthly-report{overflow:hidden!important;overscroll-behavior:none!important;min-height:0!important}
+html body:has(#tabDashboard.active) ,html:has(#tabDashboard.active){overflow:hidden!important;overscroll-behavior:none!important}
+</style>
+</head>
 <body>
   <div class="app-container">
     <!-- Top Header -->
@@ -999,29 +1392,7 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
 
   
 
-<style>
-#globalRefreshButton {
-  position:fixed; top:calc(env(safe-area-inset-top, 0px) + 8px); right:8px;
-  z-index:2147483000; width:38px; height:38px; display:flex; align-items:center;
-  justify-content:center; border:1px solid rgba(100,150,200,.65);
-  border-radius:50%; background:#123867; color:#fff; font-size:23px;
-  line-height:1; box-shadow:0 3px 12px rgba(0,0,0,.24); cursor:pointer;
-}
-body:has(#loginSection:not(.hidden)) #globalRefreshButton { display:none; }
-/* Entry already has its own Sync control. Keep refresh on other screens. */
-body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
-  display:none;
-}
-#connectionNotice {
-  position:fixed; top:calc(env(safe-area-inset-top, 0px) + 54px); left:50%;
-  transform:translateX(-50%); z-index:2147483001; max-width:calc(100vw - 32px);
-  padding:9px 16px; border-radius:12px; color:white; font:600 14px system-ui,sans-serif;
-  background:#a52c36; box-shadow:0 4px 16px rgba(0,0,0,.24);
-  pointer-events:none; text-align:center;
-}
-#connectionNotice.online { background:#087c51; }
-#connectionNotice[hidden] { display:none!important; }
-</style>
+
 <button id="globalRefreshButton" type="button" aria-label="Refresh page" title="Refresh">↻</button>
 <div id="connectionNotice" role="status" aria-live="polite" hidden></div>
 <script>
@@ -1042,77 +1413,8 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
   if (!navigator.onLine) showConnectionNotice(false);
 })();
 </script>
-<style id="staffPaymentViewportFit">
-/* Staff Payment: use the screen area between the app header and fixed bottom nav. */
-@media (max-width:700px) {
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment:not(.hidden) {
-    box-sizing:border-box!important;
-    height:calc(100vh - 142px)!important;
-    height:calc(100dvh - 142px)!important;
-    max-height:calc(100dvh - 142px)!important;
-    min-height:0!important;
-    margin:0!important;
-    padding:4px 6px 3px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    gap:5px!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > #crystalPaymentTotals,
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-tabs {
-    flex:0 0 auto!important;
-    margin-block:0!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-panel:not(.hidden) {
-    flex:1 1 0!important;
-    min-height:0!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-section-panel > .card {
-    box-sizing:border-box!important;
-    height:100%!important;
-    min-height:0!important;
-    margin:0!important;
-    padding:8px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-action-grid {
-    height:100%!important;
-    min-height:0!important;
-    margin:0!important;
-    gap:6px!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-host {
-    flex:1 1 0!important;
-    min-height:0!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-wrap {
-    box-sizing:border-box!important;
-    height:100%!important;
-    max-height:none!important;
-    overflow-y:auto!important;
-    overscroll-behavior:contain!important;
-  }
-}
-</style>
-<style id="quickReportOrbDesign">
-#tabDue#tabDue #quickReportGrid .quick-report-card{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:3px!important;padding:4px 6px!important;border:1px solid #b5cce4!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#eaf5ff 45%,#c8e1fa)!important;box-shadow:inset 0 1px 2px #fff,2px 3px 5px #9db5ce!important;overflow:hidden!important}
-#tabDue#tabDue #quickReportGrid .quick-report-name{position:static!important;transform:none!important;width:100%!important;text-align:center!important;font-size:clamp(10px,3.5vw,16px)!important;line-height:1.1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--associate-ink,#7139b5)!important}
-#tabDue#tabDue #quickReportGrid .quick-report-serial{display:none!important}
-#tabDue#tabDue #quickReportGrid .quick-report-counts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
-#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{position:static!important;width:auto!important;height:auto!important;min-width:0!important;border-radius:8px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:2px!important;font-size:clamp(10px,4vw,18px)!important;line-height:1!important;text-shadow:none!important;box-shadow:inset 0 1px 2px #fff,0 1px 2px #b4c8dc!important}
-#tabDue#tabDue #quickReportGrid .qt{color:#0865cf!important;background:#e1efff!important}
-#tabDue#tabDue #quickReportGrid .qr{color:#d72340!important;background:#ffe5e8!important}
-#tabDue#tabDue #quickReportGrid .qe{color:#078447!important;background:#dcf8e9!important}
-#tabDue .quick-report-counts .qt:after{content:"TOTAL"}#tabDue .quick-report-counts .qr:after{content:"REJ"}#tabDue .quick-report-counts .qe:after{content:"EXE"}
-#tabDue .quick-report-counts .quick-report-orb:after{font:700 7px/1.1 system-ui,sans-serif;margin-top:2px}
-.as-digital-number{display:inline-flex;align-items:baseline;white-space:nowrap;gap:.055em;vertical-align:baseline;font:inherit;color:inherit}
-.as-digital-number svg{display:inline-block;width:.59em;height:1em;flex:none;fill:currentColor;vertical-align:baseline}
-</style>
+
+
 <script src="script.js?v=crystal-logo-4"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
@@ -1406,297 +1708,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 <script>
 (()=>{const shapes=["3,0 17,0 20,3 17,6 3,6 0,3","17,7 20,4 23,7 23,17 20,20 17,17","17,23 20,20 23,23 23,33 20,36 17,33","3,34 17,34 20,37 17,40 3,40 0,37","-3,23 0,20 3,23 3,33 0,36 -3,33","-3,7 0,4 3,7 3,17 0,20 -3,17","3,17 17,17 20,20 17,23 3,23 0,20"];const digits=["012345","12","01643","01623","5612","05623","056234","012","0123456","012356"];const ns="http://www.w3.org/2000/svg";function paint(el){if(el.querySelector(".as-digital-number"))return;for(const node of [...el.childNodes]){if(node.nodeType!==3||!/[0-9]/.test(node.textContent))continue;const frag=document.createDocumentFragment();for(const part of node.textContent.split(/([0-9]+)/)){if(!/^\d+$/.test(part)){frag.append(part);continue;}const span=document.createElement("span");span.className="as-digital-number";span.setAttribute("aria-label",part);for(const d of part){const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","-3 0 26 40");svg.setAttribute("aria-hidden","true");for(const i of digits[Number(d)]){const p=document.createElementNS(ns,"polygon");p.setAttribute("points",shapes[Number(i)]);svg.append(p);}span.append(svg);}frag.append(span);}node.replaceWith(frag);}}const selector="#quickReportGrid .never-digital";let queued=false;function refresh(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;document.querySelectorAll(selector).forEach(paint);});}for(const id of ["quickReportPage"]){const root=document.getElementById(id);if(root)new MutationObserver(refresh).observe(root,{childList:true,subtree:true,characterData:true});}refresh();})();
 </script>
-<style id="adaptiveReportFit">
-#tabDue:not(.hidden):has(#quickReportPage){box-sizing:border-box!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
-#tabDue #quickReportPage{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;box-sizing:border-box!important}
-#tabDue #quickReportGrid{flex:1 1 0!important;min-height:0!important;height:0!important;grid-auto-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:5px!important;padding:2px!important;box-sizing:border-box!important}
-#tabDue#tabDue #quickReportGrid .quick-report-card{height:100%!important;max-height:100%!important;min-height:0!important;min-width:0!important;box-sizing:border-box!important;container-type:size!important;padding:3px!important;gap:2px!important}
-#tabDue#tabDue #quickReportGrid .quick-report-name{font-size:clamp(13px,min(29cqh,15cqw),46px)!important;line-height:1.05!important;font-weight:900!important;flex:none!important}
-#tabDue#tabDue #quickReportGrid .quick-report-counts{min-height:0!important;max-height:70%!important;gap:3px!important}
-#tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-size:clamp(9px,min(20cqh,15cqw),42px)!important;min-height:0!important;padding:1px!important}
-#tabDue .quick-report-counts .quick-report-orb:after{font-size:clamp(6px,min(9cqh,7cqw),13px)!important}
-#quickReportPager{flex:none!important}
-</style>
-<style>
-#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)!important}
-#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-orb{background:#e1efff!important;color:#0865cf!important;font-size:clamp(8px,min(19cqh,9cqw),28px)!important;white-space:nowrap}
-#tabDue .quick-bank-card .bank-entry:after{content:"BANK ENTRY"}
-#tabDue .quick-bank-card .bank-amount:after{content:"AMOUNT"}
-</style>
-<style>
-#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-icon{display:none!important}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy{width:100%!important;min-width:0!important;text-align:center!important}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{font-size:clamp(16px,5.5vw,32px)!important;white-space:nowrap!important}
-.desk-bgl-blue{color:#1763cb!important}.desk-bgl-green{color:#16803d!important}
-</style>
-<style id="simpleDesk58">
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card{background:#fff!important;border:1px solid #cbd9e8!important;box-shadow:none!important;border-radius:12px!important;padding:5px!important;min-height:0!important}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:4px!important}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy>span{font-family:system-ui,sans-serif!important;font-size:clamp(12px,3.8vw,20px)!important;font-weight:800!important;letter-spacing:0!important;line-height:1.1!important}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{font-family:system-ui,sans-serif!important;font-size:clamp(20px,6vw,34px)!important;font-weight:800!important;line-height:1.1!important;letter-spacing:-.04em!important;font-variant-numeric:tabular-nums!important}
-</style><style id="extraGlassDesk59">
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card{--glass:#d9eaff;--ink:#1856a2;position:relative!important;background:linear-gradient(155deg,#fff 0%,var(--glass) 65%,#ffffffa8 100%)!important;border:1px solid #ffffff!important;box-shadow:inset 0 2px 3px #fff,inset 0 -3px 5px #263b621c,0 3px 0 #9aacc64d,0 5px 9px #253b602b!important;border-radius:13px!important;overflow:hidden!important}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(1){--glass:#d1fae5;--ink:#087342}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(2){--glass:#c7f3d5;--ink:#087342}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(3){--glass:#d7eaff;--ink:#1459b8}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(4){--glass:#c7dcff;--ink:#164cb0}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(5){--glass:#e9ddff;--ink:#6533a9}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(6){--glass:#f0d9ff;--ink:#8030a5}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(7){--glass:#bdf5ef;--ink:#087c70}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(8){--glass:#ffd8e0;--ink:#bd2347}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(9){--glass:#c7efff;--ink:#087ba5}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .desk-metric-card:nth-child(10){--glass:#ffe2c7;--ink:#b34217}
-:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy>span,:is(#deskDailyCards,#deskWeeklyCards,#deskMonthlyCards) .crystal-kpi-copy strong{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;text-shadow:0 1px 0 #fff,0 2px 1px #ffffffaa,0 3px 3px #20334b35!important;font-weight:900!important}
-</style><style id="monthlyDesk64">
-#tabDashboard .desk-date-toolbar,#tabDashboard .desk-daily-report,#tabDashboard .desk-weekly-report,#tabDashboard .desk-daily-bgl-section{display:none!important}
-#tabDashboard .desk-monthly-report:not(.hidden){display:block!important}
-#tabDashboard #deskMonthlyCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;gap:5px!important}
-#deskMonthlyCards .desk-metric-card:nth-child(10){--glass:#c7f3d5;--ink:#087342}
-#deskMonthlyCards .desk-metric-card:nth-child(11){--glass:#ffd8e0;--ink:#bd2347}
-#deskMonthlyCards .desk-metric-card:nth-child(12){--glass:#ffe2c7;--ink:#b34217}
-</style><style id="payment-history-full-height-final">
-@media(max-width:700px){
-  html body #mainApp #tabPayment.payment-single-screen:not(.hidden){
-    height:calc(100dvh - 150px)!important;
-    max-height:calc(100dvh - 150px)!important;
-    display:flex!important;
-    flex-direction:column!important;
-    gap:4px!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment .payment-due-compact,
-  html body #mainApp #tabPayment .payment-cleared-compact{
-    display:none!important;
-  }
-  html body #mainApp #tabPayment .payment-entry-compact{
-    flex:0 0 auto!important;
-    padding-bottom:13px!important;
-    overflow:visible!important;
-  }
-  html body #mainApp #tabPayment .payment-inline-save{
-    position:relative!important;
-    top:8px!important;
-  }
-  html body #mainApp #tabPayment .payment-recent-compact{
-    display:flex!important;
-    flex:1 1 0!important;
-    min-height:0!important;
-    flex-direction:column!important;
-    overflow:hidden!important;
-    margin:0!important;
-    padding:0 2px!important;
-  }
-  html body #mainApp #tabPayment #paymentHistoryList{
-    display:block!important;
-    flex:1 1 0!important;
-    min-height:0!important;
-    height:0!important;
-    max-height:none!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment .payment-table-wrap{
-    height:100%!important;
-    max-height:none!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-  }
-  html body #mainApp #tabPayment #paymentCombinedPager{
-    flex:0 0 auto!important;
-    padding:4px 0 2px!important;
-  }
-}
-</style><style id="payment-history-column-alignment-colors">
-@media(max-width:700px){
-  html body #mainApp #tabPayment .payment-data-table{
-    width:100%!important;
-    table-layout:fixed!important;
-  }
-  html body #mainApp #tabPayment .payment-data-table thead th,
-  html body #mainApp #tabPayment .payment-data-table tbody td{
-    text-align:center!important;
-    vertical-align:middle!important;
-  }
-  html body #mainApp #tabPayment .payment-data-table thead th:first-child{
-    text-align:center!important;
-    padding-left:0!important;
-  }
-  html body #mainApp #tabPayment .payment-data-table tbody td:first-child{
-    text-align:left!important;
-    padding-left:6px!important;
-  }
-  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(2),
-  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(2){
-    color:#1672e8!important;
-    font-weight:800!important;
-  }
-  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(3),
-  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(3){
-    color:#159447!important;
-    font-weight:800!important;
-  }
-  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(4),
-  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(4){
-    color:#ed8a12!important;
-    font-weight:800!important;
-  }
-  html body #mainApp #tabPayment .payment-data-table thead th:nth-child(5),
-  html body #mainApp #tabPayment .payment-data-table tbody td:nth-child(5){
-    color:#ff1738!important;
-    font-weight:900!important;
-  }
-}
 
-<style id="payment-history-force-colors-v2">
-html body #mainApp #tabPayment table.payment-data-table thead th:first-child{ text-align:center!important; padding-left:0!important; }
-html body #mainApp #tabPayment table.payment-data-table tbody td:first-child{ text-align:left!important; padding-left:6px!important; }
-html body #mainApp #tabPayment table.payment-data-table thead th:not(:first-child),
-html body #mainApp #tabPayment table.payment-data-table tbody td:not(:first-child){ text-align:center!important; }
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(2),
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(2) *{ color:#1672e8!important; -webkit-text-fill-color:#1672e8!important; font-weight:800!important; }
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(3),
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(3) *{ color:#159447!important; -webkit-text-fill-color:#159447!important; font-weight:800!important; }
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4),
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(4) *{ color:#ed8a12!important; -webkit-text-fill-color:#ed8a12!important; font-weight:800!important; }
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5),
-html body #mainApp #tabPayment table.payment-data-table tbody td:nth-child(5) *{ color:#ff1738!important; -webkit-text-fill-color:#ff1738!important; font-weight:900!important; }
-</style></style><style id="bank-final-digital">#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-single-line{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:2px!important;background:linear-gradient(145deg,#f7fcff,#dcecff)!important;border:1px solid #c5d9eb!important;border-radius:12px!important;box-shadow:inset 1px 1px 3px white,2px 3px 5px #9bb9d4!important;padding:8px 5px!important;color:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line svg.bank-digit{display:block!important;width:clamp(7px,7cqw,20px)!important;height:auto!important;flex:none!important;fill:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line>span{flex:none!important;font-size:clamp(10px,10cqw,24px)!important}</style><style id="payment-table-20-fit-v1">@media(max-width:700px){html body #mainApp #tabPayment.payment-single-screen:not(.hidden){height:calc(100dvh - 112px)!important;max-height:calc(100dvh - 112px)!important;min-height:0!important;overflow:hidden!important}html body #mainApp #tabPayment .payment-recent-compact{flex:1 1 0!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}html body #mainApp #tabPayment #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;margin-bottom:0!important;overflow:hidden!important}html body #mainApp #tabPayment .payment-table-wrap{height:100%!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important}html body #mainApp #tabPayment table.payment-data-table{height:100%!important;max-height:100%!important;line-height:1.05!important}html body #mainApp #tabPayment table.payment-data-table tbody tr{height:auto!important;min-height:0!important}html body #mainApp #tabPayment table.payment-data-table td,html body #mainApp #tabPayment table.payment-data-table th{padding-top:1px!important;padding-bottom:1px!important;font-size:clamp(8px,2.55vw,11px)!important;line-height:1.05!important}html body #mainApp #tabPayment #paymentCombinedPager{flex:0 0 auto!important;margin-top:2px!important;padding:2px 0!important}}</style><style id="payment-gap-fit-v86">@media(max-width:700px){html body #mainApp #tabPayment .payment-entry-compact{padding-bottom:5px!important;margin-bottom:0!important}html body #mainApp #tabPayment #payAgentSnapshot{position:relative!important;top:auto!important;margin-top:10px!important;margin-bottom:0!important;box-sizing:border-box!important;max-width:100%!important}html body #mainApp #tabPayment .payment-recent-compact{margin-top:0!important;padding-top:0!important;gap:2px!important}html body #mainApp #tabPayment .payment-recent-compact>.form-title{margin:0!important;padding:2px 0!important;min-height:0!important}html body #mainApp #tabPayment #paymentHistoryList{margin-top:0!important;padding-top:0!important}html body #mainApp #tabPayment .payment-table-wrap{margin-top:0!important;padding-top:0!important}}</style><style id="pearl-crystal-infinity">
-html body #loginSection#loginSection:not(.hidden){background:radial-gradient(ellipse at 50% 35%,#fff 0%,#eaf3fc 52%,#cbdff2 100%)!important}
-html body #loginSection#loginSection .login-card,html body #loginSection#loginSection .login-form-panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
-html body #loginSection#loginSection .login-brand-logo{border:2px solid white!important;border-radius:26px!important;box-shadow:0 0 0 8px #ffffff80,0 0 0 10px #b8d1e655,0 12px 24px #345d8860!important}
-html body #loginSection#loginSection .login-brand-name{color:#193b60!important}
-html body #loginSection#loginSection .login-role-badge{display:none!important}
-html body #loginSection#loginSection #loginHeading{font-size:16px!important;letter-spacing:1.8px!important;text-transform:uppercase;color:#305b86!important}
-html body #loginSection#loginSection .login-field-row{border-radius:999px!important;background:linear-gradient(145deg,#fff,#dceafa)!important;border:2px solid white!important;box-shadow:0 9px 20px #42688d40,inset 0 2px 5px #fff!important}
-html body #loginSection#loginSection .login-field-row:focus-within{box-shadow:0 0 0 3px #7bc8ff88,0 9px 20px #42688d40!important}
-html body #loginSection#loginSection .login-field-label{display:none!important}
-html body #loginSection#loginSection #loginPin{width:100%!important;text-align:center!important;letter-spacing:1em!important;padding-left:1em!important;background:transparent!important;border:0!important;color:#246bb1!important}
-html body #loginSection#loginSection #loginBtn{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;padding:0!important;opacity:0!important}
-html body #loginSection#loginSection .admin-support-card{background:transparent!important;box-shadow:none!important;border:0!important}
-html body #loginSection#loginSection .admin-whatsapp-link{border-radius:999px!important;background:linear-gradient(145deg,#fff,#d9f2e8)!important;color:#078956!important;border:1px solid white!important;box-shadow:0 5px 12px #467a6b30!important}
-</style><style id="royal-gold-crystal">
-html body #loginSection#loginSection .login-card{background:linear-gradient(145deg,#ffffffc9,#e1eff966 48%,#ffffffb0)!important;border:3px solid #c79a42!important;border-radius:28px!important;box-shadow:inset 0 0 0 2px #fff4c8,inset 0 4px 10px #fff,0 5px 0 #a77c30,0 12px 0 -5px #e4c77d,0 19px 28px #344e7160!important}
-html body #loginSection#loginSection .login-brand-logo{border:3px solid #e9c66d!important;box-shadow:0 0 0 5px #fff5cf,0 0 0 8px #c79a42,0 12px 20px #354d7c66!important}
-html body #loginSection#loginSection .login-form-panel{background:linear-gradient(150deg,#ffffffd9,#d4e6f588)!important;border:2px solid #d5ac58!important;border-radius:22px!important;box-shadow:inset 0 0 0 2px #fff8dc,0 5px 0 #b18a43,0 12px 22px #36557555!important}
-html body #loginSection#loginSection .login-field-row{border:3px solid #d1a64d!important;background:linear-gradient(160deg,#fff,#e2edf9 50%,#fff)!important;box-shadow:inset 0 0 0 2px #fff6d4,0 4px 0 #a87e34,0 10px 16px #375b8455!important}
-html body #loginSection#loginSection .login-field-row:focus-within{box-shadow:0 0 0 3px #73caff,0 5px 0 #b18a43,0 12px 20px #36557566!important}
-html body #loginSection#loginSection .admin-support-card{background:linear-gradient(145deg,#ffffffdc,#dcebf8a0)!important;border:2px solid #d1a64d!important;border-radius:18px!important;box-shadow:inset 0 0 0 2px #fff5d2,0 4px 0 #b18a43,0 9px 16px #36557544!important}
-html body #loginSection#loginSection .admin-whatsapp-link{border:2px solid #d1a64d!important;box-shadow:0 4px 0 #b18a43,0 7px 12px #375b8444!important}
-</style><style id="associate-detail-v1">#tabDue{position:relative}#asAssociateDetails{position:absolute;inset:0;z-index:20;background:linear-gradient(145deg,#f8fcff,#dcecf9);display:flex;flex-direction:column;gap:7px;padding:8px;box-sizing:border-box;overflow:hidden;color:#17466d}#asAssociateDetails .ad-title{text-align:center;font-size:30px;margin:0;font-weight:900}#asAssociateDetails .ad-date{text-align:center;font-size:12px}#asAssociateDetails .ad-stats,#asAssociateDetails .ad-actions{display:flex;gap:6px;flex:none}#asAssociateDetails .ad-stats span,#asAssociateDetails button{flex:1;border:1px solid #b6cce1;border-radius:10px;background:linear-gradient(145deg,#fff,#d5e7f8);box-shadow:0 3px 5px #91adc780;padding:8px 4px;font-weight:800;color:#17466d;text-align:center;font-size:12px}#asAssociateDetails .ad-stats span:nth-child(2){color:#c12638}#asAssociateDetails .ad-stats span:nth-child(3){color:#07843e}#asAssociateDetails .ad-back{flex:none;align-self:flex-start}#asAssociateDetails .ad-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:1;min-height:0;overflow:auto}#asAssociateDetails .ad-col{background:#ffffffb0;border:1px solid #b8cfe5;border-radius:12px;padding:6px;box-shadow:inset 0 1px 4px white;align-self:start}#asAssociateDetails .ad-row{display:flex;align-items:center;gap:3px;padding:5px 0;border-bottom:1px solid #dce8f3;font-size:12px;font-weight:800;overflow-wrap:anywhere}#asAssociateDetails .ad-row span{flex:1;min-width:0}#asAssociateDetails .ad-row button{flex:none;font-size:9px;padding:3px}#asAssociateDetails .ad-green{color:#07833b}#asAssociateDetails .ad-red{color:#c51b30}#asAssociateDetails .ad-actions button:last-child{background:linear-gradient(145deg,#438dd4,#15518c);color:white}</style><style>#tabDue #quickReportGrid .quick-report-card{pointer-events:auto!important;cursor:pointer!important;touch-action:manipulation}#tabDue #quickReportGrid .quick-report-card>*{pointer-events:none!important}#asAssociateDetails{z-index:100!important;pointer-events:auto!important}</style><style>#asAssociateDetails{position:fixed!important;left:0!important;right:0!important;z-index:900!important;visibility:visible!important;display:flex!important}#asAssociateDetails button{touch-action:manipulation}</style><style id="bgl-slip-picker-v71">.bgl-slip-picker{position:relative;display:flex;align-items:center;gap:9px;min-width:0;width:100%;height:46px;box-sizing:border-box;padding:6px 9px;border:1px solid #b6cce0;border-radius:12px;background:linear-gradient(145deg,#e3effa,#fff);box-shadow:inset 2px 2px 5px #b9d0e580;color:#194e80;overflow:hidden}.bgl-slip-picker .bgl-slip-icon{display:flex;flex:none;align-items:center;justify-content:center}.bgl-slip-picker #bglSlipLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}.bgl-slip-picker #bglSlipFile{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer!important;z-index:2!important;margin:0!important;padding:0!important}#bglSlipPreview{display:none!important}</style><script>(()=>{const f=document.getElementById("bglSlipFile"),l=document.getElementById("bglSlipLabel");if(!f||!l)return;const update=()=>{const name=f.files?.[0]?.name||"Slip Photo";if(l.textContent!==name){l.textContent=name;l.title=name;}};f.addEventListener("change",update);f.form?.addEventListener("reset",()=>setTimeout(update,0));setInterval(update,500);update();})();</script><style id="desk-grid-recovery">
-@media(max-width:700px){
-html body #mainApp #tabDashboard:not(.hidden) .desk-monthly-report:not(.hidden){display:block!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-html body #mainApp #tabDashboard #deskMonthlyCards{display:grid!important;height:calc(100dvh - 220px)!important;max-height:none!important;min-height:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{min-height:0!important;height:100%!important;box-sizing:border-box!important;padding:3px!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{gap:2px!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy strong{font-size:clamp(13px,5vw,3.2dvh)!important}
-}
-</style><style id="crystal-login-final">
-html:has(#loginSection:not(.hidden)),body:has(#loginSection:not(.hidden)),html body #loginSection#loginSection:not(.hidden){background:linear-gradient(145deg,#a8d8ff,#f7fcff 48%,#c4dcff)!important}
-html body #loginSection#loginSection .login-card,html body #loginSection#loginSection .login-form-panel,html body #loginSection#loginSection .admin-support-card{border:1px solid white!important;background:linear-gradient(145deg,#ffffffb8,#d4eaff88)!important;box-shadow:inset 0 2px 8px white,0 8px 20px #456da333!important}
-html body #loginSection#loginSection img.login-brand-logo{background:transparent!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 5px 8px #487ac344)!important}
-html body #loginSection#loginSection .admin-whatsapp-link{border:1px solid white!important;box-shadow:0 4px 9px #457f7333!important}
-html body #loginSection#loginSection .login-field-row{position:relative!important;border:0!important;background:transparent!important;box-shadow:none!important}
-html body #loginSection#loginSection #loginPin{position:absolute!important;inset:0!important;height:100%!important;opacity:0!important;z-index:2!important;cursor:text}
-.crystal-pin-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:100%;pointer-events:none}
-.crystal-pin-tiles i{height:52px;border:2px solid white;border-radius:14px;background:linear-gradient(145deg,#fff,#d9eaff);box-shadow:inset 0 2px 5px white,0 5px 9px #4976ac44;display:grid;place-items:center}
-.crystal-pin-tiles i:after{content:"";width:24px;height:24px;border-radius:60% 40% 60% 60%;transform:rotate(-45deg);background:radial-gradient(circle at 30% 25%,white,var(--gem) 48%,#ffffff88);box-shadow:inset 0 -3px 5px #0002,0 3px 6px #4565a355;opacity:0}
-.crystal-pin-tiles i.filled:after{opacity:1}
-</style><script>(()=>{const p=document.getElementById("loginPin");if(!p)return;const t=document.createElement("div");t.className="crystal-pin-tiles";t.setAttribute("aria-hidden","true");t.innerHTML=['#168cff','#e23cbd','#19bb78','#ff9a25'].map(c=>'<i style="--gem:'+c+'"></i>').join('');p.parentNode.appendChild(t);const draw=()=>Array.from(t.children).forEach((e,i)=>e.classList.toggle("filled",i<p.value.length));p.addEventListener("input",draw);setInterval(draw,250);})();</script><style id="crystal-settings-v1">
-#staffSettingsPanel#staffSettingsPanel .staff-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;padding:4px 6px 12px!important}
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card{box-sizing:border-box!important;min-height:clamp(76px,13dvh,125px)!important;border:2px solid white!important;border-radius:19px!important;background:linear-gradient(145deg,#fff,#e4f3ff 48%,#c6dff8 52%,#f8fcff)!important;box-shadow:inset 0 3px 5px white,inset 0 -4px 8px #8bb6e144,0 5px 0 #9ebcda,0 10px 15px #315b8a55!important;text-align:center!important;align-items:center!important;padding:6px!important;gap:3px!important;text-decoration:none!important}
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card span{font-size:clamp(22px,4dvh,32px)!important;text-shadow:0 3px 5px #7399c477}
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card strong{font-size:clamp(12px,3.5vw,16px)!important}
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card small{font-size:10px!important}
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card:active{transform:translateY(3px)}
-</style><style id="desk-crystal-shadow-v2">
-html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{border:2px solid white!important;border-radius:16px!important;background:linear-gradient(145deg,#fff,#e4f3ff 48%,#c6dff8 52%,#f8fcff)!important;box-shadow:inset 0 3px 5px white,inset 0 -4px 8px #8bb6e144,0 3px 0 #9ebcda,0 6px 9px #315b8a55!important}
-html body #mainApp #tabDashboard #deskMonthlyCards{gap:7px!important}
-</style><style id="desk-floating-crystal-v3">
-html body #mainApp #tabDashboard #deskMonthlyCards{gap:10px!important;padding:8px 9px 12px!important;box-sizing:border-box!important;overflow:visible!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{position:relative!important;isolation:isolate;border:1.5px solid #fff!important;border-radius:17px!important;background:linear-gradient(155deg,#ffffffee 0%,#eaf7ffbb 36%,#b9d9f47a 49%,#ffffffd9 51%,#d3e8ffb0 100%)!important;box-shadow:0 0 7px 2px #6a94bc55,0 8px 13px -2px #31557b88,0 3px 0 #9bb9d5,inset 0 2px 5px #fff,inset 0 -3px 6px #80a9d255!important;backdrop-filter:blur(5px)!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card:before{content:""!important;position:absolute!important;inset:3px 5px auto!important;height:36%!important;border-radius:12px 12px 50% 50%!important;background:linear-gradient(180deg,#ffffffb0,#ffffff00)!important;pointer-events:none!important;z-index:-1!important}
-</style><style>html body #brandLogo,html body #loginSection#loginSection img.login-brand-logo,html body img.staff-welcome-logo{background:transparent!important;object-fit:contain!important}</style><script>if('serviceWorker' in navigator){navigator.serviceWorker.ready.then(r=>r.update()).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});}</script><style id="desk-ice-crystal-v4">
-html body #brandLogo{width:72px!important;height:64px!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 3px 4px #77a8d455)!important;object-fit:contain!important}
-@media(max-width:700px){
-html body:has(#tabDashboard:not(.hidden)){background:radial-gradient(ellipse at 15% 25%,#d1eaff,transparent 55%),linear-gradient(145deg,#f9fdff,#e3f2ff 65%,#fff)!important}
-html body #mainApp #tabDashboard #deskMonthlyCards{gap:9px!important;padding:5px 8px 10px!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{background:linear-gradient(145deg,#fffffffa 0%,#ffffff60 30%,var(--glass,#d7eaff) 100%)!important;border:1px solid #fff!important;border-radius:19px!important;box-shadow:0 0 5px #81a9c966,0 7px 10px -3px #41698b77,inset 0 2px 3px #fff,inset 0 -3px 5px #8daec444!important;overflow:hidden!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card:before{inset:2px 3px auto!important;height:48%!important;background:linear-gradient(170deg,#ffffffee,#ffffff00)!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-icon{display:grid!important;place-items:center!important;border:1px solid #ffffffc9!important;border-radius:14px!important;box-shadow:inset 0 3px 5px #ffffff99,0 4px 6px #31577b55!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{width:auto!important;flex:1!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy strong{font-size:clamp(15px,5vw,3.3dvh)!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy>span{font-size:clamp(10px,3.1vw,14px)!important}
-}
-</style><style id="report-triple-crystal-v77">
-html body #mainApp #tabDue#tabDue #quickReportGrid{gap:8px!important;padding:5px 7px 8px!important;overflow:visible!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-card{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;border-radius:16px!important;padding:5px!important;gap:4px!important;box-shadow:inset 0 0 0 2px #b6d3eb,inset 0 3px 5px white,0 0 5px #668dbb88,0 6px 8px -1px #345c8399!important;overflow:visible!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-name{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;box-sizing:border-box!important;border-radius:10px!important;flex:1 1 0!important;min-height:0!important;max-height:54%!important;font-family:Arial Black,Arial,sans-serif!important;font-weight:1000!important;-webkit-text-stroke:.35px currentColor;font-size:clamp(11px,min(29cqh,12cqw),38px)!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;padding:1px!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts{width:100%!important;flex:1 1 0!important;min-height:0!important;max-height:43%!important;gap:4px!important;align-items:stretch!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb,html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{background:linear-gradient(155deg,#fff 0%,#eaf8ff 27%,#c6e0f5 49%,#faffff 52%,#b0cfe9 100%)!important;border:1.5px solid white!important;box-shadow:inset 0 2px 3px #fff,inset 0 -2px 3px #719bc477,0 2px 0 #91b1cf,0 4px 6px #355e8877!important;border-radius:8px!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;padding:1px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:clamp(8px,min(15cqh,9cqw),22px)!important;line-height:1!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{flex-direction:column!important;gap:1px!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb:after,html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:after{font-size:clamp(5px,min(8cqh,5cqw),10px)!important;line-height:1!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-serial{display:none!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important;display:grid!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value{white-space:nowrap!important;font-size:clamp(7px,min(13cqh,6.8cqw),19px)!important;color:#0865cf!important;font-weight:900!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:last-child{color:#078447!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-crystal-value:after{content:attr(data-label);font-weight:800}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{width:100%!important;flex-direction:row!important;gap:1px!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line svg.bank-digit{width:clamp(4px,5cqw,15px)!important}
-</style><style id="report-normal-font-bgl-v78">
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(10px,min(18cqh,11cqw),26px)!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .qt{color:#125db0!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .qr{color:#c51c37!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .qe{color:#008343!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{font-family:Arial,sans-serif!important;font-weight:900!important;color:#125db0!important;white-space:nowrap!important;font-size:clamp(10px,min(18cqh,10cqw),24px)!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card.bgl-wide{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:6px!important;padding:3px 8px!important;border-radius:999px!important;container-type:normal!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-name{flex:0 0 auto!important;width:auto!important;max-height:none!important;height:100%!important;font-size:clamp(11px,3.6vw,20px)!important;padding:0 8px!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-counts{flex:1!important;max-height:none!important;height:100%!important;min-width:0!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value{flex-direction:row-reverse!important;gap:4px!important;font-size:clamp(9px,3.2vw,18px)!important;white-space:nowrap!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value:after{font-size:clamp(7px,2.2vw,11px)!important}
-#tabDue #quickReportTotals span{font-family:Arial,sans-serif!important;font-weight:800!important}
-</style><style id="report-exp-final-v79">
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(10px,min(18cqh,11cqw),26px)!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .qt{color:#125db0!important}html body #mainApp #tabDue#tabDue #quickReportGrid .qr{color:#c51c37!important}html body #mainApp #tabDue#tabDue #quickReportGrid .qe{color:#008343!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{font-family:Arial,sans-serif!important;color:#125db0!important;font-weight:900!important;white-space:nowrap!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value{font-family:Arial,sans-serif!important;font-size:clamp(6px,min(13cqh,5.8cqw),16px)!important;white-space:nowrap!important;color:#125db0!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value:nth-child(2){color:#008343!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value:nth-child(3){color:#c51c37!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-name{font-size:clamp(10px,min(26cqh,10cqw),32px)!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card.bgl-wide{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:4px!important;padding:3px 6px!important;border-radius:999px!important;container-type:normal!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-name{flex:0 0 auto!important;width:auto!important;max-height:none!important;height:100%!important;font-size:clamp(10px,3vw,18px)!important;padding:0 4px!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-counts{flex:1!important;max-height:none!important;height:100%!important;min-width:0!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value{flex-direction:row-reverse!important;gap:2px!important;font-size:clamp(7px,2.65vw,16px)!important}
-html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value:after{font-size:clamp(6px,1.9vw,10px)!important}
-</style><style id="desk-final-v80">
-html body #mainApp #tabDashboard #deskMonthlyCards{height:calc(100dvh - 256px)!important;gap:8px!important;padding:5px 8px 8px!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{--ink:#1265ad;display:flex!important;flex-direction:column!important;justify-content:center!important;border:1.7px solid var(--ink)!important;box-shadow:0 0 6px #7598bb88,0 7px 9px -2px #365d8799,inset 0 2px 4px white,inset 0 -3px 5px #8daec455!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .tone-green{--ink:#008454}html body #mainApp #tabDashboard #deskMonthlyCards .tone-indigo{--ink:#5143ad}html body #mainApp #tabDashboard #deskMonthlyCards .tone-teal{--ink:#008477}html body #mainApp #tabDashboard #deskMonthlyCards .tone-red{--ink:#b51c42}html body #mainApp #tabDashboard #deskMonthlyCards .tone-orange{--ink:#b76a09}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{width:100%!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:2px!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy>span{display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;font-family:Arial,sans-serif!important;font-size:clamp(12px,4.2vw,19px)!important;font-weight:900!important;color:var(--ink)!important;white-space:nowrap!important;line-height:1!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy .crystal-kpi-icon{display:inline-flex!important;width:1.25em!important;height:1.25em!important;min-width:0!important;flex:none!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--ink)!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-icon svg{width:100%!important;height:100%!important;stroke:currentColor!important}
-html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy strong{font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(15px,5.5vw,3.5dvh)!important;color:var(--ink)!important;line-height:1.1!important;white-space:nowrap!important}
-#tabDashboard #deskAverageCapsule{height:26px;min-height:26px;flex:none;margin:2px 8px 5px;display:grid;grid-template-columns:1fr 1.28fr 1fr;align-items:center;text-align:center;border:1px solid #829fc4;border-radius:20px;background:linear-gradient(145deg,#fff,#dcecff,#bdd6ee);box-shadow:0 4px 7px #537ca477;font:900 clamp(7px,2.65vw,12px)/1 Arial,sans-serif;white-space:nowrap;color:#008454}
-#deskAverageCapsule span:last-child{color:#5143ad}
-#deskAverageCapsule b{display:flex;align-items:center;justify-content:center;height:30px;margin-top:-3px;border:1px solid #e6b64d;border-radius:12px;background:linear-gradient(#4a81c6,#102653 55%,#254b92);color:#ffe49a;box-shadow:0 4px 6px #31577b88;font-size:clamp(8px,3vw,14px)}
-</style><style id="desk-correct-v81">
-html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards{display:grid!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;gap:8px 10px!important;height:calc(100dvh - 246px)!important;min-height:0!important;max-height:calc(100dvh - 246px)!important;flex:none!important;padding:4px 8px 8px!important;box-sizing:border-box!important}
-html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .desk-metric-card.crystal-kpi{height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:3px!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;border:1.5px solid var(--ink)!important;box-shadow:0 4px 6px #365d8777,inset 0 2px 4px white,inset 0 -3px 5px #8daec455!important}
-html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy{height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:3px!important}
-html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy>span{font-size:clamp(12px,4.4vw,20px)!important;font-weight:900!important;color:var(--ink)!important;line-height:1.1!important}
-html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy>span .crystal-kpi-icon{width:1.15em!important;height:1.15em!important;min-width:0!important;min-height:0!important;max-width:1.15em!important;max-height:1.15em!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important}
-html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy>span .crystal-kpi-icon svg{width:100%!important;height:100%!important;stroke:var(--ink)!important;fill:none!important}
-html body #mainApp #tabDashboard#tabDashboard #deskMonthlyCards#deskMonthlyCards .crystal-kpi-copy strong{font-size:clamp(16px,5.7vw,26px)!important;font-weight:900!important;color:var(--ink)!important}
-html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule{position:relative!important;z-index:5!important;margin:8px 8px 5px!important;height:26px!important;min-height:26px!important;max-height:26px!important;flex:none!important;display:grid!important;grid-template-columns:1fr 1.18fr 1fr!important;align-items:center!important;font-size:clamp(7px,2.55vw,11px)!important}
-html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule span{color:#008454!important;font-weight:900!important}
-html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule span:last-child{color:#5143ad!important}
-html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule b{color:#ffe49a!important;-webkit-text-fill-color:#ffe49a!important;background:linear-gradient(#4a81c6,#102653 55%,#254b92)!important;font-size:clamp(8px,2.8vw,13px)!important;font-weight:900!important;text-shadow:none!important;position:relative!important;z-index:6!important}
-</style><style id="desk-no-scroll-v83">
-html body #mainApp #tabDashboard#tabDashboard{overflow:hidden!important;overscroll-behavior:none!important;touch-action:pan-x!important;min-height:0!important}
-html body #mainApp #tabDashboard#tabDashboard .desk-monthly-report{overflow:hidden!important;overscroll-behavior:none!important;min-height:0!important}
-html body:has(#tabDashboard.active) ,html:has(#tabDashboard.active){overflow:hidden!important;overscroll-behavior:none!important}
-</style></body>
+
+
+</style><script>(()=>{const f=document.getElementById("bglSlipFile"),l=document.getElementById("bglSlipLabel");if(!f||!l)return;const update=()=>{const name=f.files?.[0]?.name||"Slip Photo";if(l.textContent!==name){l.textContent=name;l.title=name;}};f.addEventListener("change",update);f.form?.addEventListener("reset",()=>setTimeout(update,0));setInterval(update,500);update();})();</script><script>(()=>{const p=document.getElementById("loginPin");if(!p)return;const t=document.createElement("div");t.className="crystal-pin-tiles";t.setAttribute("aria-hidden","true");t.innerHTML=['#168cff','#e23cbd','#19bb78','#ff9a25'].map(c=>'<i style="--gem:'+c+'"></i>').join('');p.parentNode.appendChild(t);const draw=()=>Array.from(t.children).forEach((e,i)=>e.classList.toggle("filled",i<p.value.length));p.addEventListener("input",draw);setInterval(draw,250);})();</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.ready.then(r=>r.update()).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});}</script></body>
 </html>
 
 
