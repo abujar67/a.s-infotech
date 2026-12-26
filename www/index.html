@@ -577,7 +577,25 @@ html body .login-card{background:#fff!important;border-color:#9cb7d3!important;b
 html body .nav-item.active{background:#e5efff!important;color:#174ca1!important}
 html body .app-header *,html body #mainApp *,html body #loginSection *,html body .nav-item{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
 html body #mainApp .card::before,html body #mainApp .card::after,html body #mainApp .staff-settings-card::before,html body #mainApp .staff-settings-card::after{box-shadow:none!important;backdrop-filter:none!important}
-</style></head>
+</style><style id="pearl-report-final">
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report{position:relative!important;display:grid!important;grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important;justify-content:stretch!important;container-type:size!important;background:#fff!important;border:1px solid #7298c5!important;border-radius:10px!important;box-shadow:none!important;padding:3px 5px!important;gap:0!important;text-align:center!important;}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report.pearl-rejected{border-color:#dc2626!important}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report.quick-bgl-card{border-color:#0891b2!important}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .pearl-name{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;font:700 clamp(9px,min(23cqh,10cqw),22px)/1.1 Arial,sans-serif;color:#102a43;-webkit-text-fill-color:#102a43;padding:0 18px;text-align:center;}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .pearl-serial{position:absolute;left:5px;top:25%;transform:translateY(-50%);font:400 clamp(7px,6cqw,10px)/1 Arial,sans-serif;color:#94a3b8;}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .pearl-counts{display:flex;align-items:center;justify-content:center;border-top:1px solid #e2e8f0;min-width:0;min-height:0;gap:2px;}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .pearl-value{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;font:700 clamp(9px,min(22cqh,13cqw),26px)/1.1 Arial,sans-serif;text-align:center;font-variant-numeric:tabular-nums;}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .pearl-value:before{content:attr(data-label);font:500 clamp(7px,min(11cqh,7cqw),12px)/1.1 Arial,sans-serif;margin-bottom:2px;}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .qt{color:#2563eb!important;-webkit-text-fill-color:#2563eb!important}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .qr{color:#dc2626!important;-webkit-text-fill-color:#dc2626!important}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report .qe{color:#059669!important;-webkit-text-fill-color:#059669!important}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report.quick-bank-card .pearl-value{font-size:clamp(7px,min(17cqh,7cqw),16px)}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report.quick-bgl-card .pearl-value{font-size:clamp(6px,min(15cqh,5.5cqw),14px)}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report.bgl-wide{grid-template-rows:1fr!important;grid-template-columns:1fr 3fr!important;container-type:size!important;border-radius:10px!important}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report.bgl-wide .pearl-name{padding:0;font-size:clamp(8px,3.5cqw,16px)}
+html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pearl-report.bgl-wide .pearl-counts{border-top:0;border-left:1px solid #e2e8f0}
+</style>
+</head>
 <body>
   <div class="app-container">
     <!-- Top Header -->
@@ -1227,22 +1245,22 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     grid.style.gridTemplateRows=bglWide?"repeat("+Math.max(1,(shown.length+1)/2)+", minmax(0, 1fr)) clamp(28px, 5dvh, 42px)":"repeat("+Math.max(1,Math.ceil(cardCount/2))+", minmax(0, 1fr))";
     shown.forEach((item,localIndex)=>{const index=reportPage*pageSize+localIndex;
       const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
-      const button=document.createElement("button");button.type="button";button.className="quick-report-card";button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Open details");
-      const serial=document.createElement("span");serial.className="quick-report-orb quick-report-serial";serial.textContent=countText(index+1);serial.setAttribute("aria-hidden","true");
-      const title=document.createElement("span");title.className="quick-report-name";title.textContent=item.name;
+      const button=document.createElement("button");button.type="button";button.className="quick-report-card pearl-report"+(bad?" pearl-rejected":"");button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Open details");
+      const serial=document.createElement("span");serial.className="pearl-serial";serial.textContent=countText(index+1)+".";serial.setAttribute("aria-hidden","true");
+      const title=document.createElement("span");title.className="pearl-name";title.textContent=item.name;
       title.style.setProperty("--associate-ink", "hsl(" + Math.round((index * 137.508) % 360) + " 88% 31%)");
-      const info=document.createElement("span");info.className="quick-report-counts";
-      [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
+      const info=document.createElement("span");info.className="pearl-counts";
+      [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="pearl-value "+cl;v.dataset.label=({qt:"Tot.",qr:"Rej.",qe:"Exe."})[cl];v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
       button.append(serial,title,info);button.dataset.detailName=item.name;button.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAssociateDetails(item,date);});grid.appendChild(button);
     });
-    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);const v=document.createElement("span");v.className="bank-single-line";const bankText=banks.length+" • ₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2});v.textContent=bankText;v.setAttribute("aria-label",bankText);info.appendChild(v);card.append(title,info);card.addEventListener("click",()=>openAssociateDetails({name:"BANK"},date,true));grid.appendChild(card);}
+    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card pearl-report";const title=document.createElement("span");title.className="pearl-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="pearl-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);for(const [label,value,cl] of [["Tot.",banks.length,"qt"],["Amt.","₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2}),"qe"]]){const v=document.createElement("span");v.className="pearl-value "+cl;v.dataset.label=label;v.textContent=value;info.appendChild(v);}card.append(title,info);card.addEventListener("click",()=>openAssociateDetails({name:"BANK"},date,true));grid.appendChild(card);}
     if(showBgl){
       const rows=day.filter(e=>e.type==="bgl");
-      const card=document.createElement("div");card.className="quick-report-card quick-bgl-card"+(bglWide?" bgl-wide":"");
-      const title=document.createElement("span");title.className="quick-report-name";title.textContent=bglWide?"BGL":"BGL & EXP";
-      const info=document.createElement("span");info.className="quick-report-counts";
+      const card=document.createElement("div");card.className="quick-report-card quick-bgl-card pearl-report"+(bglWide?" bgl-wide":"");
+      const title=document.createElement("span");title.className="pearl-name";title.textContent=bglWide?"BGL":"BGL & EXP";
+      const info=document.createElement("span");info.className="pearl-counts";
       for(const [label,key] of [["AMT","bglAmount"],["DEP","bglDeposit"],["EXP","expense"]]){
-        const cell=document.createElement("span");cell.className="bgl-crystal-value";cell.dataset.label=label;
+        const cell=document.createElement("span");cell.className="pearl-value "+({AMT:"qt",DEP:"qe",EXP:"qr"})[label];cell.dataset.label=label[0]+label.slice(1).toLowerCase()+".";
         cell.textContent="₹"+(key==="expense"?day.filter(e=>e.type==="expense").reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||0),0):rows.reduce((sum,e)=>sum+(Number(e[key])||0),0)).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
       }
       card.append(title,info);grid.appendChild(card);
