@@ -7,7 +7,7 @@ html body #loginSection#loginSection .login-card{
   width:100%!important;max-width:none!important;margin:0!important;
   padding:clamp(18px,5vw,40px)!important;border-radius:25px!important;box-sizing:border-box!important;
   background:linear-gradient(155deg,#fff 0%,#f3f9ff 52%,#fff 100%)!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body #loginSection#loginSection .login-brand{
   display:flex!important;flex-direction:column!important;align-items:center!important;
@@ -18,7 +18,7 @@ html body #loginSection#loginSection .login-brand img.login-brand-logo{
   height:auto!important;aspect-ratio:1!important;object-fit:contain!important;
   padding:0!important;border-radius:24%!important;margin:0 auto 8px!important;
   border:3px solid #e3effa!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body #loginSection#loginSection .login-brand-name{
   margin:0!important;font-size:clamp(19px,5vw,25px)!important;
@@ -33,7 +33,7 @@ html body #loginSection#loginSection .login-form-panel{
 html body #loginSection#loginSection .login-field-row{
   min-height:48px!important;border-radius:14px!important;
   background:#fff!important;border:1px solid #a8c6e3!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body #loginSection#loginSection #loginPin{
   width:100%!important;min-width:0!important;min-height:46px!important;
@@ -88,8 +88,8 @@ html body #bottomNav#bottomNav#bottomNav .nav-label{
   html body #loginSection#loginSection .login-brand img.login-brand-logo{width:clamp(120px,24vh,160px)!important}
 }
 
-html body #bottomNav#bottomNav#bottomNav .nav-item[data-tab="entry"]{transform:none!important;translate:none!important;box-shadow:none !important}
-html body #bottomNav#bottomNav#bottomNav .nav-item.active{box-shadow:0 1px 2px rgba(16,42,67,.08) !important}
+html body #bottomNav#bottomNav#bottomNav .nav-item[data-tab="entry"]{transform:none!important;translate:none!important;box-shadow:none!important}
+html body #bottomNav#bottomNav#bottomNav .nav-item.active{box-shadow:none!important}
 html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:none!important;translate:none!important}
 
 @media (max-width: 700px) {
@@ -322,14 +322,14 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:no
 html body #loginSection#loginSection .login-card {
   background:linear-gradient(150deg,#ffffffee 0%,#e8f4ffeb 48%,#ffffffed 72%,#d8eaffee 100%)!important;
   border:1px solid #b9d7f2!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body #loginSection#loginSection .admin-support-card {
   display:flex!important;flex-direction:column!important;align-items:center!important;
   gap:7px!important;padding:9px 10px!important;min-width:0!important;
   background:linear-gradient(145deg,#fff 0%,#e7f3ff 50%,#fff 100%)!important;
   border:1px solid #c0d9ef!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body #loginSection#loginSection .admin-support-card .admin-support-title {display:none!important}
 html body #loginSection#loginSection .admin-support-card .admin-founder-name {
@@ -431,13 +431,13 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden)
   padding:6px 12px!important;margin:0 0 8px!important;flex:0 0 auto!important;
   border:1px solid #a9c9e9!important;border-radius:12px!important;
   background:linear-gradient(155deg,#ffffff 0%,#f5fbff 25%,#d9ebff 48%,#c5dfff 51%,#edf6ff 76%,#ffffff 100%)!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
-  -webkit-backdrop-filter:none !important;
-  backdrop-filter:none !important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
   color:#12375f!important;-webkit-text-fill-color:#12375f!important;
   text-align:center!important;font-size:14px!important;font-weight:850!important;
   line-height:1.2!important;letter-spacing:.055em!important;
-  text-shadow:none !important;
+  text-shadow:none!important;
 }
 @media(max-width:700px) {
   html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden)
@@ -501,7 +501,7 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentSectionTabs {
   box-sizing:border-box!important;padding:5px!important;align-items:stretch!important;
   border:1px solid #c2d9ef!important;border-radius:15px!important;
   background:linear-gradient(145deg,#fff,#e6f2ff 52%,#fff)!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body #mainApp#mainApp #tabPayment#tabPayment #paymentSectionTabs .payment-section-tab {
   display:flex!important;align-items:center!important;justify-content:center!important;
@@ -529,12 +529,12 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-acti
   padding:3px!important;border-radius:17px!important;overflow:visible!important;
   background:linear-gradient(145deg,#fff,#e2f4ff 48%,#d1e9ff)!important;
   border:1px solid #b6e0ff!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-logo {
   display:block!important;width:100%!important;height:100%!important;
   object-fit:contain!important;border:0!important;border-radius:13px!important;
-  background:#fff!important;box-shadow:none !important;
+  background:#fff!important;box-shadow:none!important;
   filter:brightness(1.16) contrast(1.06) saturate(1.2)!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text {
@@ -547,7 +547,7 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #staffProfile:not(.hidden) {
   display:flex!important;align-items:center!important;position:relative!important;
   flex:0 1 auto!important;min-width:0!important;max-width:36%!important;
-  background:transparent!important;border:0!important;box-shadow:none !important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
   padding:0!important;overflow:visible!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction {
@@ -557,7 +557,7 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLo
   border-radius:12px!important;color:#fff!important;cursor:pointer!important;
   background:linear-gradient(145deg,#ffffff35,#81c4ff24 48%,#093c823d)!important;
   border:1px solid #b6e3ff9c!important;
-  box-shadow:0 1px 2px rgba(16,42,67,.08) !important;
+  box-shadow:none!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .staff-profile-copy {
   display:flex!important;flex-direction:column!important;align-items:center!important;
@@ -566,10 +566,10 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLo
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorName {
   display:block!important;max-width:100%!important;overflow:hidden!important;
   text-overflow:ellipsis!important;white-space:nowrap!important;
-  color:#d58aff!important;text-shadow:none !important;font-size:15px!important;line-height:1.15!important;font-weight:800!important;
+  color:#d58aff!important;text-shadow:none!important;font-size:15px!important;line-height:1.15!important;font-weight:800!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .header-logout-label {
-  display:block!important;color:#ff535f!important;text-shadow:none !important;font-size:10px!important;
+  display:block!important;color:#ff535f!important;text-shadow:none!important;font-size:10px!important;
   line-height:1.2!important;font-weight:650!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction :is(.operator-photo,.staff-avatar-initials,.staff-profile-role),
@@ -608,7 +608,7 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header #accountMen
   html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorName {font-size:13px!important}
 }
 
-/* V2.1.2: fast tap feedback without changing Glass/Shadow card effects. */
+
 body[data-as-app-mode="staff"] #bottomNav .nav-item {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -617,5 +617,5 @@ body[data-as-app-mode="staff"] #bottomNav .nav-item.active {
   backface-visibility: hidden;
 }
 body[data-as-app-mode="staff"] #mainApp > .tab-panel {
-  transition: none !important;
+  transition:none!important;
 }
