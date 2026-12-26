@@ -31,7 +31,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   }
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.1.1"), name + ": release not updated");
+  check(source.includes("V2.1.2"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -58,10 +58,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("2.1.1") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("2.1.2") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=2.1.1"), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=2.1.2"), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -146,4 +146,72 @@ const ackStart = js.indexOf("writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS",syncStart)
 check(syncStart >= 0 && batchStart > syncStart && ackStart > batchStart,
       "Server must confirm all Staff batches before marking entry IDs as synced");
 
-console.log("V2.1.1 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
+
+const nav = vm.runInNewContext(
+  "let navigationSwitchToken = 0;\n" + extract("scheduleNavigationTask") + "\nscheduleNavigationTask;",
+  (() => {
+    const callbacks = [], timers = [];
+    const environment = {
+      callbacks, timers,
+      requestAnimationFrame: callback => { callbacks.push(callback); return callbacks.length; },
+      window: { setTimeout: callback => { timers.push(callback); return timers.length; } }
+    };
+    return environment;
+  })()
+);
+// Independent cancellation test of the scheduler used by the live navigation.
+const frames = [], timeouts = [], navResult = [];
+const scheduler = vm.runInNewContext(
+  "let navigationSwitchToken = 0;\n" + extract("scheduleNavigationTask") + "\nscheduleNavigationTask;",
+  {
+    requestAnimationFrame: callback => frames.push(callback),
+    window: { setTimeout: callback => timeouts.push(callback) }
+  }
+);
+scheduler(() => navResult.push("old page"));
+scheduler(() => navResult.push("new page"));
+while (frames.length) frames.shift()();
+while (timeouts.length) timeouts.shift()();
+check(navResult.join(",") === "new page", "Rapid navigation must cancel outdated page rendering");
+
+let deskRenderCount = 0, paymentRenderCount = 0;
+const page = { classList: { contains: name => false } };
+const renderContext = {
+  navigationRenderedVersion: new Map(), navigationDataVersion: 1,
+  document: {getElementById: id => ["tabDashboard","tabPayment"].includes(id) ? page : null},
+  renderDashboard: () => deskRenderCount++,
+  renderPaymentTab: () => paymentRenderCount++,
+  console
+};
+const renderNav = vm.runInNewContext(
+  extract("renderCurrentNavigationTab") + "\nrenderCurrentNavigationTab;",renderContext);
+renderNav("dashboard");
+renderNav("dashboard");
+check(deskRenderCount === 1, "Unchanged Desk data should be rendered once");
+renderContext.navigationDataVersion = 2;
+renderNav("dashboard");
+check(deskRenderCount === 2, "Desk must rerender after data invalidation");
+renderNav("payment");
+renderNav("payment");
+check(paymentRenderCount === 1, "Payment table should not be recreated unnecessarily");
+renderNav("settings");
+check(paymentRenderCount === 1, "Settings should not render Payment");
+check(js.includes("scheduleNavigationTask(() =>"), "Deferred page navigation missing");
+const switchStart = js.indexOf("function switchMainTab(");
+const switchEnd = js.indexOf("function switchLogsView(",switchStart);
+const switchSource = js.slice(switchStart,switchEnd);
+check(switchSource.includes("scheduleNavigationTask"), "Page navigation must defer expensive work");
+check(!switchSource.includes("refreshStaffPageData(true)"), "Page tap must not launch forced full load");
+check(js.includes('new CustomEvent("as:records-changed"'), "Record update notification missing");
+for (const source of [html,staff]) {
+  check(source.includes('window.addEventListener("as:records-changed"'),
+    "Report is missing event-driven refresh");
+  check(!source.includes("window.setInterval(()=>{if(!document.hidden)render(false);},3000)"),
+    "Report still runs heavy 3-second polling");
+  check(source.includes('mo.observe(grid,{childList:true})'),
+    "Desk observer must not watch entire card subtree");
+}
+check(read("www/mobile-login-nav.css").includes("touch-action: manipulation"),
+      "Fast tap handling missing");
+console.log("V2.1.2 Staff static and isolated behavior checks passed (" + verified + " assertions).");
