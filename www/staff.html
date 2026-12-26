@@ -531,51 +531,82 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
 html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-total-table td:nth-child(4){color:#ed8a12!important}
 html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-total-table td:nth-child(5){color:#ff1738!important}
 </style>
-<style id="payment-weekly-column-alignment-v225">
-/* Keep the separately pinned TOTAL row exactly aligned with the scrolling header.
-   A fixed scrollbar gutter shifts the header to the left, so match its usable width. */
-html body #mainApp #tabPayment #paymentHistoryList .payment-table-wrap {
-  scrollbar-gutter: stable !important;
-}
-html body #mainApp #tabPayment #paymentHistoryList .payment-weekly-total {
+<style id="payment-weekly-column-alignment-v226">
+/* The footer is a separate table so its columns must use actual header widths. */
+html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-weekly-total {
+  padding:0!important;
   box-sizing:border-box!important;
-  padding-right:var(--payment-history-scrollbar-width, 0px)!important;
+  flex:0 0 30px!important;
 }
-html body #mainApp #tabPayment #paymentHistoryList .payment-data-table,
-html body #mainApp #tabPayment #paymentHistoryList .payment-total-table {
-  table-layout:fixed!important;
+html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-total-table {
   width:100%!important;
+  table-layout:fixed!important;
+  border-collapse:collapse!important;
+  border-spacing:0!important;
+  margin:0!important;
 }
-html body #mainApp #tabPayment #paymentHistoryList .payment-total-table th,
-html body #mainApp #tabPayment #paymentHistoryList .payment-total-table td {
+html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-total-table th,
+html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-total-table td {
+  box-sizing:border-box!important;
   text-align:center!important;
   vertical-align:middle!important;
-  padding-left:1px!important;
-  padding-right:1px!important;
+  padding:0 1px!important;
+  overflow:hidden!important;
   white-space:nowrap!important;
-  font-variant-numeric:tabular-nums;
+  font-variant-numeric:tabular-nums!important;
 }
 </style>
-<script id="payment-weekly-column-sync-v225">
+<script id="payment-weekly-column-sync-v226">
 (function(){
-  function align(){
-    const list=document.getElementById("paymentHistoryList");
-    if(!list) return;
-    const wrap=list.querySelector(".payment-table-wrap");
-    const footer=list.querySelector(".payment-weekly-total");
-    if(!wrap||!footer) return;
-    const gutter=Math.max(0,Math.round(wrap.offsetWidth-wrap.clientWidth));
-    footer.style.setProperty("--payment-history-scrollbar-width",gutter+"px");
+  function syncFooter(){
+    const list=document.getElementById('paymentHistoryList');
+    const wrap=list?.querySelector('.payment-table-wrap');
+    const source=wrap?.querySelector('table.payment-data-table');
+    const footer=list?.querySelector('.payment-weekly-total');
+    const target=footer?.querySelector('table.payment-total-table');
+    if(!source||!target||!footer||!wrap) return;
+    const headers=Array.from(source.querySelectorAll('thead tr:first-child > th')).slice(0,5);
+    const cells=Array.from(target.querySelectorAll('tbody tr:first-child > *')).slice(0,5);
+    if(headers.length!==5||cells.length!==5)return;
+    const positions=headers.map(h=>h.getBoundingClientRect());
+    const left=positions[0].left;
+    const right=positions[4].right;
+    if(!(right>left))return;
+    const widths=positions.map(p=>p.width);
+    // Match the header's physical X coordinates, including its scrolling gutter.
+    const targetLeft=footer.getBoundingClientRect().left;
+    const offset=Math.max(0,left-targetLeft);
+    const total=widths.reduce((a,b)=>a+b,0);
+    const targetCols=target.querySelectorAll('colgroup col');
+    target.style.setProperty('width',total+'px','important');
+    target.style.setProperty('margin-left',offset+'px','important');
+    target.style.setProperty('table-layout','fixed','important');
+    targetCols.forEach((c,i)=>{if(widths[i])c.style.setProperty('width',widths[i]+'px','important')});
+    // Small screens: shrink values within each matched cell rather than shifting columns.
+    cells.forEach((c,i)=>{c.style.setProperty('width',widths[i]+'px','important')});
   }
-  document.addEventListener("DOMContentLoaded",()=>{
-    const list=document.getElementById("paymentHistoryList");
-    if(!list) return;
-    let scheduled=false;
-    const update=()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;align();});};
-    new MutationObserver(update).observe(list,{childList:true,subtree:false});
-    window.addEventListener("resize",update,{passive:true});
-    window.addEventListener("orientationchange",update,{passive:true});
-    update();
+  document.addEventListener('DOMContentLoaded',function(){
+    const list=document.getElementById('paymentHistoryList');
+    if(!list)return;
+    let queued=false;
+    function schedule(){
+      if(queued)return;
+      queued=true;
+      requestAnimationFrame(()=>{queued=false;syncFooter();});
+    }
+    new MutationObserver(schedule).observe(list,{subtree:false,childList:true});
+    if(typeof ResizeObserver!=='undefined'){
+      const ro=new ResizeObserver(schedule);
+      ro.observe(list);
+      const wrap=list.querySelector('.payment-table-wrap');
+      if(wrap)ro.observe(wrap);
+      // Replacement table is observed anew when weekly data rerenders.
+      new MutationObserver(()=>{const w=list.querySelector('.payment-table-wrap');if(w)ro.observe(w);schedule();}).observe(list,{subtree:false,childList:true});
+    }
+    window.addEventListener('resize',schedule,{passive:true});
+    window.addEventListener('orientationchange',schedule,{passive:true});
+    document.addEventListener('click',schedule,{passive:true});
+    schedule();
   });
 })();
 </script>
