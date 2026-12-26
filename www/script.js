@@ -1383,11 +1383,11 @@ function ensureAgentRegistered(agentName) {
     return (!start || dateKey >= start) && (!end || dateKey <= end);
   }
 
-  function accountingRecords(start, end) {
-    const statsMap = getAgentStatsMap();
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, [])
+  function accountingRecords(start, end, snapshot = null) {
+    const statsMap = snapshot?.statsMap || getAgentStatsMap();
+    const entries = (snapshot?.entries || readJSON(STORAGE_KEYS.ENTRIES, []))
       .filter((entry) => dateInRange(entry.dateKey || "", start, end));
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, [])
+    const payments = (snapshot?.payments || readJSON(STORAGE_KEYS.PAYMENTS, []))
       .filter((payment) => dateInRange(payment.dateKey || "", start, end));
     const amount = entries.reduce((sum, entry) => sum + getEntryAmount(entry, statsMap), 0);
     const paid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
@@ -1643,12 +1643,17 @@ function ensureAgentRegistered(agentName) {
     // Show the most recent date that actually has an Entry. This prevents
     // the Last Day's Report cards from showing zero when today is empty.
     const today = todayDateKey();
-    const entryDates = readJSON(STORAGE_KEYS.ENTRIES, [])
-      .map(item => String(item?.dateKey || "").slice(0, 10))
-      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
-      .sort();
-    const selected = entryDates.length ? entryDates[entryDates.length - 1] : today;
+    const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const cachedPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    let selected = "";
+    for (const item of cachedEntries) {
+      const date = String(item?.dateKey || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today && date > selected) selected = date;
+    }
+    if (!selected) selected = today;
     const stats = getAgentStatsMap();
+    // One consistent local snapshot per visible Desk render.
+    const deskSnapshot = { entries: cachedEntries, payments: cachedPayments, statsMap: stats };
     const chosen = new Date(today + "T12:00:00");
     const monthHeading = document.querySelector("#tabDashboard .desk-monthly-report .desk-section-heading");
     if (monthHeading) monthHeading.textContent = chosen.toLocaleDateString("en-IN", {month:"long"}).toUpperCase() + " ACCOUNT SUMMARY";
@@ -1665,7 +1670,7 @@ function ensureAgentRegistered(agentName) {
       {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskBglCards"}
     ];
     const renderCards = (period) => {
-      const records = accountingRecords(period.start,period.end);
+      const records = accountingRecords(period.start,period.end,deskSnapshot);
       const agentEntries = records.entries.filter(e=>e.type==="agent" && e.status!=="Rejected");
       const bankEntries = records.entries.filter(e=>e.type==="bank");
       const bglEntries = records.entries.filter(e=>e.type==="bgl");
@@ -1768,232 +1773,8 @@ function ensureAgentRegistered(agentName) {
 
   }
 
-  function renderDashboard() {
-    const today = todayDateKey();
-    const todayDate = new Date(today + "T00:00:00");
-    const dateLabel = todayDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", weekday: "short" });
-    const dateNode = document.getElementById("dailySummaryDate");
-    if (dateNode) dateNode.textContent = dateLabel;
-    const todayRecords = accountingRecords(today, today);
-    const allStats = getAgentStatsMap();
-    const allRecords = accountingRecords("1900-01-01", today);
-    const month = Number(document.getElementById("dashboardMonth").value);
-    const year = Number(document.getElementById("dashboardYear").value);
-    const range = monthRange(year, month);
-    const monthRecords = accountingRecords(range.start, range.end);
-    const monthName = new Date(year, month, 1).toLocaleString("en-IN", { month: "long" });
-
-    const entries = todayRecords.entries;
-    const agentEntries = entries.filter(e => e.type === "agent");
-    const executedAgentEntries = agentEntries.filter(e => e.status !== "Rejected");
-    const rejectedAgentEntries = agentEntries.filter(e => e.status === "Rejected");
-    const bankEntries = entries.filter(e => e.type === "bank"); const bankTotalCount = bankEntries.reduce((sum, e) => sum + (Number(e.count || e.qty || e.pcs) > 0 ? Number(e.count || e.qty || e.pcs) : 1), 0);
-    const bglEntries = entries.filter(e => e.type === "bgl");
-    const expenseEntries = entries.filter(e => ["expense","expenses"].includes(String(e.type||"").toLowerCase()));
-    const agentAmount = agentEntries.reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
-    const bankAmount = bankEntries.reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
-    const totalAmount = agentAmount + bankAmount;
-    const agentPaid = todayRecords.payments.reduce((sum,p) => sum + (Number(p.amount)||0),0);
-    const agentDue = Math.max(0,agentAmount-agentPaid);
-    const bglAmount = bglEntries.reduce((sum,e) => sum + (Number(e.bglAmount)||0),0);
-    const bglDeposit = bglEntries.reduce((sum,e) => sum + (Number(e.bglDeposit)||0),0);
-    const bglSlips = bglEntries.filter(e => Boolean(e.slipData || e.bglPhotoLink)).length;
-    const bglDue = Math.max(0, bglAmount - bglDeposit);
-    const welfare = expenseEntries.reduce((sum,e) => sum + (Number(e.welfare)||0),0);
-    const fuel = expenseEntries.reduce((sum,e) => sum + (Number(e.fuel)||0),0);
-    const stationery = expenseEntries.reduce((sum,e) => sum + (Number(e.stationery)||0),0);
-    const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)+Number(e.fuel)+Number(e.stationery)||0),0);
-    document.getElementById("dailyAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(todayRecords,today));
-
-    const quickStats = [
-      {label:"TOTAL ENTRY",value:String(agentEntries.length + bankTotalCount),detail:"Associate + Bank",kind:"gold"},
-      {label:"ASSOC WORK",value:String(executedAgentEntries.length),detail:"Executed entries",kind:"green"},
-      {label:"BANK ENTRY",value:String(bankTotalCount),detail:"Today's bank work",kind:"blue"},
-      {label:"REJECTED",value:String(rejectedAgentEntries.length),detail:"Rejected associate work",kind:"red"},
-      {label:"TOTAL AMOUNT",value:formatMoney(totalAmount),detail:"Assoc. + Bank",kind:"gold"},
-      {label:"TOTAL EXPENSES",value:formatMoney(expenseTotal),detail:"Today's expenses",kind:"red"}
-    ];
-    document.getElementById("advancedDashboardCards").innerHTML = quickStats.map(item =>
-      '<article class="advanced-kpi-card kpi-'+item.kind+'"><span>'+item.label+'</span><strong>'+item.value+'</strong><small>'+item.detail+'</small></article>'
-    ).join("");
-    document.getElementById("dashboardOutstandingCards").innerHTML = [
-      '<div class="dashboard-outstanding-item"><span>ASSOCIATE DUE</span><strong>'+formatMoney(agentDue)+'</strong></div>',
-      '<div class="dashboard-outstanding-item"><span>BGL DUE</span><strong>'+formatMoney(bglDue)+'</strong></div>',
-      '<div class="dashboard-outstanding-item"><span>BGL DEPOSIT</span><strong>'+formatMoney(bglDeposit)+'</strong></div>'
-    ].join("");
-
-    const monday = new Date();
-    monday.setHours(0,0,0,0);
-    monday.setDate(monday.getDate() - ((monday.getDay()+6)%7));
-    const weekStart = dateKeyForDate(monday);
-    const saturday = new Date(monday);
-    saturday.setDate(saturday.getDate()+5);
-    const weekEnd = dateKeyForDate(saturday);
-    const isSecondOrFourthSaturday = (date) => date.getDay() === 6 && [2,4].includes(Math.ceil(date.getDate()/7));
-    const isWorkingWeekDate = (date) => date.getDay() !== 0 && !isSecondOrFourthSaturday(date);
-    const filterWorkingRecords = (records) => ({
-      ...records,
-      entries: records.entries.filter(item => { const d=new Date(String(item.dateKey||"")+"T12:00:00"); return !Number.isNaN(d.getTime()) && isWorkingWeekDate(d); }),
-      payments: records.payments.filter(item => { const d=new Date(String(item.dateKey||"")+"T12:00:00"); return !Number.isNaN(d.getTime()) && isWorkingWeekDate(d); })
-    });
-    const week = filterWorkingRecords(accountingRecords(weekStart, weekEnd));
-    const weeklyAgentAmount = week.entries.filter(e => e.type === "agent" && e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
-    const weeklyCollected = week.paid;
-    const agentRows = new Map();
-    week.entries.forEach(entry => {
-      if (entry.type !== "agent" || entry.status === "Rejected") return;
-      const key = normalizeKey(entry.agentName);
-      const stat = allStats[key];
-      if (!stat) return;
-      const row = agentRows.get(key) || {name:stat.name || entry.agentName, amount:0, paid:0, waived:0};
-      row.amount += stat.rate;
-      agentRows.set(key,row);
-    });
-    week.payments.forEach(payment => {
-      const key = payment.agentKey || normalizeKey(payment.agentName);
-      const row = agentRows.get(key);
-      if (row) {
-        if (payment.type === "waiver") row.waived += Number(payment.waivedAmount) || 0;
-        else row.paid += Number(payment.amount) || 0;
-      }
-    });
-    const dues = Array.from(agentRows.values()).map(row => ({
-      name: row.name,
-      amount: row.amount,
-      paid: row.paid,
-      due: Math.max(0, row.amount - row.paid - row.waived)
-    })).filter(row => row.due > 0).sort((x,y) => y.due-x.due);
-    const weeklyBankAmount = week.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-    document.getElementById("weeklyAccountingSummary").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(week,weekEnd));
-    document.getElementById("weeklyDueCount").textContent = String(dues.length);
-    document.getElementById("weeklyDueAgents").innerHTML = dues.length
-      ? '<div class="weekly-due-head"><span>Associate</span><span>Amount</span><span>Paid</span><span>Due</span></div>' + dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.amount)+'</span><span class="weekly-paid-value">'+formatMoney(row.paid)+'</span><span class="weekly-due-value">'+formatMoney(row.due)+'</span></div>').join("")
-      : '<div class="weekly-due-empty">No associate due this week.</div>';
-
-    const weeklyDayCount = isSecondOrFourthSaturday(saturday) ? 5 : 6;
-    const days = Array.from({length:weeklyDayCount},(_,i) => {
-      const date = new Date(monday); date.setDate(monday.getDate()+i);
-      const key = dateKeyForDate(date);
-      const dayRecords = isWorkingWeekDate(date) ? accountingRecords(key,key) : {entries:[],payments:[],paid:0};
-      const assocCount = dayRecords.entries.filter(e=>e.type==="agent").length;
-      const bankCount = countBankEntries(dayRecords.entries.filter(e=>e.type==="bank"));
-      const assocAmount = dayRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-      return {key,label:["Mon","Tue","Wed","Thu","Fri","Sat"][i],assocCount,bankCount,assocAmount,bankAmount:dayRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0),amount:assocAmount,paid:dayRecords.paid};
-    });
-    const maxAmount = Math.max(1,...days.map(d=>d.amount),...days.map(d=>d.paid));
-    const maxDue = Math.max(1,...days.map(d=>Math.max(0,d.amount-d.paid)));
-    const bars = days.map(day => '<div class="weekly-chart-day" title="'+escapeHtml(day.key)+' · Total '+formatMoney(day.amount)+' · Collected '+formatMoney(day.paid)+'"><div class="weekly-bar-pair"><i class="weekly-bar weekly-total" style="height:'+Math.max(3,day.amount/maxAmount*100)+'%"></i><i class="weekly-bar weekly-collected" style="height:'+Math.max(3,day.paid/maxAmount*100)+'%"></i></div><small>'+escapeHtml(day.label)+'</small></div>').join("");
-    const pts = days.map((day,i) => ({x:45+i*90,y:142-Math.max(0,day.amount-day.paid)/maxDue*105}));
-    const poly = pts.map(p=>p.x+","+p.y).join(" ");
-    const dots = pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#ef4444" stroke="white" stroke-width="2"/>').join("");
-    const legacyWeeklyChart = document.getElementById("weeklyPerformanceChart");
-    if (legacyWeeklyChart) legacyWeeklyChart.innerHTML = '<div class="weekly-chart-bars">'+bars+'</div><svg class="weekly-due-line" viewBox="0 0 636 165" preserveAspectRatio="none"><polyline points="'+poly+'" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
-    // Weekly vertical grouped bars: Associate and Bank entries, Monday-Saturday or Friday on 2nd/4th Saturday weeks.
-    const weeklyTrendMax = Math.max(1,...days.map(d=>d.assocCount),...days.map(d=>d.bankCount));
-    const weeklyTrendHost = document.getElementById("weeklyEntryTrend");
-    if (weeklyTrendHost) {
-      weeklyTrendHost.innerHTML =
-        '<div class="weekly-vertical-chart" style="grid-template-columns:repeat('+days.length+',minmax(0,1fr))">'+days.map(day=>{
-          const assocHeight = day.assocCount ? Math.max(5,Math.round(day.assocCount/weeklyTrendMax*88)) : 0;
-          const bankHeight = day.bankCount ? Math.max(5,Math.round(day.bankCount/weeklyTrendMax*88)) : 0;
-          return '<div class="weekly-vertical-day"><div class="weekly-vertical-values"><strong class="assoc-count">'+day.assocCount+'</strong><strong class="bank-count">'+day.bankCount+'</strong></div><div class="weekly-vertical-track"><i class="weekly-vertical-bar assoc" style="height:'+assocHeight+'px"></i><i class="weekly-vertical-bar bank" style="height:'+bankHeight+'px"></i></div><small>'+escapeHtml(day.label)+'</small></div>';
-        }).join("")+'</div>';
-    }
-    const renderAgentDashboard = (records) => {
-      const map=new Map();
-      records.entries.forEach(entry=>{
-        if(entry.type!=="agent") return;
-        const key=normalizeKey(entry.agentName), stat=allStats[key];
-        if(!stat) return;
-        const row=map.get(key)||{name:stat.name||entry.agentName,amount:0,paid:0,waived:0,entries:0,rejected:0};
-        row.entries++;
-        if(entry.status==="Rejected") row.rejected++;
-        else row.amount+=getEntryAmount(entry,allStats);
-        map.set(key,row);
-      });
-      records.payments.forEach(payment=>{
-        const key=payment.agentKey||normalizeKey(payment.agentName), row=map.get(key);
-        if(row) {
-          if(payment.type==="waiver") row.waived+=Number(payment.waivedAmount)||0;
-          else row.paid+=Number(payment.amount)||0;
-        }
-      });
-      return Array.from(map.values()).map(row=>({...row,due:Math.max(0,row.amount-row.paid-row.waived)})).sort((a,b)=>b.amount-a.amount||b.entries-a.entries);
-    };
-    const renderAgentBars=(rows)=>{
-      return rows.length?'<div class="dashboard-associate-list">'+rows.map(r=>'<div class="dashboard-associate-row"><strong class="dashboard-associate-name">'+escapeHtml(r.name)+'</strong><div class="dashboard-associate-metrics"><div><small>Total Entry</small><b>'+r.entries+'</b></div><div><small>Reject Entry</small><b>'+r.rejected+'</b></div><div><small>Amount</small><b>'+formatMoney(r.amount)+'</b></div><div><small>Due</small><b>'+formatMoney(r.due)+'</b></div></div></div>').join("")+'</div>':'<p class="dashboard-empty">No associate entries for this period.</p>';
-    };
-    const renderAgentTable = (rows) => rows.length ? '<table class="dashboard-data-table dashboard-associate-compact-table"><thead><tr><th>Name</th><th>Entry</th><th>Reject</th><th>Amt</th><th>Due</th></tr></thead><tbody>'+rows.map(r=>'<tr><td class="assoc-name-cell">'+escapeHtml(r.name)+'</td><td>'+r.entries+'</td><td class="assoc-reject-cell">'+r.rejected+'</td><td class="assoc-amount-cell">'+formatMoney(r.amount)+'</td><td class="assoc-due-cell">'+formatMoney(r.due)+'</td></tr>').join("")+'</tbody></table>' : '<p class="dashboard-empty">No associate entries for this period.</p>';
-    const weeklyAgentRows=renderAgentDashboard(week);
-    document.getElementById("weeklyAgentPerformance").innerHTML=renderAgentBars(weeklyAgentRows);
-    document.getElementById("weeklyAgentTable").innerHTML=renderAgentTable(weeklyAgentRows);
-
-
-
-    const monthDays = new Date(year,month+1,0).getDate();
-    const monthWeeks = Array.from({length:Math.ceil(monthDays/7)},(_,w)=>{
-      const start=w*7+1, end=Math.min(monthDays,start+6);
-      const from=dateKeyForDate(new Date(year,month,start)), to=dateKeyForDate(new Date(year,month,end));
-      const rec=filterWorkingRecords(accountingRecords(from,to));
-      return {label:"W"+(w+1),agent:rec.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").length,bank:rec.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+(Number(e.count||e.qty||e.pcs)>0?Number(e.count||e.qty||e.pcs):1),0)};
-    });
-    const monthTrendMax=Math.max(1,...monthWeeks.map(x=>x.agent),...monthWeeks.map(x=>x.bank));
-    const monthTypeCounts = [
-      {label:"ASSOC",value:monthRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length,color:"#d5ad62"},
-      {label:"BANK",value:monthRecords.entries.filter(e=>e.type==="bank").length,color:"#70a9e8"},
-      {label:"BGL",value:monthRecords.entries.filter(e=>e.type==="bgl").length,color:"#70c79a"},
-      {label:"EXP.",value:monthRecords.entries.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase())).length,color:"#e28b82"}
-    ];
-    const monthTypeTotal = monthTypeCounts.reduce((sum,item)=>sum+item.value,0);
-    let donutOffset=0;
-    const donutStops=monthTypeCounts.map(item=>{const start=donutOffset;donutOffset+=monthTypeTotal?item.value/monthTypeTotal*100:0;return item.color+" "+start+"% "+donutOffset+"%";}).join(",");
-    const monthlyTrendDailyCounts=Array.from({length:monthDays},(_,i)=>{const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);return {day:i+1,assoc:rec.entries.filter(e=>e.type==="agent").length,bank:rec.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+(Number(e.count||e.qty||e.pcs)>0?Number(e.count||e.qty||e.pcs):1),0)};}).filter(item=>item.assoc>0||item.bank>0);
-    const monthlyTrendMax=Math.max(1,...monthlyTrendDailyCounts.map(x=>x.assoc),...monthlyTrendDailyCounts.map(x=>x.bank));
-    document.getElementById("monthlyEntryTrend").innerHTML=monthlyTrendDailyCounts.length?'<div class="monthly-vertical-chart" style="--monthly-chart-columns:'+monthlyTrendDailyCounts.length+'">'+monthlyTrendDailyCounts.map(item=>{const ah=item.assoc?Math.max(3,Math.round(item.assoc/monthlyTrendMax*48)):0,bh=item.bank?Math.max(3,Math.round(item.bank/monthlyTrendMax*48)):0;return '<div class="monthly-vertical-day"><div class="monthly-vertical-values"><b class="assoc-count">'+item.assoc+'</b><b class="bank-count">'+item.bank+'</b></div><div class="monthly-vertical-track"><i class="assoc" style="height:'+ah+'px"></i><i class="bank" style="height:'+bh+'px"></i></div><small>'+item.day+'</small></div>';}).join("")+'</div>':'<p class="dashboard-empty">No Associate or Bank entries this month.</p>';
-
-    const monthlyDailyCounts=Array.from({length:monthDays},(_,i)=>{
-      const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);
-      return {day:i+1,total:rec.entries.filter(e=>["agent","bank","bgl","expense"].includes(e.type)).length};
-    });
-    const monthlyLineMax=Math.max(1,...monthlyDailyCounts.map(x=>x.total));
-    const monthlyLinePoints=monthlyDailyCounts.map((item,index)=>{
-      const x=8+(index*284/Math.max(1,monthlyDailyCounts.length-1)),y=78-(item.total/monthlyLineMax*62);
-      return x+","+y;
-    }).join(" ");
-    document.getElementById("monthlyDailyLine").innerHTML=
-      '<svg viewBox="0 0 300 92" preserveAspectRatio="none"><polyline points="'+monthlyLinePoints+'" fill="none" stroke="#d5ad62" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'+monthlyDailyCounts.map((item,index)=>{const x=8+(index*284/Math.max(1,monthlyDailyCounts.length-1)),y=78-(item.total/monthlyLineMax*62);return '<circle cx="'+x+'" cy="'+y+'" r="2.2" fill="#f0d28b"/>';}).join("")+'</svg><div class="monthly-line-axis"><span>1</span><span>10</span><span>20</span><span>'+monthDays+'</span></div>';
-    const monthlyBarsMax=Math.max(1,...monthWeeks.map(x=>x.agent),...monthWeeks.map(x=>x.bank));
-    document.getElementById("monthlyWeeklyBars").innerHTML=
-      '<div class="monthly-weekly-bars">'+monthWeeks.map(item=>'<div class="monthly-week-column"><div class="monthly-week-pair"><i class="assoc" style="height:'+Math.max(item.agent?3:0,item.agent/monthlyBarsMax*100)+'%"></i><i class="bank" style="height:'+Math.max(item.bank?3:0,item.bank/monthlyBarsMax*100)+'%"></i></div><small>'+item.label+'</small><b>'+item.agent+'/'+item.bank+'</b></div>').join("")+'</div>';
-    const monthlyAgentRows=renderAgentDashboard(monthRecords);
-    document.getElementById("monthlyAgentPerformance").innerHTML=renderAgentBars(monthlyAgentRows);
-    document.getElementById("monthlyAgentTable").innerHTML=renderAgentTable(monthlyAgentRows);
-    const monthlyAgentAmount=monthRecords.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-    const monthlyBankAmount=monthRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-    const staffMonthSummary = APP_MODE === "staff" ? readJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, null) : null;
-    const selectedMonthKey = String(year) + "-" + String(month + 1).padStart(2, "0");
-    const monthlyCardData = staffMonthSummary && staffMonthSummary.month === selectedMonthKey
-      ? {
-          associateAmount: Number(staffMonthSummary.associateAmount) || 0,
-          bankAmount: Number(staffMonthSummary.bankAmount) || 0,
-          totalAmount: (Number(staffMonthSummary.associateAmount) || 0) + (Number(staffMonthSummary.bankAmount) || 0),
-          associateDue: Number(staffMonthSummary.due) || 0
-        }
-      : dashboardAmountSummary(monthRecords, range.end);
-    document.getElementById("monthlyAccountingCards").innerHTML=renderDashboardAmountCards(monthlyCardData);
-    document.getElementById("allAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(allRecords,today));
-    const allCounts=[["ASSOCIATE",allRecords.entries.filter(e=>e.type==="agent").length],["BANK",allRecords.entries.filter(e=>e.type==="bank").length],["BGL",allRecords.entries.filter(e=>e.type==="bgl").length],["EXPENSE",allRecords.entries.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase())).length]];
-    document.getElementById("allOverviewCounts").innerHTML=allCounts.map(([label,count])=>'<div class="dashboard-all-count"><span>'+label+'</span><strong>'+count+'</strong></div>').join("");
-    const previousDate = new Date(year,month-1,1);
-    const previousRange = monthRange(previousDate.getFullYear(),previousDate.getMonth());
-    const previous = accountingRecords(previousRange.start,previousRange.end);
-    const rows = [["Total amount",monthRecords.amount,previous.amount],["Collected",monthRecords.paid,previous.paid],["Entries",monthRecords.entries.length,previous.entries.length]];
-    document.getElementById("monthlyComparison").innerHTML = rows.map(([label,current,prior]) => {
-      const scale=Math.max(1,current,prior);
-      return '<div class="comparison-row"><span>'+label+'</span><div class="comparison-bars"><span class="comparison-current" style="width:'+current/scale*100+'%"></span><span class="comparison-previous" style="width:'+prior/scale*100+'%"></span></div><strong>'+(label==="Entries"?current:formatMoney(current))+'</strong><small>Prev: '+(label==="Entries"?prior:formatMoney(prior))+'</small></div>';
-    }).join("")+'<div class="chart-legend"><span><i class="legend-current"></i>'+escapeHtml(monthName)+' '+year+'</span><span><i class="legend-previous"></i>'+previousDate.toLocaleString("en-IN",{month:"short",year:"numeric"})+'</span></div>';
-    renderCompactDeskDashboard();
-  }
+  // Visible 3D Staff Desk only; retired hidden analytics must not render.
+  function renderDashboard() { renderCompactDeskDashboard(); }
 
   // ---------- Session & Auth ----------
   function getCurrentStaff() {
@@ -6416,31 +6197,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         renderLedgerTab();
       }
     }, true);
-    // Dashboard period tabs use one delegated capture handler so taps keep working
-    // even if optional page initialization or nested UI listeners fail later.
-    if (!document.documentElement.dataset.dashboardPeriodHandlerBound) {
-      document.documentElement.dataset.dashboardPeriodHandlerBound = "1";
-      document.addEventListener("click", (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        const button = target?.closest("#tabDashboard [data-dashboard-period]");
-        if (!button) return;
-        const period = button.dataset.dashboardPeriod;
-        if (!["today", "weekly", "monthly", "all"].includes(period)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        document.querySelectorAll("#tabDashboard [data-dashboard-period]").forEach((item) => {
-          const active = item === button;
-          item.classList.toggle("is-active", active);
-          item.setAttribute("aria-selected", String(active));
-        });
-        document.querySelectorAll("#tabDashboard [data-dashboard-panel]").forEach((panel) => {
-          panel.classList.toggle("is-active", panel.dataset.dashboardPanel === period);
-        });
-      }, true);
-    }
-
-
-
     // Bind Payment submit first, before any optional page setup can interrupt initialization.
     const paymentForm = document.getElementById("paymentForm");
     if (paymentForm && paymentForm.dataset.submitBound !== "1") {
@@ -6605,7 +6361,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     populateCustomReportAssociateSelect();
     renderCustomReportAssociateDetails();
     initDefaults();
-    populateAccountingPeriodSelectors();
+
     if (!cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     }
@@ -7080,8 +6836,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (button && isAdminPaymentManager()) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
     });
 
-        document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
-    document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
+    
+
     document.getElementById("closeAssociateLedgerBtn")?.addEventListener("click", () => {
       document.getElementById("associateLedgerPanel")?.classList.add("hidden");
       activeAssociateLedgerKey = "";

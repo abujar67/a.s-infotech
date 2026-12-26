@@ -68,17 +68,6 @@ html body #staffProfile#staffProfile{background:linear-gradient(145deg,#fff,#e5e
 html body #staffProfile#staffProfile #operatorLogoutAction{background:linear-gradient(145deg,#fff,#dceafb)!important;color:#17477c!important}
 html body #bottomNav#bottomNav .nav-item.active .nav-label,html body #bottomNav#bottomNav .nav-item.active .nav-icon{color:white!important}
 html body #mainApp#mainApp #deskSyncFooter#deskSyncFooter{position:static!important;margin:10px auto 0!important;transform:none!important;max-width:700px!important;width:100%!important}
-html body #adminPanelModal#adminPanelModal .modal-card.modal-lg{background:#fff!important;background-image:none!important;color:#173552!important}
-html body #adminPanelModal#adminPanelModal .modal-header{background:linear-gradient(145deg,#fff,#e1edfc)!important;color:#173552!important}
-html body #adminPanelModal#adminPanelModal .modal-header h3,html body #adminPanelModal#adminPanelModal .admin-home-welcome-card p{color:#26496d!important}
-html body #adminPanelModal#adminPanelModal #adminHomeWelcome{background:#fff!important}
-html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav{background:linear-gradient(145deg,#fff,#e5effc)!important;border:1px solid #c5d8ee!important;box-shadow:0 -5px 23px #24496b26!important}
-html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item{background:linear-gradient(145deg,#fff,#e2edfa)!important;border:1px solid #cbdcef!important;color:#28527b!important;box-shadow:var(--crystal-shadow)!important}
-html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item.active{background:linear-gradient(145deg,#90ceff,#2474ce,#1b509e)!important;color:#fff!important}
-html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item strong{color:inherit!important}
-html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon{color:inherit!important;background:transparent!important;box-shadow:none!important}
-html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon svg,html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .luxury-nav-icon svg *{stroke:currentColor!important;fill:none!important}
-html body #adminPanelModal#adminPanelModal #closeAdminPanelBtn{background:linear-gradient(145deg,#fff,#dfebfa)!important;color:#25496c!important;border:1px solid #c1d5eb!important}
 
 html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;width:100%!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab{min-width:0!important;padding:10px 2px!important;font-size:11px!important;background:linear-gradient(150deg,#fff,#e4eefc)!important;color:#224c7b!important;border:1px solid #c6d9ed!important;border-radius:12px!important;box-shadow:var(--crystal-shadow)!important}
