@@ -2418,7 +2418,7 @@ function ensureAgentRegistered(agentName) {
       renderPaymentTab();
       if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
     } else if (tabName === "salary") {
-      renderSalaryTab();
+
     } else if (tabName === "logs") {
       renderLedgerTab();
       renderReportsTab();
@@ -5762,83 +5762,9 @@ function handleAgentEntrySubmit(e) {
     }
   }
 
-  function renderSalaryTab() {
-    const currentStaff = getCurrentStaff();
-    const attendanceDate = document.getElementById("attendanceDate");
-    attendanceDate.max = todayDateKey();
-    if (!attendanceDate.value) attendanceDate.value = todayDateKey();
-    document.getElementById("salaryAttendanceStaff").textContent = currentStaff
-      ? `Attendance will be logged for ${currentStaff.name} (${currentStaff.mobileNumber}).`
-      : "Log in to record attendance.";
-    const attendanceForm = document.getElementById("attendanceForm");
-    attendanceForm.querySelector("button[type='submit']").disabled = !currentStaff;
-    const salaries = getStaffSalaryStats();
-    const totalDays = salaries.reduce((sum, item) => sum + item.workDays.length, 0);
-    const totalEarned = salaries.reduce((sum, item) => sum + item.earned, 0);
-    const totalPaid = salaries.reduce((sum, item) => sum + item.paid, 0);
-    const totalDue = salaries.reduce((sum, item) => sum + Math.max(0, item.due), 0);
-    document.getElementById("salaryDailySummary").innerHTML = [
-      renderAccountingCard("Staff members", salaries.length),
-      renderAccountingCard("Worked days", totalDays),
-      renderAccountingCard("Salary earned", formatMoney(totalEarned)),
-      renderAccountingCard("Paid / advances", formatMoney(totalPaid)),
-      renderAccountingCard("Salary due", formatMoney(totalDue))
-    ].join("");
-    document.getElementById("salaryStaffList").innerHTML = salaries.length ? salaries.map((item) => `
-      <article class="admin-item salary-overview-item">
-        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.mobileNumber || item.staff.id)})</strong><span>${escapeHtml(item.staff.bankName || item.staff.bank || "")} · ${escapeHtml(item.staff.branchName || item.staff.branch || "")}</span></div>
-        <div class="salary-overview-grid">
-          <div><span>Daily Rate</span><strong>${formatMoney(item.dailyRate)}/day</strong></div>
-          <div><span>Worked Days</span><strong>${item.workDays.length}</strong></div>
-          <div><span>Earned Salary</span><strong>${formatMoney(item.earned)}</strong></div>
-          <div><span>Paid / Advances</span><strong>${formatMoney(item.paid)}</strong></div>
-          <div><span>Salary Due</span><strong>${formatMoney(item.due)}</strong></div>
-        </div>
-      </article>
-    `).join("") : `<div class="empty-state">No staff members added yet.</div>`;
-    document.getElementById("dailySalaryCapture").innerHTML = `<header class="salary-slip-header">
-      <div><span class="eyebrow">AS INFOTECH · AADHAAR DESK</span><h3>DAILY STAFF SALARY REPORT</h3></div>
-      <strong>${escapeHtml(todayDateKey())}</strong>
-    </header>
-    <div class="salary-slip-totals">${salaries.map((item) => `
-      <div><span>${escapeHtml(item.staff.name)} · ${item.workDays.length} days × ${formatMoney(item.dailyRate)}</span>
-      <strong>Earned ${formatMoney(item.earned)} · Paid ${formatMoney(item.paid)} · Due ${formatMoney(item.due)}</strong></div>
-    `).join("") || `<p class="salary-slip-empty">No staff salary data is available.</p>`}</div>
-    <footer>Generated ${escapeHtml(new Date().toLocaleString("en-IN"))}</footer>`;
-  }
 
-  function handleAttendanceSubmit(event) {
-    event.preventDefault();
-    const staff = getCurrentStaff();
-    const dateKey = document.getElementById("attendanceDate").value;
-    if (!staff || !dateKey || dateKey > todayDateKey()) {
-      showToast("Log in and select a valid work date (not in the future).", "error");
-      return;
-    }
-    const attendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
-    if (attendance.some((day) => normalizeKey(day.staffId) === normalizeKey(staff.id) && day.dateKey === dateKey && day.worked !== false)) {
-      showToast("A work day is already recorded for this date.", "error");
-      return;
-    }
-    attendance.unshift({
-      id: uid(),
-      staffId: staff.id,
-      staffName: staff.name,
-      bankName: staff.bankName || staff.bank || "",
-      branchName: staff.branchName || staff.branch,
-      dateKey,
-      worked: true,
-      timestamp: new Date().toISOString()
-    });
-    try {
-      writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
-    } catch (error) {
-      showToast(`Could not save attendance: ${error && error.message ? error.message : String(error)}`, "error");
-      return;
-    }
-    refreshAllViews();
-    showToast(`Work day recorded for ${staff.name}.`);
-  }
+
+
 
   function updateSalaryCalculatedAmount() {
     const staffId = document.getElementById("salaryStaffSelect").value;
@@ -5855,36 +5781,11 @@ function handleAgentEntrySubmit(e) {
       : "Advance carried forward: " + formatMoney(Math.abs(balance));
   }
 
-  function renderInvestmentTab() {
-    const records = readJSON(STORAGE_KEYS.INVESTMENTS, []).slice().sort((a,b) => String(b.dateKey||"").localeCompare(String(a.dateKey||"")) || String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
-    const monthKey = todayDateKey().slice(0,7);
-    const total = records.reduce((sum,item)=>sum+(Number(item.amount)||0),0);
-    const monthTotal = records.filter(item=>String(item.dateKey||"").slice(0,7)===monthKey).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
-    document.getElementById("investmentTotal").textContent = formatMoney(total);
-    document.getElementById("investmentMonthTotal").textContent = formatMoney(monthTotal);
-    document.getElementById("investmentCount").textContent = String(records.length);
-    const host = document.getElementById("investmentHistoryList");
-    host.innerHTML = records.length ? records.map(item=>`<article class="investment-history-item"><div class="investment-history-main"><strong>${escapeHtml(item.category)}</strong><span>${escapeHtml(item.dateKey)} · ${escapeHtml(item.paymentMode||"Other")}</span>${item.note?`<small>${escapeHtml(item.note)}</small>`:""}</div><strong class="investment-amount">${formatMoney(item.amount)}</strong><button type="button" class="btn btn-danger btn-xs" data-delete-investment="${escapeHtml(item.id)}">Delete</button></article>`).join("") : '<div class="empty-state">No investment records yet. Add your first investment above.</div>';
-  }
 
-  function handleInvestmentSubmit(event) {
-    event.preventDefault();
-    if (!adminUnlocked) { showToast("Unlock Admin before recording an investment.", "error"); return; }
-    const dateKey=document.getElementById("investmentDate").value, category=document.getElementById("investmentCategory").value, amount=Number(document.getElementById("investmentAmount").value), paymentMode=document.getElementById("investmentMode").value, note=document.getElementById("investmentNote").value.trim();
-    if(!dateKey||!category||!Number.isFinite(amount)||amount<=0||!paymentMode){showToast("Enter a valid date, category, amount and payment mode.","error");return;}
-    const records=readJSON(STORAGE_KEYS.INVESTMENTS,[]);
-    records.unshift({id:uid(),dateKey,category,amount,paymentMode,note,timestamp:new Date().toISOString(),recordedBy:(getCurrentStaff()||{}).name||"Admin"});
-    try{writeJSON(STORAGE_KEYS.INVESTMENTS,records);}catch(error){showToast("Could not save investment: "+(error.message||String(error)),"error");return;}
-    document.getElementById("investmentForm").reset();document.getElementById("investmentDate").value=todayDateKey();renderInvestmentTab();showToast("Investment saved successfully.");
-  }
 
-  function deleteInvestmentRecord(id) {
-    const records=readJSON(STORAGE_KEYS.INVESTMENTS,[]), item=records.find(record=>record.id===id);
-    if(!item){showToast("Investment record not found.","error");return;}
-    openConfirm("Delete this investment record of "+formatMoney(item.amount)+"?",()=>{
-      writeJSON(STORAGE_KEYS.INVESTMENTS,records.filter(record=>record.id!==id));renderInvestmentTab();showToast("Investment record deleted.");
-    });
-  }
+
+
+
 
   function renderStaffSalaryTab() {
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
@@ -6448,7 +6349,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (investment) { investment.classList.toggle("hidden", tabName !== "investment"); investment.style.setProperty("display", tabName === "investment" ? "block" : "none", "important"); }
       if (tabName === "payment") { mountAdminFinancePayment(); renderPaymentTab(); }
       if (tabName === "salary") renderStaffSalaryTab();
-      if (tabName === "investment") { const date = document.getElementById("investmentDate"); if (date && !date.value) date.value = todayDateKey(); renderInvestmentTab(); }
+
     } else if (group === "reports") {
       const reportsPanel = document.getElementById("adminTabReports");
       const logPanel = document.getElementById("tabLogs");
@@ -6901,7 +6802,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         console.error("Desk dashboard initial render failed:", error);
       }
     }
-    if (visible("tabSalary")) renderSalaryTab();
+
     if (visible("tabDue")) renderDueTab();
     if (visible("logsLedgerView")) renderLedgerTab();
     if (visible("logsReportsView")) renderReportsTab();
@@ -7769,7 +7670,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const button = event.target.closest("[data-waive-agent-due]");
       if (button && isAdminPaymentManager()) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
     });
-    document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
+
         document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
     document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
     document.getElementById("closeAssociateLedgerBtn")?.addEventListener("click", () => {
@@ -7809,11 +7710,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("staffNameInput")?.addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
     document.getElementById("staffPhotoInput")?.addEventListener("change", handleStaffPhotoChange);
     document.getElementById("salaryPaymentForm")?.addEventListener("submit", handleStaffSalaryPaymentSubmit);
-    document.getElementById("investmentForm")?.addEventListener("submit", handleInvestmentSubmit);
-    document.getElementById("investmentHistoryList")?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-delete-investment]");
-      if (button) deleteInvestmentRecord(button.dataset.deleteInvestment);
-    });
+
+
     document.getElementById("salaryStaffSelect")?.addEventListener("change", renderStaffSalaryTab);
     document.getElementById("salaryWorkedDays")?.addEventListener("input", updateSalaryCalculatedAmount);
     document.getElementById("salaryPaidAmount")?.addEventListener("input", updateSalaryCalculatedAmount);
