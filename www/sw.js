@@ -1,5 +1,5 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.1.4-staff-pure";
-const VERSIONED = ["./style.css?v=2.1.4","./ui-refresh.css?v=2.1.4","./crystal.css?v=2.1.4","./deep-crystal.css?v=2.1.4","./mobile-login-nav.css?v=2.1.4","./script.js?v=2.1.4","./entry-scroll-fit.js?v=2.1.4"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.1.5-staff-pure";
+const VERSIONED = ["./style.css?v=2.1.5","./ui-refresh.css?v=2.1.5","./crystal.css?v=2.1.5","./deep-crystal.css?v=2.1.5","./mobile-login-nav.css?v=2.1.5","./script.js?v=2.1.5","./entry-scroll-fit.js?v=2.1.5"];
 const ASSETS = [
   ...VERSIONED,
   './',
