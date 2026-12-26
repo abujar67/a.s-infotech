@@ -888,7 +888,14 @@ html body #mainApp #tabDashboard#tabDashboard{overflow:hidden!important;overscro
 html body #mainApp #tabDashboard#tabDashboard .desk-monthly-report{overflow:hidden!important;overscroll-behavior:none!important;min-height:0!important}
 html body:has(#tabDashboard.active) ,html:has(#tabDashboard.active){overflow:hidden!important;overscroll-behavior:none!important}
 </style>
-</head>
+<style id="report-date-nav-v85">
+html body #mainApp #tabDue#tabDue #quickReportTotals{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2.8fr)!important;gap:3px!important;align-items:stretch!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals>span{font-size:clamp(7px,2.5vw,12px)!important;padding-inline:0!important;white-space:nowrap!important}
+#quickReportTotals .report-date-nav{display:flex!important;align-items:center;justify-content:space-between;min-width:0;background:#dce9f7;border-radius:6px;gap:1px;padding:0 2px}
+#quickReportTotals .report-date-nav strong{font:900 clamp(8px,2.7vw,13px)/1 Arial,sans-serif;color:#174b80;white-space:nowrap}
+#quickReportTotals .report-date-nav button{border:0!important;background:transparent!important;color:#174b80!important;font:900 15px/1 Arial,sans-serif!important;padding:0 2px!important;min-height:0!important;height:100%!important;min-width:0!important;box-shadow:none!important}
+#quickReportTotals .report-date-nav button:disabled{opacity:.3}
+</style></head>
 <body>
   <div class="app-container">
     <!-- Top Header -->
@@ -1509,15 +1516,12 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   function render(force) {
     if(panel.classList.contains("hidden")) return;
     const raw=localStorage.getItem("as_entries")||"[]", all=records();
-    picker.min=all.length ? all.map(e=>String(e.dateKey||"")).sort()[0] : localDate();
     picker.max=localDate();
-    const newest=latestDate(all);
-    // Keep a manually chosen date while browsing, but automatically advance
-    // when newly synced entries arrive and the picker was following the prior latest date.
-    const newDataArrived=Boolean(lastData && raw!==lastData);
-    const wasFollowingLatest=Boolean(lastSelected && picker.value===lastSelected);
-    if(!userSelectedDate || picker.value < picker.min || picker.value > picker.max ||
-       (newDataArrived && wasFollowingLatest && newest>picker.value)) picker.value=newest;
+    const shiftDate=(key,n)=>{const d=new Date(key+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+    picker.min=shiftDate(picker.max,-6);
+    if(!userSelectedDate || !picker.value) picker.value=latestDate(all);
+    if(!picker.value || picker.value<picker.min) picker.value=picker.min;
+    if(picker.value>picker.max) picker.value=picker.max;
     const date=picker.value||localDate();
     resizePanel();
     if(!force&&raw===lastData&&date===lastSelected) return;
@@ -1525,7 +1529,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     lastData=raw; lastSelected=date;
     const query=String(searchInput?.value||"").trim().toLowerCase();
     const searching=Boolean(query);
-    const activeDate=searching?latestDate(all):date;
+    const activeDate=date;
     if(searching && picker.value!==activeDate) picker.value=activeDate;
     const day=all.filter(e=>String(e.dateKey||"")===activeDate);
     const filtered=day.filter(entry=>searchMatches(entry,query));
@@ -1554,6 +1558,13 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
     const counts=[["BANK",banks.length],["ASSOC",agents.length],["REJ",rejected],["TOTAL",banks.length+agents.length]];
     totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJ")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
+    const shortLabels=["BNK","ASC","REJ","TOT"];
+    Array.from(totals.children).forEach((el,i)=>{if(shortLabels[i])el.textContent=el.textContent.replace(/^\S+/,shortLabels[i]);});
+    const nav=document.createElement("div");nav.className="report-date-nav";
+    const dateText=document.createElement("strong");dateText.textContent=date.split("-").reverse().join("-");
+    const makeDateButton=(n,label)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-label",n<0?"Previous date":"Next date");const target=shiftDate(date,n);button.disabled=target<picker.min||target>picker.max;button.onclick=()=>{if(target<picker.min||target>picker.max)return;userSelectedDate=true;picker.value=target;reportPage=0;render(true);};return button;};
+    nav.append(makeDateButton(-1,"«"),dateText,makeDateButton(1,"»"));totals.append(nav);
+
     const groups=new Map();
     agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
     const items=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
