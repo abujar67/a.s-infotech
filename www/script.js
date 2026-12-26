@@ -394,7 +394,7 @@
         } else data[name] = list.map(row => row.value);
       }
     }
-    await Promise.all([worker(), worker(), worker(), worker(), worker()]);
+    await Promise.all(Array.from({ length: Math.min(options.staffOnly ? 4 : 5, names.length) }, () => worker()));
     return data;
   }
 
@@ -1451,7 +1451,6 @@ function ensureAgentRegistered(agentName) {
     const activeDays=new Set(workingEntries.map(e=>String(e.dateKey||"")).filter(Boolean)).size, averageDaily=activeDays?total/activeDays:0;
     host.innerHTML='<div class="accounting-cards withdrawal-summary-cards">'+renderAccountingCard("WEEKLY WITHDRAWAL",weeklyMoney(weeklyTotal),week.start+" to "+week.end)+renderAccountingCard("MONTHLY WITHDRAWAL",weeklyMoney(monthlyTotal),month.start+" to "+month.end)+renderAccountingCard("TOTAL WITHDRAWAL",weeklyMoney(total))+renderAccountingCard("AVERAGE DAILY",weeklyMoney(averageDaily),"Per active day") +'</div>'+weeklyTable("WITHDRAWAL DETAILS",["DATE","BANK","BRANCH","WITHDRAWAL AMOUNT"],rows);
   }
-  function renderWeeklyFund() { renderDailyClosingTab(); }
   function renderDailyClosingTab() {
     const bankSelect=document.getElementById("weeklyBankSelect"), branchSelect=document.getElementById("weeklyBranchSelect");
     if(!bankSelect||!branchSelect)return;
@@ -1613,32 +1612,10 @@ function ensureAgentRegistered(agentName) {
     return `<div class="accounting-card"><span class="accounting-label">${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong>${detail ? `<span class="accounting-detail">${escapeHtml(detail)}</span>` : ""}</div>`;
   }
 
-  function populateAccountingPeriodSelectors() {
-    const monthSelect = document.getElementById("dashboardMonth");
-    const yearSelect = document.getElementById("dashboardYear");
-    if (!monthSelect || !yearSelect) return;
-    const now = new Date();
-    const months = Array.from({ length: 12 }, (_, index) =>
-      new Date(2000, index, 1).toLocaleString("en-IN", { month: "long" })
-    );
-    monthSelect.innerHTML = months.map((month, index) =>
-      `<option value="${index}">${month}</option>`
-    ).join("");
-    const currentYear = now.getFullYear();
-    const years = Array.from({ length: 11 }, (_, index) => currentYear - 5 + index);
-    yearSelect.innerHTML = years.map((year) => `<option value="${year}">${year}</option>`).join("");
-    monthSelect.value = String(now.getMonth());
-    yearSelect.value = String(currentYear);
-  }
 
 
-  function dashboardAmountSummary(records,endDate){
-    const stats=getAgentStatsMap(),calc=arr=>arr.filter(e=>e.type==="agent"&&e.status!=="Rejected").reduce((s,e)=>s+getEntryAmount(e,stats),0);
-    const associateAmount=calc(records.entries),bankAmount=records.entries.filter(e=>e.type==="bank").reduce((s,e)=>s+getEntryAmount(e,stats),0),upto=accountingRecords("1900-01-01",endDate);
-    const earned=calc(upto.entries),paid=upto.payments.filter(p=>p.type!=="waiver").reduce((s,p)=>s+(Number(p.amount)||0),0),waived=upto.payments.filter(p=>p.type==="waiver").reduce((s,p)=>s+(Number(p.waivedAmount)||0),0);
-    return {associateAmount,bankAmount,totalAmount:associateAmount+bankAmount,associateDue:Math.max(0,earned-paid-waived)};
-  }
-  function renderDashboardAmountCards(x){return '<div class="dashboard-amount-grid">'+[['ASSOCIATE AMOUNT',x.associateAmount],['BANK AMOUNT',x.bankAmount],['TOTAL AMOUNT',x.totalAmount],['ASSOCIATE DUE',x.associateDue]].map((v,i)=>'<article class="dashboard-amount-card '+(i===3?'due':'')+'"><span>'+v[0]+'</span><strong>'+formatMoney(v[1])+'</strong></article>').join("")+'</div>';}
+
+
   function renderCompactDeskDashboard() {
     // Show the most recent date that actually has an Entry. This prevents
     // the Last Day's Report cards from showing zero when today is empty.
@@ -2038,7 +2015,7 @@ function ensureAgentRegistered(agentName) {
         merged = applyCloudData(data, profile);
         const label = document.querySelector("#loginLoadingWelcome [data-loading-label]");
         if (label) label.textContent = "Opening saved workspace…";
-        await new Promise(resolve => setTimeout(resolve, 700));
+        await new Promise(resolve => requestAnimationFrame(resolve));
         refreshInBackground();
       } else {
         const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 1000));
@@ -3497,6 +3474,7 @@ function handleAgentEntrySubmit(e) {
     try {
       const pdf = format === "pdf";
       const png = format === "png";
+      if (pdf) await ensureReportLibraries();
       const blob = pdf
         ? createPdfBlob(canvas)
         : await canvasToBlob(canvas, png ? "image/png" : "image/jpeg", png ? undefined : 0.95);
@@ -5790,7 +5768,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || !navigator.onLine) return;
 
     const now = Date.now();
-    if (!force && now - cloudSharedLastRefreshAt < 60000) return;
+    if (!force && now - cloudSharedLastRefreshAt < (staffSession ? 15000 : 60000)) return;
     cloudSharedRefreshInFlight = true;
     cloudSharedLastRefreshAt = now;
     try {
@@ -5803,19 +5781,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         // gaps in a Staff cache instead of assuming every earlier day arrived.
         ? { data: await loadCloudPages({ staffOnly: true, fromDate: todayDateKey().slice(0, 7) + "-01" }) }
         : await callCloudApi("load");
-      const before = [
-        STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
-        STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
-        STORAGE_KEYS.INVESTMENTS, STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS
-      ].map((key) => localStorage.getItem(key) || "");
+      const changedKeys = staffSession
+        ? [STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS, STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.STAFF_MONTHLY_SUMMARY]
+        : [STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS, STORAGE_KEYS.PAYMENTS,
+           STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.INVESTMENTS,
+           STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS];
+      const before = changedKeys.map((key) => localStorage.getItem(key) || "");
       if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
       const merged = applyCloudData(result.data || {}, profile);
       rememberVerifiedSnapshot(profile, revision, result.data || {}, merged);
-      const after = [
-        STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
-        STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
-        STORAGE_KEYS.INVESTMENTS, STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS
-      ].map((key) => localStorage.getItem(key) || "");
+      const after = changedKeys.map((key) => localStorage.getItem(key) || "");
       const changed = before.some((value, index) => value !== after[index]);
 
       const latestProfile = merged.staff.find((member) =>
@@ -5865,7 +5840,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const refresh = () => {
       if (panel.classList.contains("hidden") || pending) return;
       pending = true;
-      Promise.resolve(refreshCloudSharedData(true))
+      Promise.resolve(refreshCloudSharedData(false))
         .catch(error => console.warn(label + " cloud refresh failed:", error))
         .finally(() => { pending = false; });
     };
@@ -6056,20 +6031,31 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment =>
         payment && belongsToCurrentUser(payment)
       );
-      const payload = {
-        version: 3,
-        syncedAt: new Date().toISOString(),
-        staff,
-        entries,
-        agents: readJSON(STORAGE_KEYS.AGENTS, {}),
-        payments,
+      // Staff sync never needs to serialize Admin payroll, investments or staff master data.
+      const payload = adminSync ? {
+        version: 3, syncedAt: new Date().toISOString(), staff, entries,
+        agents: readJSON(STORAGE_KEYS.AGENTS, {}), payments,
         salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
         attendance: readJSON(STORAGE_KEYS.ATTENDANCE, []),
         investments: readJSON(STORAGE_KEYS.INVESTMENTS, []),
         weeklyFundEvents: readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []),
         weeklyClosings: readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, [])
-      };
-      await callCloudApi("sync", payload);
+      } : { version: 3, syncedAt: new Date().toISOString(), entries, payments };
+      if (adminSync) {
+        await callCloudApi("sync", payload);
+      } else {
+        // Each confirmed batch is idempotent on record ID. Keep the local queue
+        // pending until all batches succeed; on failure the next retry is safe.
+        const batchSize = 200;
+        const total = Math.max(payload.entries.length, payload.payments.length);
+        for (let offset = 0; offset < total; offset += batchSize) {
+          await callCloudApi("sync", {
+            version: payload.version, syncedAt: payload.syncedAt,
+            entries: payload.entries.slice(offset, offset + batchSize),
+            payments: payload.payments.slice(offset, offset + batchSize)
+          });
+        }
+      }
       const confirmedEntryIds = new Set([
         ...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String),
         ...payload.entries.map((entry) => String(entry.id))
@@ -6392,7 +6378,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       processBglUploadQueue();
     });
     window.setInterval(() => {
-      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) && navigator.onLine) queueCloudAutoSync(300);
+      if (document.hidden || !navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") queueCloudAutoSync(300);
       processBglUploadQueue();
     }, 20000);
 
