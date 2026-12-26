@@ -899,6 +899,12 @@ html body #mainApp #tabDue#tabDue #quickReportTotals>span{font-size:clamp(7px,2.
 html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav{justify-content:center!important;gap:3px!important;padding:0!important}
 html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav button{font-size:clamp(18px,5.5vw,25px)!important;width:25px!important;flex:0 0 25px!important;padding:0!important;line-height:1!important}
 html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav strong{flex:0 0 auto!important;font-size:clamp(8px,2.7vw,13px)!important}
+</style><style id="report-date-nav-v87">
+html body #mainApp #tabDue#tabDue #quickReportTotals{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,3.5fr)!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:2px!important;align-items:center!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav button{width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;font:900 clamp(7px,2.25vw,11px)/1 Arial,sans-serif!important;border:1px solid #8eb3d7!important;border-radius:6px!important;background:linear-gradient(180deg,#fff,#e4f1ff 50%,#a9c9e8)!important;box-shadow:0 2px 3px #527da877!important;padding:0!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav button:disabled{opacity:.45!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav strong{font-size:clamp(8px,2.6vw,12px)!important;text-align:center!important}
 </style></head>
 <body>
   <div class="app-container">
@@ -1567,7 +1573,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const nav=document.createElement("div");nav.className="report-date-nav";
     const dateText=document.createElement("strong");dateText.textContent=date.split("-").reverse().join("-");
     const makeDateButton=(n,label)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-label",n<0?"Previous date":"Next date");const target=availableDates[availableDates.indexOf(date)+n];button.disabled=!target||!availableDates.includes(date);button.onclick=()=>{if(!target||!availableDates.includes(date))return;userSelectedDate=true;picker.value=target;reportPage=0;render(true);};return button;};
-    nav.append(makeDateButton(-1,"«"),dateText,makeDateButton(1,"»"));totals.append(nav);
+    nav.append(makeDateButton(-1,"PREV"),dateText,makeDateButton(1,"NEXT"));totals.append(nav);
 
     const groups=new Map();
     agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
