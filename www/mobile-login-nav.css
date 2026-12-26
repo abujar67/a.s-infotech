@@ -1,4 +1,4 @@
-/* Mobile login and equal-height staff navigation. Loaded after legacy themes. */
+
 html body #loginSection#loginSection{
   width:min(100%,640px)!important;max-width:100%!important;margin:clamp(8px,2vh,24px) auto!important;
   padding:clamp(8px,2vw,16px)!important;min-width:0!important;box-sizing:border-box!important;
@@ -44,8 +44,7 @@ html body #loginSection#loginSection #loginBtn{
 html body #loginSection#loginSection .admin-support-card{
   margin-top:14px!important;
 }
-/* All five targets share the same baseline and dimensions. Entry's icon alone
-   is slightly larger, inside the same target, with no raised position. */
+
 html body #bottomNav#bottomNav#bottomNav:not(.hidden){
   display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
   align-items:stretch!important;gap:3px!important;padding:6px!important;
@@ -89,13 +88,10 @@ html body #bottomNav#bottomNav#bottomNav .nav-label{
   html body #loginSection#loginSection .login-brand img.login-brand-logo{width:clamp(120px,24vh,160px)!important}
 }
 
-/* Keep navigation and its icons on the same baseline in every state. */
 html body #bottomNav#bottomNav#bottomNav .nav-item[data-tab="entry"]{transform:none!important;translate:none!important;box-shadow:none!important}
 html body #bottomNav#bottomNav#bottomNav .nav-item.active{box-shadow:0 6px 12px #1d64b84d,inset 0 2px 1px #ffffffb3!important}
 html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:none!important;translate:none!important}
 
-/* Fit the PIN login card to the phone viewport. Allow scrolling when the
-   keyboard reduces the available height. */
 @media (max-width: 700px) {
   html body .app-container.app-container:has(#loginSection:not(.hidden)) {
     width:100%!important;max-width:none!important;height:auto!important;
@@ -154,7 +150,6 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:no
   }
 }
 
-/* Keep the entire login and support area inside the phone screen. */
 @media (max-width:700px) {
   html:has(#loginSection:not(.hidden)),
   body:has(#loginSection:not(.hidden)) {
@@ -264,7 +259,6 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:no
   html body #loginSection#loginSection .admin-support-card {grid-column:1;grid-row:2}
 }
 
-/* Entry navigation and form share the available phone height. */
 @media (max-width:700px) {
   html body .app-container.app-container:has(#tabEntry:not(.hidden)) {
     height:100vh!important;height:100dvh!important;min-height:0!important;
@@ -325,7 +319,6 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:no
   }
 }
 
-/* Login support: keep the name and WhatsApp contact fully visible. */
 html body #loginSection#loginSection .login-card {
   background:linear-gradient(150deg,#ffffffee 0%,#e8f4ffeb 48%,#ffffffed 72%,#d8eaffee 100%)!important;
   border:1px solid #b9d7f2!important;
@@ -366,7 +359,6 @@ html body #loginSection#loginSection .admin-whatsapp-link svg {
   }
 }
 
-/* Desk BGL view: larger totals and a chart occupying the remaining height. */
 html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden) #deskBglCards .crystal-kpi {
   min-height:84px!important;padding:10px 9px!important;gap:9px!important;
   border-radius:17px!important;box-sizing:border-box!important;
@@ -432,7 +424,6 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden) .desk-bgl-com
   }
 }
 
-/* Center the four Desk report headings on a clear, raised glass surface. */
 html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden)
 :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report,.desk-daily-bgl-section) > .desk-section-heading {
   position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
@@ -456,8 +447,6 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden)
   }
 }
 
-/* Keep the BGL plot visible even when the mobile flex container has no
-   definite height. The chart must never collapse to a zero-height row. */
 html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden) .desk-daily-bgl-section:not(.hidden) #deskDailyBglAmountChart {
   display:block!important;position:relative!important;flex:0 0 auto!important;
   height:clamp(160px,30vh,300px)!important;min-height:160px!important;
@@ -486,7 +475,6 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden) #deskDailyBgl
   }
 }
 
-/* BGL plot sits 60px above its original mobile position. */
 @media(max-width:700px) {
   html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden):has(.desk-daily-bgl-section:not(.hidden)) {
     display:flex!important;flex-direction:column!important;
@@ -507,7 +495,6 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard:not(.hidden) #deskDailyBgl
   }
 }
 
-/* Payment sections stay on one line at every phone width. */
 html body #mainApp#mainApp #tabPayment#tabPayment #paymentSectionTabs {
   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
   grid-auto-flow:column!important;gap:6px!important;width:100%!important;
@@ -524,13 +511,10 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentSectionTabs .payment-s
   border-radius:11px!important;transform:none!important;box-sizing:border-box!important;
 }
 
-/* Hidden dashboard must stay hidden when another tab is open. */
 html body #mainApp#mainApp #tabDashboard#tabDashboard.hidden {
   display:none!important;
 }
 
-
-/* Signed-in header with an illuminated logo. */
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header {
   overflow:visible!important;gap:10px!important;align-items:center!important;
   padding:5px 12px 5px 10px!important;
