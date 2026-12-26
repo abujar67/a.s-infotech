@@ -58,7 +58,7 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("2.1.2") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("2.1.2-nav2") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
   check(sw.includes(asset + "?v=2.1.2"), "Service Worker missing versioned asset: " + asset);
