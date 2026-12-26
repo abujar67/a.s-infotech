@@ -607,3 +607,15 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header #accountMen
   }
   html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorName {font-size:13px!important}
 }
+
+/* V2.1.2: fast tap feedback without changing Glass/Shadow card effects. */
+body[data-as-app-mode="staff"] #bottomNav .nav-item {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-as-app-mode="staff"] #bottomNav .nav-item.active {
+  backface-visibility: hidden;
+}
+body[data-as-app-mode="staff"] #mainApp > .tab-panel {
+  transition: none !important;
+}
