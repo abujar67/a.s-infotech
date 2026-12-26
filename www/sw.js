@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v73";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v74";
 const ASSETS = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map(path => new Request(path, {cache:'reload'}))))
   );
   self.skipWaiting();
 });
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Always check latest app shell/code online first; use cache only offline.
-  const isAppFile = url.pathname.endsWith('/index.html') ||
+  const isAppFile = /^\/shortcut-(48|192|512)\.png$/.test(url.pathname) || url.pathname.endsWith('/index.html') ||
     url.pathname.endsWith('/script.js') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('/sw.js') ||
