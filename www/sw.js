@@ -1,5 +1,7 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v1.9.9-payment";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.0.0-performance";
+const VERSIONED = ["./style.css?v=2.0.0","./ui-refresh.css?v=2.0.0","./crystal.css?v=2.0.0","./deep-crystal.css?v=2.0.0","./mobile-login-nav.css?v=2.0.0","./script.js?v=2.0.0","./entry-scroll-fit.js?v=2.0.0"];
 const ASSETS = [
+  ...VERSIONED,
   './',
   './index.html',
   './style.css',
@@ -50,7 +52,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Always check latest app shell/code online first; use cache only offline.
+  // Versioned immutable assets are safe to serve from the current cache.
+  if (url.origin === self.location.origin && VERSIONED.some(path => new URL(path,self.registration.scope).href === url.href)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+      const hit = await cache.match(event.request);
+      if (hit) return hit;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(event.request,response.clone());
+      return response;
+    }));
+    return;
+  }
+  // Navigation remains network-first for updates; API requests are not cached.
   const isAppFile = /^\/shortcut-(48|192|512)\.png$/.test(url.pathname) || url.pathname.endsWith('/index.html') ||
     url.pathname.endsWith('/script.js') ||
     url.pathname.endsWith('.css') ||
