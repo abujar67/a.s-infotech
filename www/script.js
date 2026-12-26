@@ -7623,22 +7623,24 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
     }, 300000);
 
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
+    // Coalesce focus and visibility events into one refresh.
+    let resumeRefreshTimer;
+    function scheduleResumeRefresh() {
+      if (document.hidden || !navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+      clearTimeout(resumeRefreshTimer);
+      resumeRefreshTimer = setTimeout(() => {
+        if (document.hidden) return;
         refreshCloudSharedData();
-        refreshCloudAgents();
-      }
-    });
-
-    window.addEventListener("focus", () => {
-      refreshCloudSharedData();
-      refreshCloudAgents();
-    });
+        if (getCurrentStaff()?.role === "ADMIN") refreshCloudAgents();
+      }, 250);
+    }
+    document.addEventListener("visibilitychange", scheduleResumeRefresh);
+    window.addEventListener("focus", scheduleResumeRefresh);
 
     const agentNameInput = document.getElementById("agentNameInput");
     const agentSuggestionBox = document.getElementById("agentNameSuggestions");
     if (agentNameInput) {
-      agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
+      agentNameInput.addEventListener("focus", () => { if (getCurrentStaff()?.role === "ADMIN") refreshCloudAgents(); });
       agentNameInput.addEventListener("input", () => populateAgentDatalist());
       agentNameInput.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && agentSuggestionBox) agentSuggestionBox.classList.add("hidden");
