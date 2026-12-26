@@ -3,7 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/generate-shortcut-icons.yml'
-      - 'www/as-infotech-logo.png'
+      - 'www/file_00000000a2b8920a8ca8a83ac3413106.png'
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,9 +16,9 @@ jobs:
       - run: |
           python - <<'PY'
           from PIL import Image, ImageOps
-          src=Image.open('www/as-infotech-logo.png').convert('RGBA')
+          src=Image.open('www/file_00000000a2b8920a8ca8a83ac3413106.png').convert('RGBA')
           for size in (192,512,48):
-              img=Image.new('RGBA',(size,size),'#020617')
+              img=Image.new('RGBA',(size,size),'#e4f3ff')
               logo=ImageOps.contain(src,(size,size),Image.Resampling.LANCZOS)
               img.alpha_composite(logo,((size-logo.width)//2,(size-logo.height)//2))
               img.convert('RGB').save(f'www/shortcut-{size}.png',optimize=True)
