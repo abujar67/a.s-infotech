@@ -4658,28 +4658,20 @@ function handleAgentEntrySubmit(e) {
       paymentHeading.style.flex = "0 0 auto";
     }
 
-    // Show lifetime associate totals together; no rolling 7-day filter.
-    const combinedRows = sorted.map(a => ({
-      name: a.name,
-      amount: Math.max(0, Number(a.totalAmount) || 0),
-      paid: Math.max(0, Number(a.paidAmount) || 0),
-      waived: Math.max(0, Number(a.waivedAmount) || 0),
-      due: Math.max(0, Number(a.dueAmount) || 0)
-    })).filter(row => row.amount > 0 || row.paid > 0 || row.due > 0)
-      .sort((a,b) => (b.due>0)-(a.due>0) || b.due-a.due || a.name.localeCompare(b.name));
-
-    let pager = document.getElementById("paymentCombinedPager");
-    if (!pager && historySection) {
-      pager = document.createElement("div");
-      pager.id = "paymentCombinedPager";
-      pager.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px";
-      historySection.appendChild(pager);
-    }
-    const pageSize = 20;
-    const pageCount = Math.max(1,Math.ceil(combinedRows.length/pageSize));
-    window.__asPaymentCombinedPage = Math.min(Math.max(0,Number(window.__asPaymentCombinedPage)||0),pageCount-1);
-    const page = window.__asPaymentCombinedPage;
-    const visibleRows = combinedRows.slice(page*pageSize,(page+1)*pageSize);
+    // Weekly display only; lifetime balances and payment validation remain unchanged.
+    const week = weeklyDateRange(todayDateKey());
+    const weekPayments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => !isPaymentBeforeDueStart(p) && p.dateKey && dateInRange(p.dateKey,week.start,week.end));
+    const combinedRows = sorted.map(a => {
+      const currentEntries = a.entries.filter(e => e.dateKey && dateInRange(e.dateKey,week.start,week.end));
+      const work = currentEntries.reduce((sum,e)=>sum+getEntryAmount(e,statsMap),0);
+      const payments = weekPayments.filter(p=>normalizeKey(p.agentKey||p.agentName)===normalizeKey(a.key));
+      const paid = payments.filter(p=>p.type!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+      const waived = payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
+      const opening = (Number(a.totalAmount)||0)-work-((Number(a.paidAmount)||0)-paid)-((Number(a.waivedAmount)||0)-waived);
+      return {name:a.name,amount:Math.max(0,opening+work),paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:opening>0||currentEntries.length>0||payments.length>0||a.dueAmount>0};
+    }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
+    document.getElementById("paymentCombinedPager")?.remove();
+    const visibleRows = combinedRows;
     if (historyEl) {
       historyEl.classList.remove("payment-mini-grid");
       historyEl.style.display = "block";
@@ -4690,7 +4682,7 @@ function handleAgentEntrySubmit(e) {
             <thead><tr><th style="text-align:center!important;padding-left:0">Name</th><th style="text-align:center">Amt.</th><th style="text-align:center">Paid</th><th style="text-align:center">Waive</th><th style="text-align:center">Due</th></tr></thead>
             <tbody>${visibleRows.map((row,index) => `
               <tr>
-                <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(page*pageSize+index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
+                <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
                 <td style="text-align:center;color:#1672e8;font-weight:800">${formatMoney(row.amount)}</td>
                 <td style="text-align:center;color:#159447;font-weight:800">${formatMoney(row.paid)}</td>
                 <td style="text-align:center;color:#ed8a12;font-weight:800">${row.waived>0?formatMoney(row.waived):"₹0"}</td>
@@ -4699,17 +4691,25 @@ function handleAgentEntrySubmit(e) {
           </table>
         </div>` : '<div class="empty-state">No associate amount, payment or due found.</div>';
     }
-    if (pager) {
-      pager.innerHTML = '<span>Showing '+(combinedRows.length?page*pageSize+1:0)+'–'+Math.min((page+1)*pageSize,combinedRows.length)+' of '+combinedRows.length+'</span><span style="display:flex;gap:6px"><button type="button" class="btn btn-sm" data-payment-page="prev" '+(page===0?'disabled':'')+'>PREVIOUS</button><button type="button" class="btn btn-primary btn-sm" data-payment-page="next" '+(page>=pageCount-1?'disabled':'')+'>NEXT</button></span>';
-      if (pager.dataset.bound!=="1") {
-        pager.dataset.bound="1";
-        pager.addEventListener("click",e=>{
-          const b=e.target.closest("[data-payment-page]");
-          if(!b||b.disabled)return;
-          window.__asPaymentCombinedPage=Math.max(0,(Number(window.__asPaymentCombinedPage)||0)+(b.dataset.paymentPage==="next"?1:-1));
-          renderPaymentTab();
+    if(historyEl){
+      const fit=()=>{
+        const table=historyEl.querySelector("table.payment-data-table");
+        if(!table||!historyEl.clientHeight)return;
+        const rowHeight=historyEl.clientHeight/Math.max(2,visibleRows.length+1);
+        const font=Math.max(6,Math.min(11,rowHeight*.66));
+        table.querySelectorAll("td,th").forEach(cell=>{
+          cell.style.setProperty("font-size",font+"px","important");
+          cell.style.setProperty("padding-top","0","important");
+          cell.style.setProperty("padding-bottom","0","important");
+          cell.style.setProperty("white-space","nowrap","important");
+          cell.style.setProperty("overflow","hidden","important");
+          cell.style.setProperty("text-overflow","ellipsis","important");
         });
-      }
+      };
+      historyEl.__weeklyFitObserver?.disconnect();
+      historyEl.__weeklyFitObserver=new ResizeObserver(fit);
+      historyEl.__weeklyFitObserver.observe(historyEl);
+      requestAnimationFrame(fit);
     }
   }
 
