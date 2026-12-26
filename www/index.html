@@ -1259,7 +1259,6 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const pageSize=window.innerHeight<=680?10:12, pages=Math.max(1,Math.ceil(items.length/pageSize));
     reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
     pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
-    const banks=day.filter(e=>e.type==="bank");
     const showBank=true, showBgl=(shown.length+1)%2===1;
     const cardCount=shown.length+1+Number(showBgl);
     grid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
