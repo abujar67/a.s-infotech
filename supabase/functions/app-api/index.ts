@@ -290,7 +290,6 @@ async function main(req:Request){
       const name=String(body.data?.collection||"");
       if(!COLLECTIONS.includes(name))return json({success:false,message:"Invalid collection."},400);
       const after=String(body.data?.after||"");
-      const fromDate=String(body.data?.fromDate||"");
       const includeAll=body.data?.all===true;
       // Admin pagination uses the database cursor directly. This avoids
       // client-side string-order mismatches that could skip imported records.
@@ -307,13 +306,64 @@ async function main(req:Request){
         const page=(data||[]).map((row:any)=>({id:String(row.record_id),value:name==="staff"?safeProfile(row.payload_json):row.payload_json}));
         return json({success:true,rows:page,next:page.length===pageSize?page[page.length-1].id:null});
       }
-      const all=await loadCollection(name,fromDate);
-      // Staff loads use larger pages to avoid dozens of sequential requests on login.
-      const pageSize=500;
-      const start=after?all.findIndex(r=>String(r.id)===after)+1:0;
-      if(after&&start===0)throw new Error("Staff cursor changed; refresh again.");
-      const page=all.slice(start,start+pageSize);
-      return json({success:true,rows:page,next:page.length===pageSize?page[page.length-1].id:null});
+      // Stream scoped records by indexed record_id instead of loading the entire
+      // current month again for each 500-row browser page (quadratic queries).
+      if(ADMIN_ONLY.has(name))return json({success:true,rows:[],next:null});
+      const pageSize=500,scanSize=500,page:any[]=[];
+      const staffRows=name==="staff"?[]:await getStaffRows(db);
+      const bank=String(user.bankName||user.bank||"").trim();
+      const branch=String(user.branchName||user.branch||"").trim().replace(/\s+branch$/i,"");
+      let cursor=after,endReached=false,filled=false;
+      const visible=(row:any)=>{
+        if(name==="staff"||name==="agents")return true;
+        const value={...(row.payload_json||{})};
+        if(!value.staffId&&row.staff_id)value.staffId=row.staff_id;
+        if(!value.staffMobileNumber&&row.staff_id)value.staffMobileNumber=row.staff_id;
+        if(!value.bankName&&row.bank_name)value.bankName=row.bank_name;
+        if(!value.branchName&&row.branch_name)value.branchName=row.branch_name;
+        if(name==="entries"){
+          const date=String(value.dateKey||value.date||value.createdAt||"").slice(0,10);
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<currentMonthStart||date>indiaToday)return false;
+          return sameBranch(value,user,staffRows);
+        }
+        if(name==="payments"){
+          const ownerIsStaff=staffRows.some(member=>
+            (!!value.staffId&&String(member.id||"").toLowerCase()===String(value.staffId).toLowerCase()) ||
+            (!!(value.staffMobileNumber||value.staffId)&&mobile(member.mobileNumber||member.id)===mobile(value.staffMobileNumber||value.staffId)) ||
+            (!!value.staffName&&norm(member.name)===norm(value.staffName)));
+          if(!ownerIsStaff)return (!value.bankName&&!value.branchName)||sameBranch(value,user,staffRows);
+          return sameBranch(value,user,staffRows);
+        }
+        return belongs(value,user)||sameBranch(value,user,staffRows);
+      };
+      for(let scan=0;scan<200;scan++){
+        let query=db.from("app_records")
+          .select("record_id,payload_json,staff_id,bank_name,branch_name")
+          .eq("collection",name).order("record_id").limit(scanSize);
+        if(name==="entries"){
+          query=query.gte("payload_json->>dateKey",currentMonthStart).lte("payload_json->>dateKey",indiaToday);
+          if(bank&&branch&&!/[%_*]/.test(bank+branch))
+            query=query.ilike("bank_name",bank).ilike("branch_name",branch+"%");
+        }
+        if(cursor)query=query.gt("record_id",cursor);
+        const {data:chunk,error}=await query;
+        if(error)throw error;
+        for(const row of chunk||[]){
+          cursor=String(row.record_id);
+          if(!visible(row))continue;
+          const value={...(row.payload_json||{})};
+          if(!value.staffId&&row.staff_id)value.staffId=row.staff_id;
+          if(!value.staffMobileNumber&&row.staff_id)value.staffMobileNumber=row.staff_id;
+          if(!value.bankName&&row.bank_name)value.bankName=row.bank_name;
+          if(!value.branchName&&row.branch_name)value.branchName=row.branch_name;
+          page.push({id:cursor,value:name==="staff"?safeProfile(value):value});
+          if(page.length===pageSize){filled=true;break;}
+        }
+        if(filled)break;
+        if(!chunk||chunk.length<scanSize){endReached=true;break;}
+      }
+      if(!filled&&!endReached)throw new Error("Staff collection pagination incomplete.");
+      return json({success:true,rows:page,next:filled?cursor:null});
     }
     // Admin-only, dry-run by default: exact-name Associate cleanup.
     // This endpoint never runs without an authenticated Admin session.
