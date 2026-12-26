@@ -519,6 +519,22 @@ async function main(req:Request){
           uniqueRows.set(key,row);
         }
         const toUpsert=[...uniqueRows.values()];
+        const editEvents:any[]=[];
+        if(name==="entries"){
+          for(let offset=0;offset<toUpsert.length;offset+=100){
+            const batch=toUpsert.slice(offset,offset+100);
+            const {data:previous,error}=await db.from("app_records").select("record_id,payload_json").eq("collection","entries").in("record_id",batch.map(row=>row.record_id));
+            if(error)throw error;
+            const old=new Map((previous||[]).map((row:any)=>[row.record_id,row.payload_json]));
+            for(const row of batch){
+              const before:any=old.get(row.record_id),after=row.payload_json;
+              if(!before)continue;
+              const fields=["customerName","agentName","associateName","workDetail","workDetails","status","amount","bglAmount","bglDeposit","category","expenseCategory","dateKey","remarks"];
+              const changes=fields.filter(k=>JSON.stringify(before[k]??null)!==JSON.stringify(after[k]??null)).map(k=>({field:k,before:before[k]??null,after:after[k]??null}));
+              if(changes.length)editEvents.push({actor_account_id:user.id,actor_role:user.role,action:"ENTRY_UPDATED",collection:"entries",record_id:row.record_id,details_json:{staffName:user.name||"",bankName:row.bank_name,branchName:row.branch_name,customerName:after.customerName||before.customerName||"",changes}});
+            }
+          }
+        }
         const newEntries:any[]=[];
         if(name==="entries"){
           for(let offset=0;offset<toUpsert.length;offset+=500){
@@ -533,6 +549,7 @@ async function main(req:Request){
           const {error}=await db.from("app_records").upsert(toUpsert.slice(offset,offset+500),{onConflict:"collection,record_id"});
           if(error)throw error;
         }
+        if(editEvents.length){const {error}=await db.from("app_audit_log").insert(editEvents);if(error)throw error;}
         for(const row of newEntries){
           const value=row.payload_json||{};
             const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
@@ -562,6 +579,12 @@ async function main(req:Request){
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:admin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",details_json:totals});
       // Routine data sync success is intentionally silent on Telegram.
       return json({success:true,totals});
+    }
+    if(action==="adminEntryEditHistory"){
+      if(!admin)return requireAdmin();
+      const {data,error}=await db.from("app_audit_log").select("*").eq("action","ENTRY_UPDATED").eq("collection","entries").order("id",{ascending:false}).limit(100);
+      if(error)throw error;
+      return json({success:true,rows:(data||[]).map((row:any)=>({timestamp:row.created_at,staffId:row.actor_account_id,role:row.actor_role,recordId:row.record_id,...row.details_json}))});
     }
     if(action==="adminReportsLoad"){
       if(!admin)return requireAdmin();
