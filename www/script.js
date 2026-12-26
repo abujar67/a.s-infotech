@@ -5994,6 +5994,20 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
   }
 
+  function staffSyncBatches(entries, payments, batchSize = 200) {
+    // Build independent idempotent batches; a partially failed request never
+    // marks the full queue delivered.
+    const batches = [];
+    const size = Math.max(1, Math.min(500, Math.floor(batchSize) || 200));
+    for (let offset = 0, total = Math.max(entries.length, payments.length); offset < total; offset += size) {
+      batches.push({
+        entries: entries.slice(offset, offset + size),
+        payments: payments.slice(offset, offset + size)
+      });
+    }
+    return batches;
+  }
+
   async function syncAppData(options = {}) {
     const silent = Boolean(options.silent);
     const button = document.getElementById("syncNowBtn");
@@ -6046,13 +6060,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       } else {
         // Each confirmed batch is idempotent on record ID. Keep the local queue
         // pending until all batches succeed; on failure the next retry is safe.
-        const batchSize = 200;
-        const total = Math.max(payload.entries.length, payload.payments.length);
-        for (let offset = 0; offset < total; offset += batchSize) {
+        for (const batch of staffSyncBatches(payload.entries, payload.payments)) {
           await callCloudApi("sync", {
             version: payload.version, syncedAt: payload.syncedAt,
-            entries: payload.entries.slice(offset, offset + batchSize),
-            payments: payload.payments.slice(offset, offset + batchSize)
+            entries: batch.entries, payments: batch.payments
           });
         }
       }
