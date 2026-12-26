@@ -189,171 +189,7 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
   fill:#fff!important; stroke:#fff!important;
 }
 </style>
-<style id="payment-one-screen-final">
-@media (max-width:700px){
-  html body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)),
-  html body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)) #mainApp{
-    overflow:hidden!important;
-    overscroll-behavior:none!important;
-  }
-  html body #mainApp #tabPayment:not(.hidden){
-    display:flex!important;
-    flex-direction:column!important;
-    box-sizing:border-box!important;
-    height:calc(100dvh - 142px)!important;
-    max-height:calc(100dvh - 142px)!important;
-    min-height:0!important;
-    padding:4px 6px!important;
-    margin:0!important;
-    gap:4px!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment #crystalPaymentTotals{
-    flex:0 0 38px!important;
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:5px!important;
-    width:100%!important;
-    height:38px!important;
-    min-height:38px!important;
-    max-height:38px!important;
-    margin:0!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment #crystalPaymentTotals article{
-    min-width:0!important;
-    height:38px!important;
-    min-height:38px!important;
-    max-height:38px!important;
-    padding:4px 7px!important;
-    margin:0!important;
-    border-radius:12px!important;
-    display:flex!important;
-    align-items:center!important;
-    justify-content:space-between!important;
-    gap:4px!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment #crystalPaymentTotals article span{
-    min-width:0!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-    white-space:nowrap!important;
-    font-size:9px!important;
-    line-height:1!important;
-  }
-  html body #mainApp #tabPayment #crystalPaymentTotals article strong{
-    flex:0 0 auto!important;
-    font-size:12px!important;
-    line-height:1!important;
-  }
-  html body #mainApp #tabPayment #paymentSectionTabs{
-    flex:0 0 32px!important;
-    display:grid!important;
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    gap:4px!important;
-    width:100%!important;
-    height:32px!important;
-    min-height:32px!important;
-    max-height:32px!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment #paymentSectionTabs .payment-section-tab{
-    min-width:0!important;
-    height:32px!important;
-    min-height:32px!important;
-    padding:4px 2px!important;
-    margin:0!important;
-    font-size:10px!important;
-    border-radius:10px!important;
-    white-space:nowrap!important;
-  }
-  html body #mainApp #tabPayment > .payment-section-panel:not(.hidden){
-    display:flex!important;
-    flex:1 1 0!important;
-    min-height:0!important;
-    height:auto!important;
-    max-height:none!important;
-    width:100%!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment > .payment-section-panel:not(.hidden) > .card{
-    display:flex!important;
-    flex:1 1 0!important;
-    flex-direction:column!important;
-    min-height:0!important;
-    height:100%!important;
-    max-height:100%!important;
-    width:100%!important;
-    box-sizing:border-box!important;
-    margin:0!important;
-    padding:7px!important;
-    gap:5px!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment .payment-section-panel .form-title{
-    flex:0 0 auto!important;
-    margin:0!important;
-    font-size:13px!important;
-    line-height:1.1!important;
-  }
-  html body #mainApp #tabPayment .payment-table-host,
-  html body #mainApp #tabPayment .payment-table-wrap,
-  html body #mainApp #tabPayment .due-summary-list,
-  html body #mainApp #tabPayment .entries-list{
-    flex:1 1 0!important;
-    min-height:0!important;
-    height:auto!important;
-    max-height:none!important;
-    overflow:hidden!important;
-    overscroll-behavior:none!important;
-  }
-  html body #mainApp #tabPayment .payment-action-grid{
-    display:flex!important;
-    flex-direction:column!important;
-    flex:1 1 0!important;
-    min-height:0!important;
-    gap:5px!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment .payment-action-grid > .card{
-    flex:0 0 auto!important;
-    height:auto!important;
-    min-height:0!important;
-    padding:7px!important;
-    margin:0!important;
-    overflow:hidden!important;
-  }
-  html body #mainApp #tabPayment .payment-inline-form{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto!important;
-    gap:5px!important;
-    align-items:end!important;
-  }
-  html body #mainApp #tabPayment .payment-inline-form .payment-field-wrap,
-  html body #mainApp #tabPayment .payment-inline-form select,
-  html body #mainApp #tabPayment .payment-inline-form input{
-    width:100%!important;
-    min-width:0!important;
-    height:34px!important;
-    min-height:34px!important;
-    padding:5px!important;
-    font-size:11px!important;
-    box-sizing:border-box!important;
-  }
-  html body #mainApp #tabPayment .payment-inline-save{
-    height:34px!important;
-    min-height:34px!important;
-    padding:4px 10px!important;
-    font-size:11px!important;
-  }
-  html body #mainApp #tabPayment .admin-waive-card{
-    display:none!important;
-  }
-}
-</style>
+
 <style id="payment-waive-one-screen">
 @media (max-width:700px){
   html body #mainApp #tabPayment .payment-action-grid > .admin-waive-card{
@@ -461,63 +297,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 #connectionNotice.online { background:#087c51; }
 #connectionNotice[hidden] { display:none!important; }
 </style>
-<style id="staffPaymentViewportFit">
-/* Staff Payment: use the screen area between the app header and fixed bottom nav. */
-@media (max-width:700px) {
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment:not(.hidden) {
-    box-sizing:border-box!important;
-    height:calc(100vh - 142px)!important;
-    height:calc(100dvh - 142px)!important;
-    max-height:calc(100dvh - 142px)!important;
-    min-height:0!important;
-    margin:0!important;
-    padding:4px 6px 3px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    gap:5px!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > #crystalPaymentTotals,
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-tabs {
-    flex:0 0 auto!important;
-    margin-block:0!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-panel:not(.hidden) {
-    flex:1 1 0!important;
-    min-height:0!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-section-panel > .card {
-    box-sizing:border-box!important;
-    height:100%!important;
-    min-height:0!important;
-    margin:0!important;
-    padding:8px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-action-grid {
-    height:100%!important;
-    min-height:0!important;
-    margin:0!important;
-    gap:6px!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-host {
-    flex:1 1 0!important;
-    min-height:0!important;
-    overflow:hidden!important;
-  }
-  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-wrap {
-    box-sizing:border-box!important;
-    height:100%!important;
-    max-height:none!important;
-    overflow-y:auto!important;
-    overscroll-behavior:contain!important;
-  }
-}
-</style>
+
 <style id="quickReportOrbDesign">
 #tabDue#tabDue #quickReportGrid .quick-report-card{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:3px!important;padding:4px 6px!important;border:1px solid #b5cce4!important;border-radius:12px!important;background:linear-gradient(145deg,#fff,#eaf5ff 45%,#c8e1fa)!important;box-shadow:inset 0 1px 2px #fff,2px 3px 5px #9db5ce!important;overflow:hidden!important}
 #tabDue#tabDue #quickReportGrid .quick-report-name{position:static!important;transform:none!important;width:100%!important;text-align:center!important;font-size:clamp(10px,3.5vw,16px)!important;line-height:1.1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--associate-ink,#7139b5)!important}
@@ -584,35 +364,9 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #globalRefreshButton {
 #deskMonthlyCards .desk-metric-card:nth-child(11){--glass:#ffd8e0;--ink:#bd2347}
 #deskMonthlyCards .desk-metric-card:nth-child(12){--glass:#ffe2c7;--ink:#b34217}
 </style>
-<style id="payment-one-screen-rebuild">
-@media(max-width:700px){
- html,body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)),body:has(#mainApp:not(.hidden) #tabPayment:not(.hidden)) #mainApp{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important}
- #mainApp #tabPayment.payment-single-screen:not(.hidden){height:calc(100dvh - 150px)!important;max-height:calc(100dvh - 150px)!important;min-height:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:4px!important;padding:4px!important;margin:0!important;overflow:hidden!important}
- #tabPayment .payment-entry-compact{flex:0 0 auto!important;margin:0!important;padding:5px!important;min-height:0!important;overflow:hidden!important}
- #tabPayment .payment-inline-form{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.62fr)!important;gap:4px!important;align-items:center!important}
- #tabPayment .payment-inline-form .form-group{margin:0!important;min-width:0!important}
- #tabPayment .payment-inline-form .payment-field-wrap,#tabPayment .payment-inline-form select,#tabPayment .payment-inline-form input{height:32px!important;min-height:32px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:4px 6px!important;font-size:11px!important}
- #tabPayment .payment-inline-save{grid-column:1/-1!important;height:30px!important;min-height:30px!important;padding:3px!important;font-size:11px!important}
- #tabPayment .payment-due-compact,#tabPayment .payment-cleared-compact,#tabPayment .payment-recent-compact{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;margin:0!important;padding:0 2px!important}
- #tabPayment .payment-due-compact{flex:0 0 26%!important}
- #tabPayment .payment-cleared-compact{flex:0 0 18%!important}
- #tabPayment .payment-recent-compact{flex:1 1 0!important}
- #tabPayment .form-title{font-size:11px!important;line-height:1!important;margin:0 0 3px!important;flex:0 0 auto!important}
- #tabPayment #paymentAgentsSummary,#tabPayment #recentDueClearedList,#tabPayment #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:100%!important;overflow:hidden!important}
- #tabPayment .payment-table-wrap{height:100%!important;max-height:100%!important;overflow:hidden!important}
- #tabPayment .payment-data-table{width:100%!important;font-size:8px!important;line-height:1.05!important;border-spacing:0!important}
- #tabPayment .payment-data-table th,#tabPayment .payment-data-table td{padding:2px 3px!important;white-space:nowrap!important}
- #tabPayment .payment-data-table th{font-size:8px!important}
- #tabPayment .payment-data-table tbody tr{height:16px!important}
- #tabPayment .payment-history-table{display:none!important}
- #tabPayment .payment-mini-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(5,minmax(0,1fr))!important;gap:2px!important}
- #tabPayment .payment-mini-card{min-width:0!important;min-height:0!important;overflow:hidden!important;border:1px solid #cbd9e8!important;border-radius:5px!important;padding:2px 4px!important;font-size:8px!important;line-height:1.1!important;display:flex!important;justify-content:center!important;flex-direction:column!important}
- #tabPayment .payment-mini-card strong{font-size:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
- #tabPayment .payment-mini-card span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-}
-</style>
+
 <style id="bank-final-digital">#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-single-line{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:2px!important;background:linear-gradient(145deg,#f7fcff,#dcecff)!important;border:1px solid #c5d9eb!important;border-radius:12px!important;box-shadow:inset 1px 1px 3px white,2px 3px 5px #9bb9d4!important;padding:8px 5px!important;color:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line svg.bank-digit{display:block!important;width:clamp(7px,7cqw,20px)!important;height:auto!important;flex:none!important;fill:#17364f!important}#tabDue#tabDue #quickReportGrid .bank-single-line>span{flex:none!important;font-size:clamp(10px,10cqw,24px)!important}</style>
-<style id="payment-table-20-fit-v1">@media(max-width:700px){html body #mainApp #tabPayment.payment-single-screen:not(.hidden){height:calc(100dvh - 112px)!important;max-height:calc(100dvh - 112px)!important;min-height:0!important;overflow:hidden!important}html body #mainApp #tabPayment .payment-recent-compact{flex:1 1 0!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}html body #mainApp #tabPayment #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;margin-bottom:0!important;overflow:hidden!important}html body #mainApp #tabPayment .payment-table-wrap{height:100%!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important}html body #mainApp #tabPayment table.payment-data-table{height:100%!important;max-height:100%!important;line-height:1.05!important}html body #mainApp #tabPayment table.payment-data-table tbody tr{height:auto!important;min-height:0!important}html body #mainApp #tabPayment table.payment-data-table td,html body #mainApp #tabPayment table.payment-data-table th{padding-top:1px!important;padding-bottom:1px!important;font-size:clamp(8px,2.55vw,11px)!important;line-height:1.05!important}html body #mainApp #tabPayment #paymentCombinedPager{flex:0 0 auto!important;margin-top:2px!important;padding:2px 0!important}}</style>
+
 <style id="payment-gap-fit-v86">@media(max-width:700px){html body #mainApp #tabPayment .payment-entry-compact{padding-bottom:5px!important;margin-bottom:0!important}html body #mainApp #tabPayment #payAgentSnapshot{position:relative!important;top:auto!important;margin-top:10px!important;margin-bottom:0!important;box-sizing:border-box!important;max-width:100%!important}html body #mainApp #tabPayment .payment-recent-compact{margin-top:0!important;padding-top:0!important;gap:2px!important}html body #mainApp #tabPayment .payment-recent-compact>.form-title{margin:0!important;padding:2px 0!important;min-height:0!important}html body #mainApp #tabPayment #paymentHistoryList{margin-top:0!important;padding-top:0!important}html body #mainApp #tabPayment .payment-table-wrap{margin-top:0!important;padding-top:0!important}}</style>
 <style id="pearl-crystal-infinity">
 html body #loginSection#loginSection:not(.hidden){background:radial-gradient(ellipse at 50% 35%,#fff 0%,#eaf3fc 52%,#cbdff2 100%)!important}
@@ -811,7 +565,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V1.9.8";
+ const version="V1.9.9";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -824,29 +578,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  for(const link of links){link.addEventListener("click",update,true);link.addEventListener("pointerdown",update);}
  update();
 });
-</script><style id="weekly-payment-v195">html body #mainApp #tabPayment #paymentCombinedPager{display:none!important}html body #mainApp #tabPayment .payment-recent-compact{flex:1 1 0!important;min-height:0!important}html body #mainApp #tabPayment .payment-table-wrap{overflow-y:auto!important}html body #mainApp #tabPayment table.payment-data-table tbody tr{min-height:0!important;height:auto!important}</style><style id="payment-fit-v196">
-html body #mainApp #tabPayment.payment-single-screen:not(.hidden){height:var(--payment-fit-height,calc(100dvh - 180px))!important;max-height:var(--payment-fit-height,calc(100dvh - 180px))!important;min-height:0!important;box-sizing:border-box!important;padding-bottom:0!important;overflow:hidden!important}
-html body #mainApp #tabPayment.payment-single-screen .payment-entry-compact{flex:0 0 auto!important}
-html body #mainApp #tabPayment.payment-single-screen .payment-recent-compact{flex:1 1 0!important;display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding-bottom:0!important;margin-bottom:0!important}
-html body #mainApp #tabPayment.payment-single-screen #paymentHistoryList{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;overflow:hidden!important;margin:0!important;padding:0!important;box-sizing:border-box!important}
-html body #mainApp #tabPayment.payment-single-screen .payment-table-wrap{height:100%!important;max-height:100%!important;box-sizing:border-box!important;border:1px solid #a8c5df!important;border-radius:18px!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;margin:0!important}
-html body #mainApp #tabPayment.payment-single-screen table.payment-data-table{height:100%!important;min-height:100%!important;max-height:none!important}
-html body #mainApp #tabPayment.payment-single-screen table.payment-data-table thead th{position:sticky!important;top:0!important;z-index:2!important;background:#d5e8fa!important}
-html body #mainApp #tabPayment.payment-single-screen table.payment-data-table tbody tr{height:auto!important;min-height:0!important}
-</style><script>document.addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("tabPayment"),nav=document.getElementById("bottomNav");if(!p||!nav)return;let pending=false;const fit=()=>{pending=false;if(p.classList.contains("hidden")||!nav.getBoundingClientRect().height)return;const h=Math.max(0,Math.floor(nav.getBoundingClientRect().top-p.getBoundingClientRect().top-8));const v=h+"px";if(p.style.getPropertyValue("--payment-fit-height")!==v)p.style.setProperty("--payment-fit-height",v);};const schedule=()=>{if(!pending){pending=true;requestAnimationFrame(fit)}};new MutationObserver(schedule).observe(p,{attributes:true,attributeFilter:["class"]});const ro=new ResizeObserver(schedule);ro.observe(nav);ro.observe(p);window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);schedule();});</script><style id="payment-frame-v197">
-html body #mainApp#mainApp:has(#tabPayment:not(.hidden)){overflow:visible!important}
-html body #mainApp#mainApp #tabPayment#tabPayment:not(.hidden){overflow:visible!important}
-html body #mainApp#mainApp #tabPayment#tabPayment .payment-recent-compact{overflow:visible!important}
-html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList#paymentHistoryList{position:relative!important;overflow:visible!important;flex:none!important;height:var(--payment-frame-height,200px)!important;min-height:0!important;max-height:none!important;border:1px solid #a8c5df!important;border-radius:18px!important;box-sizing:border-box!important;padding:0!important;background:white!important}
-html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-table-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box!important;border:0!important;border-radius:17px!important;overflow:auto!important;overscroll-behavior:contain!important}
-html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table{height:100%!important;min-height:100%!important;max-height:none!important}
-html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList thead th{position:sticky!important;top:0!important;background:#d5e8fa!important;z-index:3!important}
-</style><script>document.addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("tabPayment"),nav=document.getElementById("bottomNav"),list=document.getElementById("paymentHistoryList");if(!p||!nav||!list)return;let queued=false;function fit(){queued=false;if(p.classList.contains("hidden")||!nav.getBoundingClientRect().height)return;const h=Math.max(0,Math.floor(nav.getBoundingClientRect().top-list.getBoundingClientRect().top-8));const value=h+"px";if(list.style.getPropertyValue("--payment-frame-height")!==value)list.style.setProperty("--payment-frame-height",value);}function schedule(){if(!queued){queued=true;requestAnimationFrame(fit)}}new MutationObserver(schedule).observe(p,{attributes:true,attributeFilter:["class"]});new MutationObserver(schedule).observe(list,{childList:true});const ro=new ResizeObserver(schedule);ro.observe(nav);ro.observe(p);const form=p.querySelector(".payment-entry-compact");if(form)ro.observe(form);window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);schedule();});</script><style id="payment-viewport-v198">
-html body #mainApp#mainApp:has(#tabPayment:not(.hidden)){position:fixed!important;top:var(--pay-top,65px)!important;bottom:var(--pay-bottom,80px)!important;left:0!important;right:0!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0 10px!important;overflow:hidden!important;box-sizing:border-box!important}
-html body #mainApp#mainApp #tabPayment#tabPayment:not(.hidden){height:100%!important;max-height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important;padding-bottom:0!important}
-html body #mainApp#mainApp #tabPayment#tabPayment .payment-recent-compact{flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
-html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList#paymentHistoryList{flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;overflow:hidden!important;margin:0!important;border:1px solid #a8c5df!important;border-radius:18px!important}
-</style><script>document.addEventListener("DOMContentLoaded",()=>{const main=document.getElementById("mainApp"),p=document.getElementById("tabPayment"),nav=document.getElementById("bottomNav"),head=document.querySelector(".app-header");if(!main||!p||!nav||!head)return;function fit(){if(p.classList.contains("hidden"))return;const top=head.getBoundingClientRect().bottom;const bottom=window.innerHeight-nav.getBoundingClientRect().top+8;main.style.setProperty("--pay-top",Math.ceil(top)+"px");main.style.setProperty("--pay-bottom",Math.ceil(bottom)+"px");}const ro=new ResizeObserver(fit);ro.observe(nav);ro.observe(head);new MutationObserver(()=>requestAnimationFrame(fit)).observe(p,{attributes:true,attributeFilter:["class"]});window.addEventListener("resize",fit);requestAnimationFrame(fit);});</script></head>
+</script><script>document.addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("tabPayment"),nav=document.getElementById("bottomNav"),list=document.getElementById("paymentHistoryList");if(!p||!nav||!list)return;const set=(e,o)=>{for(const [k,v] of Object.entries(o))if(e.style.getPropertyValue(k)!==v)e.style.setProperty(k,v,"important")};let queued=false;function fit(){queued=false;if(p.classList.contains("hidden")||!nav.getBoundingClientRect().height)return;const wrap=list.querySelector(".payment-table-wrap"),table=wrap?.querySelector("table");if(!wrap||!table)return;const rect=list.getBoundingClientRect(), bottom=nav.getBoundingClientRect().top-8;const h=Math.max(40,Math.floor(bottom-rect.top));set(list,{"position":"fixed","top":rect.top+"px","left":rect.left+"px","width":rect.width+"px","height":h+"px","min-height":"0","max-height":"none","margin":"0","padding":"0","box-sizing":"border-box","border":"1px solid #a8c5df","border-radius":"16px","background":"white","overflow":"hidden","z-index":"5"});set(wrap,{"position":"absolute","inset":"0","height":"100%","width":"100%","max-height":"100%","overflow-y":"auto","overflow-x":"hidden","border":"0","margin":"0","padding":"0","box-sizing":"border-box"});set(table,{"height":"auto","min-height":"0","max-height":"none","border-collapse":"separate","border-spacing":"0","overflow":"visible"});const rows=table.querySelectorAll("tr"),rh=Math.max(18,Math.min(28,Math.floor((h-2)/Math.max(1,rows.length))));for(const row of rows){set(row,{"height":rh+"px","min-height":"0","max-height":rh+"px"});for(const cell of row.cells)set(cell,{"height":rh+"px","min-height":"0","padding-top":"0","padding-bottom":"0","font-size":Math.max(9,Math.min(11,rh*.52))+"px","line-height":"1.1","box-sizing":"border-box"});}for(const th of table.querySelectorAll("th"))set(th,{"position":"sticky","top":"0","background":"#d5e8fa","z-index":"2"});}function schedule(){if(!queued){queued=true;requestAnimationFrame(fit)}}new MutationObserver(()=>{if(p.classList.contains("hidden")){for(const k of ["position","top","left","width","height","z-index"])list.style.removeProperty(k);}schedule()}).observe(p,{attributes:true,attributeFilter:["class"]});new MutationObserver(schedule).observe(list,{childList:true});new ResizeObserver(schedule).observe(nav);window.addEventListener("resize",()=>{list.style.removeProperty("position");list.style.removeProperty("top");list.style.removeProperty("left");list.style.removeProperty("width");schedule()});schedule();});</script></head>
 <body>
   <div class="app-container">
     <!-- Top Header -->
@@ -1375,7 +1107,7 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList#paymentHis
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=1.9.8-payment').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=1.9.9-payment').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
