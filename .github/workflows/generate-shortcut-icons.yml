@@ -1,0 +1,30 @@
+name: Generate shortcut icons
+on:
+  push:
+    paths:
+      - '.github/workflows/generate-shortcut-icons.yml'
+      - 'www/as-infotech-logo.png'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install Pillow
+      - run: |
+          python - <<'PY'
+          from PIL import Image, ImageOps
+          src=Image.open('www/as-infotech-logo.png').convert('RGBA')
+          for size in (192,512,48):
+              img=Image.new('RGBA',(size,size),'#020617')
+              logo=ImageOps.contain(src,(size,size),Image.Resampling.LANCZOS)
+              img.alpha_composite(logo,((size-logo.width)//2,(size-logo.height)//2))
+              img.convert('RGB').save(f'www/shortcut-{size}.png',optimize=True)
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add www/shortcut-*.png
+          git diff --cached --quiet || git commit -m "Add sized shortcut icons"
+          git push origin HEAD:main
