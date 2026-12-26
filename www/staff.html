@@ -1462,7 +1462,10 @@ html body #loginSection#loginSection #loginPin{position:absolute!important;inset
 .crystal-pin-tiles i{height:52px;border:2px solid white;border-radius:14px;background:linear-gradient(145deg,#fff,#d9eaff);box-shadow:inset 0 2px 5px white,0 5px 9px #4976ac44;display:grid;place-items:center}
 .crystal-pin-tiles i:after{content:"";width:24px;height:24px;border-radius:60% 40% 60% 60%;transform:rotate(-45deg);background:radial-gradient(circle at 30% 25%,white,var(--gem) 48%,#ffffff88);box-shadow:inset 0 -3px 5px #0002,0 3px 6px #4565a355;opacity:0}
 .crystal-pin-tiles i.filled:after{opacity:1}
-</style><script>(()=>{const p=document.getElementById("loginPin");if(!p)return;const t=document.createElement("div");t.className="crystal-pin-tiles";t.setAttribute("aria-hidden","true");t.innerHTML=['#168cff','#e23cbd','#19bb78','#ff9a25'].map(c=>'<i style="--gem:'+c+'"></i>').join('');p.parentNode.appendChild(t);const draw=()=>Array.from(t.children).forEach((e,i)=>e.classList.toggle("filled",i<p.value.length));p.addEventListener("input",draw);setInterval(draw,250);})();</script></body>
+</style><script>(()=>{const p=document.getElementById("loginPin");if(!p)return;const t=document.createElement("div");t.className="crystal-pin-tiles";t.setAttribute("aria-hidden","true");t.innerHTML=['#168cff','#e23cbd','#19bb78','#ff9a25'].map(c=>'<i style="--gem:'+c+'"></i>').join('');p.parentNode.appendChild(t);const draw=()=>Array.from(t.children).forEach((e,i)=>e.classList.toggle("filled",i<p.value.length));p.addEventListener("input",draw);setInterval(draw,250);})();</script><style id="desk-crystal-shadow-v2">
+html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{border:2px solid white!important;border-radius:16px!important;background:linear-gradient(145deg,#fff,#e4f3ff 48%,#c6dff8 52%,#f8fcff)!important;box-shadow:inset 0 3px 5px white,inset 0 -4px 8px #8bb6e144,0 3px 0 #9ebcda,0 6px 9px #315b8a55!important}
+html body #mainApp #tabDashboard #deskMonthlyCards{gap:7px!important}
+</style></body>
 </html>
 
 
