@@ -755,6 +755,10 @@ html body #mainApp #tabDue#tabDue #quickReportTotals>span{font-size:clamp(7px,2.
 #quickReportTotals .report-date-nav strong{font:900 clamp(8px,2.7vw,13px)/1 Arial,sans-serif;color:#174b80;white-space:nowrap}
 #quickReportTotals .report-date-nav button{border:0!important;background:transparent!important;color:#174b80!important;font:900 15px/1 Arial,sans-serif!important;padding:0 2px!important;min-height:0!important;height:100%!important;min-width:0!important;box-shadow:none!important}
 #quickReportTotals .report-date-nav button:disabled{opacity:.3}
+</style><style id="report-date-nav-v86">
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav{justify-content:center!important;gap:3px!important;padding:0!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav button{font-size:clamp(18px,5.5vw,25px)!important;width:25px!important;flex:0 0 25px!important;padding:0!important;line-height:1!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav strong{flex:0 0 auto!important;font-size:clamp(8px,2.7vw,13px)!important}
 </style></head>
 <body>
   <div class="app-container">
@@ -1368,10 +1372,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const raw=localStorage.getItem("as_entries")||"[]", all=records();
     picker.max=localDate();
     const shiftDate=(key,n)=>{const d=new Date(key+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
-    picker.min=shiftDate(picker.max,-6);
-    if(!userSelectedDate || !picker.value) picker.value=latestDate(all);
-    if(!picker.value || picker.value<picker.min) picker.value=picker.min;
-    if(picker.value>picker.max) picker.value=picker.max;
+    const todayWeekday=new Date(picker.max+"T12:00:00").getDay();
+    picker.min=shiftDate(picker.max,-((todayWeekday+6)%7));
+    const availableDates=[...new Set(all.map(e=>String(e.dateKey||"")).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=picker.min&&d<=picker.max))].sort();
+    if(!userSelectedDate || !availableDates.includes(picker.value)) picker.value=availableDates.at(-1)||picker.max;
     const date=picker.value||localDate();
     resizePanel();
     if(!force&&raw===lastData&&date===lastSelected) return;
@@ -1413,7 +1417,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     Array.from(totals.children).forEach((el,i)=>{if(shortLabels[i])el.textContent=shortLabels[i]+" "+el.textContent.trim().split(/\s+/).pop();});
     const nav=document.createElement("div");nav.className="report-date-nav";
     const dateText=document.createElement("strong");dateText.textContent=date.split("-").reverse().join("-");
-    const makeDateButton=(n,label)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-label",n<0?"Previous date":"Next date");const target=shiftDate(date,n);button.disabled=target<picker.min||target>picker.max;button.onclick=()=>{if(target<picker.min||target>picker.max)return;userSelectedDate=true;picker.value=target;reportPage=0;render(true);};return button;};
+    const makeDateButton=(n,label)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-label",n<0?"Previous date":"Next date");const target=availableDates[availableDates.indexOf(date)+n];button.disabled=!target||!availableDates.includes(date);button.onclick=()=>{if(!target||!availableDates.includes(date))return;userSelectedDate=true;picker.value=target;reportPage=0;render(true);};return button;};
     nav.append(makeDateButton(-1,"«"),dateText,makeDateButton(1,"»"));totals.append(nav);
 
     const groups=new Map();
