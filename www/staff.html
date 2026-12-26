@@ -531,6 +531,55 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
 html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-total-table td:nth-child(4){color:#ed8a12!important}
 html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-total-table td:nth-child(5){color:#ff1738!important}
 </style>
+<style id="payment-weekly-column-alignment-v225">
+/* Keep the separately pinned TOTAL row exactly aligned with the scrolling header.
+   A fixed scrollbar gutter shifts the header to the left, so match its usable width. */
+html body #mainApp #tabPayment #paymentHistoryList .payment-table-wrap {
+  scrollbar-gutter: stable !important;
+}
+html body #mainApp #tabPayment #paymentHistoryList .payment-weekly-total {
+  box-sizing:border-box!important;
+  padding-right:var(--payment-history-scrollbar-width, 0px)!important;
+}
+html body #mainApp #tabPayment #paymentHistoryList .payment-data-table,
+html body #mainApp #tabPayment #paymentHistoryList .payment-total-table {
+  table-layout:fixed!important;
+  width:100%!important;
+}
+html body #mainApp #tabPayment #paymentHistoryList .payment-total-table th,
+html body #mainApp #tabPayment #paymentHistoryList .payment-total-table td {
+  text-align:center!important;
+  vertical-align:middle!important;
+  padding-left:1px!important;
+  padding-right:1px!important;
+  white-space:nowrap!important;
+  font-variant-numeric:tabular-nums;
+}
+</style>
+<script id="payment-weekly-column-sync-v225">
+(function(){
+  function align(){
+    const list=document.getElementById("paymentHistoryList");
+    if(!list) return;
+    const wrap=list.querySelector(".payment-table-wrap");
+    const footer=list.querySelector(".payment-weekly-total");
+    if(!wrap||!footer) return;
+    const gutter=Math.max(0,Math.round(wrap.offsetWidth-wrap.clientWidth));
+    footer.style.setProperty("--payment-history-scrollbar-width",gutter+"px");
+  }
+  document.addEventListener("DOMContentLoaded",()=>{
+    const list=document.getElementById("paymentHistoryList");
+    if(!list) return;
+    let scheduled=false;
+    const update=()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;align();});};
+    new MutationObserver(update).observe(list,{childList:true,subtree:false});
+    window.addEventListener("resize",update,{passive:true});
+    window.addEventListener("orientationchange",update,{passive:true});
+    update();
+  });
+})();
+</script>
+
 </head>
 <body>
   <div class="app-container">
