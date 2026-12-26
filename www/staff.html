@@ -942,33 +942,7 @@ document.addEventListener("DOMContentLoaded",()=>{
         </div>
       </section>
 
-    <section id="tabSalary" class="tab-panel hidden">
-      <div class="page-heading">
-        <div>
-          <span class="eyebrow">DAILY PAYROLL</span>
-          <h2>Staff salary</h2>
-          <p>Daily attendance and salary due calculated from Admin-set rates.</p>
-        </div>
-      </div>
-      <div class="card">
-        <h3 class="form-title">Log today's work day</h3>
-        <p id="salaryAttendanceStaff" class="hint"></p>
-        <form id="attendanceForm" class="filter-row">
-          <div class="form-group">
-            <label for="attendanceDate">Work date</label>
-            <input type="date" id="attendanceDate" required />
-          </div>
-          <button type="submit" class="btn btn-primary">Mark Work Day</button>
-        </form>
-      </div>
-      <div id="salaryDailySummary" class="accounting-cards"></div>
-      <div id="salaryStaffList" class="admin-list"></div>
-      <div class="report-actions">
-        <button type="button" id="downloadDailySalaryJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
-        <button type="button" id="downloadDailySalaryPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
-      </div>
-      <div id="dailySalaryCapture" class="salary-slip"></div>
-    </section>
+
 
     <section id="staffSettingsPanel" class="tab-panel hidden" aria-label="Settings">
       <h2 class="staff-settings-title">Settings</h2>
