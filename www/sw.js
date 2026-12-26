@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v72";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v73";
 const ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const ASSETS = [
   './shortcut-48.png',
   './shortcut-192.png',
   './shortcut-512.png',
-  './as-infotech-logo.png',
+  './file_00000000a2b8920a8ca8a83ac3413106.png',
   './vendor/html2canvas.js',
   './vendor/jspdf.umd.min.js'
 ];
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('/sw.js') ||
     url.pathname.endsWith('/A.S.jpg') ||
-    url.pathname.endsWith('/as-infotech-logo.png') ||
+    url.pathname.endsWith('/file_00000000a2b8920a8ca8a83ac3413106.png') ||
     url.pathname.endsWith('/manifest.json') ||
     event.request.mode === 'navigate';
 
