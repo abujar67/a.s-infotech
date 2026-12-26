@@ -133,6 +133,10 @@
       }
     }
     if (CLOUD_SYNC_DATA_KEYS.has(key)) navigationDataVersion++;
+    if (key === STORAGE_KEYS.ENTRIES || key === STORAGE_KEYS.PAYMENTS || key === STORAGE_KEYS.AGENTS) {
+      // Report cards refresh only when their underlying records change.
+      window.dispatchEvent(new CustomEvent("as:records-changed", { detail: { key } }));
+    }
     if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) {
       localStorage.setItem(CLOUD_LOCAL_REVISION_KEY, String(Date.now()) + ":" + Math.random().toString(36).slice(2));
       queueCloudAutoSync();
