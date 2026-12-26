@@ -6838,34 +6838,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }finally{adminSheetStatusInFlight=false;}
   }
 
-  async function runAdminSheetSyncAudit() {
-    const button=document.getElementById("adminSheetSyncAuditBtn");
-    const host=document.getElementById("adminSheetSyncStatus");
-    if(button){button.disabled=true;button.textContent="Auditing & retrying…";}
-    if(host)host.textContent="Comparing D1 Entry IDs with Google Sheet. Please wait…";
-    try{
-      const result=await callCloudApi("adminSheetSyncAudit",{});
-      const d=result.data||{},delivery=d.delivery||{},outbox=d.outbox||{};
-      const lines=[
-        "D1 IDs: "+Number(d.d1Count||0),
-        "Google Sheet IDs: "+Number(d.sheetCount||0),
-        "Missing in Sheet: "+Number(d.missingCount||0),
-        "Queued for recovery: "+Number(d.queued||0),
-        "Legacy rows needing review: "+Number(d.reviewsCreated||0),
-        "Delivered this run: "+Number(delivery.sent||0),
-        "Pending outbox: "+Object.entries(outbox).filter(([k])=>k!=="SENT").reduce((n,[,v])=>n+Number(v||0),0),
-        "Duplicate Sheet IDs: "+Number(d.duplicateIds||0),
-        "Extra Sheet IDs: "+Number(d.extraSheetIds||0)
-      ];
-      if(host)host.textContent=lines.join(" · ");
-      adminSheetStatusLoadedAt=0;
-      await refreshAdminSheetSyncStatus(true);
-    }catch(error){
-      if(host)host.textContent="Sheet audit failed: "+String(error.message||error);
-    }finally{
-      if(button){button.disabled=false;button.textContent="Audit & Retry Sheet Sync";}
-    }
-  }
+
 
   function renderAdminCloudSyncStatus() {
     const state = document.getElementById("adminCloudSyncState");
@@ -7054,23 +7027,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
   }
 
-  async function runAdminBackupNow() {
-    const button = document.getElementById("runBackupNowBtn");
-    const host = document.getElementById("adminBackupStatus");
-    if (button) { button.disabled = true; button.textContent = "Backing up…"; }
-    if (host) host.textContent = "Creating a secure Drive backup…";
-    try {
-      const result = await callCloudApi("adminBackupNow");
-      const info = result.data || {};
-      if (host) host.textContent = "Backup created: " + (info.fileName || "Google Drive backup") + " · " + formatDateTime(info.lastBackupAt);
-      showToast("Google Drive backup created successfully.");
-    } catch (error) {
-      if (host) host.textContent = "Backup failed: " + (error.message || String(error));
-      showToast("Backup failed: " + (error.message || String(error)), "error");
-    } finally {
-      if (button) { button.disabled = false; button.textContent = "Backup Now"; }
-    }
-  }
+
 
   // Server-backed admin logs. Keep report results in memory; never overwrite the live business cache.
   let adminReportLogs={loginActivity:[],auditHistory:[]};
@@ -7198,7 +7155,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }, true);
     }
 
-    document.getElementById("runBackupNowBtn")?.addEventListener("click", runAdminBackupNow);
+
 
     let pendingSuriImport = null;
     const suriImportInput = document.getElementById("suriImportJsonInput");
@@ -7830,7 +7787,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
     });
     document.getElementById("adminRefreshGoogleDriveBtn")?.addEventListener("click", refreshGoogleDriveConnectionStatus);
-    document.getElementById("adminSheetSyncAuditBtn")?.addEventListener("click", runAdminSheetSyncAudit);
+
         document.getElementById("runD1ReadinessBtn")?.addEventListener("click", async () => {
       const button = document.getElementById("runD1ReadinessBtn");
       const output = document.getElementById("d1ReadinessResult");
