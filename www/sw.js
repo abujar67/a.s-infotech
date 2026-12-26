@@ -1,5 +1,5 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.1.2-nav2-staff-pure";
-const VERSIONED = ["./style.css?v=2.1.2-nav2","./ui-refresh.css?v=2.1.2-nav2","./crystal.css?v=2.1.2-nav2","./deep-crystal.css?v=2.1.2-nav2","./mobile-login-nav.css?v=2.1.2-nav2","./script.js?v=2.1.2-nav2","./entry-scroll-fit.js?v=2.1.2-nav2"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.1.3-staff-pure";
+const VERSIONED = ["./style.css?v=2.1.3","./ui-refresh.css?v=2.1.3","./crystal.css?v=2.1.3","./deep-crystal.css?v=2.1.3","./mobile-login-nav.css?v=2.1.3","./script.js?v=2.1.3","./entry-scroll-fit.js?v=2.1.3"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -34,6 +34,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (url.pathname.endsWith('/app-version.json')) { event.respondWith(fetch(event.request,{cache:'no-store'})); return; }
   if (url.pathname.includes('/api/')) { event.respondWith(fetch(event.request)); return; }
   if (
     url.hostname === 'script.google.com' ||

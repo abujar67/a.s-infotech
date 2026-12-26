@@ -6046,6 +6046,19 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     return batches;
   }
 
+  window.asSettingsHealth = async () => {
+    let cloud="Not verified", bgl="Unknown";
+    try { if(navigator.onLine){await callCloudApi("revision");cloud="Reachable";}else cloud="Offline"; } catch {}
+    try { bgl=(await getBglQueueItems()).length; } catch {}
+    return {cloud,bgl,last:localStorage.getItem("as_last_confirmed_sync")};
+  };
+  window.asSettingsSync = async () => {
+    if(!navigator.onLine)throw Error("Offline — sync before updating");
+    if(document.getElementById("syncNowBtn")?.disabled)throw Error("Sync in progress — try again");
+    await syncAppData();
+    if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1")throw Error("Pending sync remains");
+    if((await getBglQueueItems()).length)throw Error("BGL photos remain queued — retry sync");
+  };
   async function syncAppData(options = {}) {
     const silent = Boolean(options.silent);
     const button = document.getElementById("syncNowBtn");
@@ -6122,6 +6135,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       // mark a successful D1 save as failed or block the next app operation.
       try { await processBglUploadQueue(); }
       catch (uploadError) { console.warn("BGL upload remains queued:", uploadError?.message || uploadError); }
+      localStorage.setItem("as_last_confirmed_sync",new Date().toLocaleString("en-IN"));
       if (!silent) showToast("Data saved to D1 cloud.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
