@@ -2074,7 +2074,7 @@ function ensureAgentRegistered(agentName) {
     }
   }
 
-  function showLoginLoadingWelcome(name) {
+  function showLoginLoadingWelcome(name, verified = true) {
     const previousLoad = Number(localStorage.getItem("asLoginLoadSeconds") || 0);
     const estimate = Number.isFinite(previousLoad) && previousLoad > 0 ? Math.max(1, Math.ceil(previousLoad)) : 5;
     const overlay = document.createElement("div");
@@ -2087,7 +2087,7 @@ function ensureAgentRegistered(agentName) {
     <strong style="font-size:clamp(19px,3.5vh,27px);color:#800040;font-weight:850;letter-spacing:.5px">AS AADHAAR DESK</strong>
     <div style="font-size:12px;letter-spacing:3px;color:#a00075;font-weight:800">WELCOME</div>
     <strong data-welcome-name style="font-size:clamp(26px,5vh,40px);color:#b00085;font-weight:900;overflow-wrap:anywhere"></strong>
-    <div style="color:#137a45;font-size:12px;font-weight:750">✓ Login Successful</div>
+    <div style="color:#137a45;font-size:12px;font-weight:750" data-login-status>Checking PIN…</div>
     <svg width="128" height="128" viewBox="0 0 200 200" aria-hidden="true" style="max-height:24dvh;overflow:visible">
       <defs>
         ${["#ed254e","#ff8811","#e8bc16","#16b86a","#168ce6","#5041c9","#c12acb"].map((c,i)=>`<linearGradient id="welcomeGem${i}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="${c}" stop-opacity=".3"/><stop offset=".5" stop-color="${c}"/><stop offset=".8" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient>`).join("")}
@@ -2102,6 +2102,7 @@ function ensureAgentRegistered(agentName) {
     <div style="font-size:12px;color:#752d65">Please wait a few seconds</div>
     <div style="font-size:9px;letter-spacing:2px;color:#294665">SECURE • FAST • RELIABLE</div></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = name || "Welcome";
+    overlay.querySelector("[data-login-status]").textContent = verified ? "✓ Login Successful" : "Checking PIN…";
     document.body.appendChild(overlay);
     const started = performance.now();
     const label = overlay.querySelector("[data-loading-label]");
@@ -2211,6 +2212,8 @@ function ensureAgentRegistered(agentName) {
     let closeWelcome = null;
     let loginCompleted = false;
     try {
+      closeWelcome = showLoginLoadingWelcome("Welcome", false);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const result = await callCloudApi("login", null, { pin });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
@@ -2220,7 +2223,8 @@ function ensureAgentRegistered(agentName) {
       if (APP_MODE === "admin" && role !== "ADMIN") throw new Error("This is the Admin App. Use the Staff App for Staff login.");
       resetStaffCacheForFreshCloudLoad(profile);
       button.textContent = "Welcome…";
-      closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
+      document.querySelector("#loginLoadingWelcome [data-welcome-name]").textContent = role === "ADMIN" ? "Dulcis Puer Rex" : profile.name;
+      document.querySelector("#loginLoadingWelcome [data-login-status]").textContent = "✓ Login Successful";
       // Open the workspace immediately after PIN verification; cloud data refresh continues below.
       document.getElementById("loginSection")?.classList.add("hidden");
       document.getElementById("mainApp")?.classList.remove("hidden");
@@ -2346,6 +2350,7 @@ function ensureAgentRegistered(agentName) {
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+      updateAuthUI();
       errEl.textContent = error.message || String(error);
       errEl.classList.remove("hidden");
     } finally {
