@@ -2086,78 +2086,31 @@ function ensureAgentRegistered(agentName) {
     const estimate = Number.isFinite(previousLoad) && previousLoad > 0 ? Math.max(1, Math.ceil(previousLoad)) : 5;
     const overlay = document.createElement("div");
     overlay.id = "loginLoadingWelcome";
-    overlay.setAttribute("role", "status");
-    overlay.setAttribute("aria-live", "polite");
-    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 15% 5%,#b9e1ff 0%,transparent 55%),radial-gradient(ellipse at 90% 90%,#9bc8f7 0%,transparent 55%),#f5faff;color:#12345b;font-family:inherit";
-    overlay.innerHTML = `<div style="width:min(100%,420px);max-height:100%;box-sizing:border-box;padding:clamp(12px,3vh,28px) 18px;text-align:center;border:1px solid #b6d6f4;border-radius:28px;background:linear-gradient(142deg,#ffffffef 0%,#ffffffd9 25%,#ebf6ffcc 48%,#c9e3ffdc 51%,#f8fcffef 72%,#ffffffeb 96%);backdrop-filter:blur(24px);box-shadow:inset 0 3px 3px #fff,inset 0 -5px 9px #81b4df55,0 18px 30px -12px #28599288,0 6px 14px #315d9340;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5vh,14px)">
-    <img src="as-infotech-logo.png" alt="A.S INFOTECH" style="width:clamp(76px,18dvh,132px);height:clamp(76px,18dvh,132px);object-fit:contain;filter:drop-shadow(0 4px 8px #6ba9db88)">
-    <strong style="font-size:clamp(19px,3.5vh,27px);color:#800040;font-weight:850;letter-spacing:.5px">AS AADHAAR DESK</strong>
-    <div style="font-size:12px;letter-spacing:3px;color:#a00075;font-weight:800">WELCOME</div>
-    <strong data-welcome-name style="font-size:clamp(26px,5vh,40px);color:#b00085;font-weight:900;overflow-wrap:anywhere"></strong>
-    <div style="color:#137a45;font-size:12px;font-weight:750" data-login-status>Checking PIN…</div>
-    <svg width="128" height="128" viewBox="0 0 200 200" aria-hidden="true" style="max-height:24dvh;overflow:visible">
-      <defs>
-        ${["#ed254e","#ff8811","#e8bc16","#16b86a","#168ce6","#5041c9","#c12acb"].map((c,i)=>`<linearGradient id="welcomeGem${i}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="${c}" stop-opacity=".3"/><stop offset=".5" stop-color="${c}"/><stop offset=".8" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient>`).join("")}
-        <linearGradient id="welcomeDigitGlass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe3fa"/><stop offset=".23" stop-color="#ff83dc"/><stop offset=".48" stop-color="#d50091"/><stop offset=".52" stop-color="#85004e"/><stop offset=".8" stop-color="#e82cb0"/><stop offset="1" stop-color="#78004c"/></linearGradient>
-      </defs>
-      <g data-gems style="transform-origin:100px 100px;animation:welcomeGemSpin 3s linear infinite">
-      ${["#ed254e","#ff8811","#e8bc16","#16b86a","#168ce6","#5041c9","#c12acb"].map((c,i)=>`<g transform="translate(${100+74*Math.sin(i*2*Math.PI/7)} ${100-74*Math.cos(i*2*Math.PI/7)}) rotate(${i*360/7})"><path d="M-12 -8 L-6 -14 L7 -14 L13 -5 L9 10 L0 15 L-11 8Z" fill="${c}" opacity=".25" transform="translate(1 4)"/><path d="M-12 -8 L-6 -14 L7 -14 L13 -5 L9 10 L0 15 L-11 8Z" fill="url(#welcomeGem${i})" stroke="${c}"/><path d="M-6 -14 L7 -14 L5 -5 L-5 -5Z" fill="#fff" opacity=".9"/><path d="M7 -14 L13 -5 L9 10 L4 5 L5 -5Z" fill="${c}"/><path d="M-5 -5 L5 -5 L4 5 L-4 5Z" fill="#fff" opacity=".48"/><path d="M-12 -8 L-6 -14 L7 -14 M-5 -5 L-4 5 L0 15" stroke="#fff" stroke-width="1.5" fill="none"/></g>`).join("")}
-      </g><g data-digits></g>
-    </svg>
-    <style>@keyframes welcomeGemSpin{to{transform:rotate(360deg)}} </style>
-    <strong data-loading-label style="font-size:14px;color:#365879;font-weight:650">Loading your workspace...</strong>
-    <div style="font-size:12px;color:#752d65">Please wait a few seconds</div>
-    <div style="font-size:9px;letter-spacing:2px;color:#294665">SECURE • FAST • RELIABLE</div></div>`;
-    overlay.querySelector("[data-welcome-name]").textContent = name || "Welcome";
+    overlay.setAttribute("role","status");
+    overlay.setAttribute("aria-live","polite");
+    overlay.innerHTML = `<style>
+    #loginLoadingWelcome{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;padding:12px;box-sizing:border-box;color:#102b78;background:linear-gradient(145deg,#79c5ff 0%,#eef8ff 26%,#d1e8ff 70%,#9ecfff 100%);font-family:inherit}
+    #loginLoadingWelcome .cw-wrap{width:min(100%,420px);display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5dvh,14px);text-align:center}
+    #loginLoadingWelcome .cw-logo{height:clamp(75px,21dvh,165px);max-width:80%;object-fit:contain;filter:drop-shadow(0 6px 9px #2469c34d)}
+    #loginLoadingWelcome .cw-title{font-size:clamp(17px,5vw,26px);font-weight:900}
+    #loginLoadingWelcome .cw-card{width:100%;box-sizing:border-box;border:2px solid #fff;border-radius:28px;padding:clamp(9px,2dvh,20px) 10px;background:linear-gradient(145deg,#ffffffb8,#a8d5ff88,#effaffcc);box-shadow:inset 0 0 12px white,0 12px 24px #2469c34d;display:grid;justify-items:center;gap:clamp(6px,1.5dvh,14px)}
+    #loginLoadingWelcome .cw-banner{font:italic 800 clamp(24px,5dvh,40px) Georgia,serif;color:white;background:linear-gradient(120deg,#8d22e9,#143ac7,#008adf);border:2px solid #fff;border-radius:30px;padding:3px 32px;box-shadow:0 5px 12px #5469e366}
+    #loginLoadingWelcome .cw-profile{border:1px solid white;border-radius:24px;background:#ffffff80;padding:6px 20px;box-shadow:0 4px 10px #4385d533}
+    #loginLoadingWelcome .cw-ring{width:clamp(100px,23dvh,180px);aspect-ratio:1;border-radius:50%;padding:9px;box-sizing:border-box;background:conic-gradient(#11d7ff,#1355ef,#d52af2,#11d7ff);box-shadow:0 0 12px #fff,0 8px 20px #3977da66;display:grid;place-items:center}
+    #loginLoadingWelcome .cw-inner{width:100%;height:100%;border-radius:50%;background:radial-gradient(#fff,#c6e5ff);display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid white;box-sizing:border-box}
+    #loginLoadingWelcome .cw-steps{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px;font-size:clamp(9px,2.6vw,12px);font-weight:700}
+    #loginLoadingWelcome .cw-steps b{display:block;margin:0 auto 4px;padding:6px;border:1px solid white;border-radius:12px;background:#ffffff99;font-size:19px;box-shadow:0 3px 7px #4786cc44}
+    </style><div class="cw-wrap"><img class="cw-logo" src="as-infotech-logo.png" alt="A.S INFOTECH"><div class="cw-title">AS AADHAAR DESK</div><small style="font-weight:800">AADHAAR DATA ENTRY PORTAL</small><div class="cw-card"><div class="cw-banner">Welcome</div><div class="cw-profile"><strong data-welcome-name style="font-size:22px"></strong><div data-welcome-branch style="font-size:12px"></div></div><small data-login-status></small><div class="cw-ring"><div class="cw-inner"><strong data-count style="font-size:clamp(36px,8dvh,65px);line-height:1"></strong><small data-loading-label style="font-weight:700;max-width:90%">Loading your data…</small></div></div><div class="cw-steps"><div><b>▤</b>Syncing Data</div><div><b>▥</b>Loading Dashboard</div><div><b>☷</b>Preparing Reports</div><div><b>✓</b>Almost Ready</div></div></div><small style="font-weight:800;background:#ffffff99;border:1px solid white;border-radius:24px;padding:8px 12px">♛ DULCIS PUER REX · WhatsApp Support</small></div>`;
+    overlay.querySelector("[data-welcome-name]").textContent = verified ? name : "Staff";
     overlay.querySelector("[data-login-status]").textContent = verified ? "✓ Login Successful" : "Checking PIN…";
     document.body.appendChild(overlay);
     const started = performance.now();
+    const count = overlay.querySelector("[data-count]");
     const label = overlay.querySelector("[data-loading-label]");
-    const digits = overlay.querySelector("[data-digits]");
-    const ns = "http://www.w3.org/2000/svg";
-    const segments = ["4,0 36,0 40,4 36,9 4,9 0,4","36,5 40,9 40,34 36,38 31,34 31,10","36,40 40,44 40,69 36,73 31,69 31,45","4,70 36,70 40,75 36,79 4,79 0,75","4,40 9,45 9,69 4,73 0,69 0,44","4,5 9,10 9,34 4,38 0,34 0,9","5,35 35,35 39,39 35,44 5,44 1,39"];
-    const codes = ["012345","12","01643","01623","5612","05623","056423","012","0123456","012356"];
-    function draw(value, delay) {
-      const g = document.createElementNS(ns,"g");
-      const str = String(value);
-      const scale = str.length > 1 ? .94 : 1.12;
-      g.setAttribute("transform","translate("+(100-(str.length*46-6)*scale/2)+" "+(100-39.5*scale)+") scale("+scale+")");
-      g.style.opacity="0";
-      for(let j=0;j<str.length;j++){
-        const n=Number(str[j]);
-        const cell=document.createElementNS(ns,"g");
-        cell.setAttribute("transform","translate("+(j*46)+" 0)");
-        for(const k of codes[n] || ""){
-          const poly=document.createElementNS(ns,"polygon");
-          poly.setAttribute("points",segments[Number(k)]);
-          poly.setAttribute("fill","url(#welcomeDigitGlass)");
-          poly.setAttribute("stroke","#a00071");
-          poly.setAttribute("stroke-width",".7");
-          cell.appendChild(poly);
-        }
-        g.appendChild(cell);
-      }
-      digits.appendChild(g);
-      if(g.animate) g.animate([{opacity:1},{opacity:1,offset:.999},{opacity:0}],{duration:1000,delay,fill:"none"});
-      return g;
-    }
-    const animated = typeof digits.animate === "function";
-    if(animated) for(let i=0;i<estimate;i++) draw(estimate-i,i*1000);
-    let last = -1;
-    const timer = setInterval(()=>{
-      const remaining=Math.max(0,estimate-Math.floor((performance.now()-started)/1000));
-      if(!animated && remaining!==last && remaining){digits.replaceChildren();draw(remaining,0).style.opacity="1";}
-      if(!remaining) label.textContent="Still loading data… Please wait";
-      last=remaining;
-    },100);
-    if(!animated) draw(estimate,0).style.opacity="1";
-    return (completed = false) => {
-      clearInterval(timer);
-      if (completed) {
-        try { localStorage.setItem("asLoginLoadSeconds", String((performance.now() - started) / 1000)); } catch (_) {}
-      }
-      overlay.remove();
-    };
+    function tick(){const remaining=Math.max(0,estimate-Math.floor((performance.now()-started)/1000));count.textContent=remaining?String(remaining):"…";if(!remaining)label.textContent="Please wait…";}
+    tick();
+    const timer=setInterval(tick,250);
+    return (completed=false)=>{clearInterval(timer);if(completed){try{localStorage.setItem("asLoginLoadSeconds",String((performance.now()-started)/1000));}catch(_){}}overlay.remove();};
   }
 
   // Retry once only for a transport failure. Rejected PINs and server responses
@@ -2232,6 +2185,7 @@ function ensureAgentRegistered(agentName) {
       button.textContent = "Welcome…";
       document.querySelector("#loginLoadingWelcome [data-welcome-name]").textContent = role === "ADMIN" ? "Dulcis Puer Rex" : profile.name;
       document.querySelector("#loginLoadingWelcome [data-login-status]").textContent = "✓ Login Successful";
+      document.querySelector("#loginLoadingWelcome [data-welcome-branch]").textContent = [role, profile.bankName || profile.bank, profile.branchName || profile.branch].filter(Boolean).join(" • ");
       // Open the workspace immediately after PIN verification; cloud data refresh continues below.
       document.getElementById("loginSection")?.classList.add("hidden");
       document.getElementById("mainApp")?.classList.remove("hidden");
