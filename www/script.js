@@ -132,6 +132,7 @@
         console.warn("Entry cache exceeded browser quota; using D1 on next refresh.");
       }
     }
+    if (CLOUD_SYNC_DATA_KEYS.has(key)) navigationDataVersion++;
     if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) {
       localStorage.setItem(CLOUD_LOCAL_REVISION_KEY, String(Date.now()) + ":" + Math.random().toString(36).slice(2));
       queueCloudAutoSync();
@@ -2113,76 +2114,104 @@ function ensureAgentRegistered(agentName) {
   }
 
   // ---------- Navigation ----------
+  // V2.1.2 navigation: switch the visible shell synchronously, then render
+  // expensive reports AFTER the browser paints the selected page.
+  var navigationDataVersion = 0;
+  let navigationSwitchToken = 0;
+  let navigationCloudTimer = null;
+  const navigationRenderedVersion = new Map();
+
+  function scheduleNavigationTask(callback) {
+    const token = ++navigationSwitchToken;
+    requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        if (token !== navigationSwitchToken) return;
+        callback();
+      }, 0);
+    });
+    return token;
+  }
+
+  function renderCurrentNavigationTab(tabName) {
+    const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", view: "tabView",
+      due: "tabDue", payment: "tabPayment", salary: "tabSalary", logs: "tabLogs" };
+    const page = document.getElementById(pageIds[tabName] || "");
+    if (!page || page.classList.contains("hidden")) return;
+    if (navigationRenderedVersion.get(tabName) === navigationDataVersion) return;
+    try {
+      if (tabName === "dashboard") renderDashboard();
+      else if (tabName === "view") renderViewTab();
+      else if (tabName === "due") renderDueTab();
+      else if (tabName === "payment") renderPaymentTab();
+      else if (tabName === "logs") { renderLedgerTab(); renderReportsTab(); }
+      else if (tabName === "entry") updateCounters();
+      navigationRenderedVersion.set(tabName, navigationDataVersion);
+    } catch (error) {
+      console.error("Page render failed:", tabName, error);
+      if (tabName === "dashboard") {
+        let notice = document.getElementById("dashboardRenderError");
+        if (!notice) {
+          notice = document.createElement("div");
+          notice.id = "dashboardRenderError";
+          notice.className = "dashboard-empty";
+          page.appendChild(notice);
+        }
+        notice.textContent = "Dashboard data is loading. Please refresh once.";
+      }
+    }
+  }
+
   function switchMainTab(tabName, showStaffWelcome = false) {
     if (APP_MODE === "staff" && ["salary", "logs", "view"].includes(tabName)) tabName = "dashboard";
+    const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", view: "tabView",
+      payment: "tabPayment", due: "tabDue", salary: "tabSalary", logs: "tabLogs" };
+    const selectedPanel = document.getElementById(pageIds[tabName] || "");
+    if (!showStaffWelcome && tabName !== "settings" &&
+        selectedPanel && !selectedPanel.classList.contains("hidden")) return;
+
     const welcomeScreen = document.getElementById("staffWelcomeScreen");
     if (welcomeScreen) welcomeScreen.classList.toggle("hidden", !showStaffWelcome);
     const brandHeading = document.getElementById("brandHeading");
     if (brandHeading) brandHeading.textContent = tabName === "dashboard" ? "AS Aadhaar Desk" : "AS INFOTECH";
     document.querySelectorAll(".nav-item").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.tab === tabName);
+      btn.classList.toggle("active", !showStaffWelcome && btn.dataset.tab === tabName);
     });
-    document.getElementById("tabDashboard").classList.toggle("hidden", tabName !== "dashboard");
-    document.getElementById("tabEntry").classList.toggle("hidden", tabName !== "entry");
-    document.getElementById("tabView").classList.toggle("hidden", tabName !== "view");
-    document.getElementById("tabPayment").classList.toggle("hidden", tabName !== "payment");
-    document.getElementById("tabSalary")?.classList.toggle("hidden", tabName !== "salary");
-    document.getElementById("tabLogs")?.classList.toggle("hidden", tabName !== "logs");
-    document.getElementById("tabDue").classList.toggle("hidden", tabName !== "due");
+    for (const [name, id] of Object.entries(pageIds)) {
+      const panel = document.getElementById(id);
+      if (panel) panel.classList.toggle("hidden", showStaffWelcome || tabName !== name);
+    }
     if (showStaffWelcome) {
-      ["tabDashboard","tabEntry","tabView","tabPayment","tabSalary","tabLogs","tabDue"].forEach((id) => {
-        const panel = document.getElementById(id);
-        if (panel) panel.classList.add("hidden");
-      });
-      document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.remove("active"));
+      navigationSwitchToken++;
       const current = getCurrentStaff();
       const welcomeName = document.getElementById("staffWelcomeName");
       if (welcomeName) welcomeName.textContent = current && current.role === "ADMIN" ? "Dulcis Puer Rex" : (current && current.name ? current.name : "Staff");
-      document.getElementById("deskSyncFooter").classList.add("hidden");
+      document.getElementById("deskSyncFooter")?.classList.add("hidden");
       if (brandHeading) brandHeading.textContent = "AS Aadhaar Desk";
       return;
     }
-    document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
+    document.getElementById("deskSyncFooter")?.classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
-    if (tabName === "entry") switchEntryMode("agent");
-    const activeUser = getCurrentStaff();
-    if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData(true);
-    if (activeUser && activeUser.role !== "ADMIN" && tabName === "salary") tabName = "view";
-    if (tabName === "dashboard") {
-      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData(true);
-      try {
-        renderDashboard();
-      } catch (error) {
-        console.error("Desk dashboard render failed:", error);
-        const dashboard = document.getElementById("tabDashboard");
-        if (dashboard) {
-          let notice = document.getElementById("dashboardRenderError");
-          if (!notice) {
-            notice = document.createElement("div");
-            notice.id = "dashboardRenderError";
-            notice.className = "dashboard-empty";
-            dashboard.appendChild(notice);
-          }
-          notice.textContent = "Dashboard data is loading. Please refresh once.";
-        }
-      }
-    } else if (tabName === "view") {
-      renderViewTab();
-      
-    } else if (tabName === "due") {
-      renderDueTab();
-      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
-    } else if (tabName === "payment") {
-      renderPaymentTab();
-      if (activeUser && activeUser.role !== "ADMIN") refreshStaffPageData();
-    } else if (tabName === "salary") {
-
-    } else if (tabName === "logs") {
-      renderLedgerTab();
-      renderReportsTab();
-    } else {
-      updateCounters();
+    // Settings lives in its own inline handler, but switching to it must
+    // cancel any expensive render queued for a previously opened page.
+    if (tabName === "settings") {
+      navigationSwitchToken++;
+      return;
     }
+    if (tabName === "entry") switchEntryMode("agent");
+
+    scheduleNavigationTask(() => {
+      renderCurrentNavigationTab(tabName);
+      const activeUser = getCurrentStaff();
+      if (!activeUser || activeUser.role === "ADMIN" || document.hidden || !navigator.onLine) return;
+      if (navigationCloudTimer) window.clearTimeout(navigationCloudTimer);
+      // Cloud refresh is optional and throttled; it must never block page paint.
+      navigationCloudTimer = window.setTimeout(() => {
+        navigationCloudTimer = null;
+        if (!document.hidden && navigator.onLine)
+          Promise.resolve(refreshCloudSharedData(false)).catch(error =>
+            console.warn("Navigation background refresh skipped:", error));
+      }, 250);
+    });
   }
 
   function switchLogsView(view) {
@@ -5972,21 +6001,26 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   function renderAdminSyncResult() { /* Admin-only UI absent in Staff edition. */ }
 
   function refreshAllViews() {
+    navigationDataVersion++;
+    const visible = (id) => {
+      const panel = document.getElementById(id);
+      return !!panel && !panel.classList.contains("hidden") && !!panel.getClientRects().length;
+    };
+    // Avoid re-building associate dropdowns while an unrelated page is open.
+    if (visible("tabEntry")) populateAgentDatalist();
+    if (visible("tabDue")) populateCustomReportAssociateSelect();
     updateCounters();
-    populateCustomReportAssociateSelect();
-    populateAgentDatalist();
-    const visible = (id) => !!document.getElementById(id)?.getClientRects().length;
-    if (visible("tabView")) renderViewTab();
-    if (visible("tabPayment")) renderPaymentTab();
-    if (!document.getElementById("tabDashboard")?.classList.contains("hidden")) {
+    if (visible("tabView")) { renderViewTab(); navigationRenderedVersion.set("view", navigationDataVersion); }
+    if (visible("tabPayment")) { renderPaymentTab(); navigationRenderedVersion.set("payment", navigationDataVersion); }
+    if (visible("tabDashboard")) {
       try {
         renderDashboard();
+        navigationRenderedVersion.set("dashboard", navigationDataVersion);
       } catch (error) {
         console.error("Desk dashboard initial render failed:", error);
       }
     }
-
-    if (visible("tabDue")) renderDueTab();
+    if (visible("tabDue")) { renderDueTab(); navigationRenderedVersion.set("due", navigationDataVersion); }
     if (visible("logsLedgerView")) renderLedgerTab();
     if (visible("logsReportsView")) renderReportsTab();
     if (visible("logsDailyView") && typeof renderDailyClosingTab === "function") {
