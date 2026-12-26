@@ -8,11 +8,11 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=crystal5" />
   <title>AS Aadhaar Desk</title>
-  <link rel="stylesheet" href="style.css?v=2.2.1" />
-  <link rel="stylesheet" href="ui-refresh.css?v=2.2.1" />
-  <link rel="stylesheet" href="crystal.css?v=2.2.1" />
-  <link rel="stylesheet" href="deep-crystal.css?v=2.2.1" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.1" />
+  <link rel="stylesheet" href="style.css?v=2.2.2" />
+  <link rel="stylesheet" href="ui-refresh.css?v=2.2.2" />
+  <link rel="stylesheet" href="crystal.css?v=2.2.2" />
+  <link rel="stylesheet" href="deep-crystal.css?v=2.2.2" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.2" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
@@ -523,7 +523,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.1";
+ const version="V2.2.2";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -655,7 +655,7 @@ html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pear
           <div class="admin-support-title"><span class="support-shield" aria-hidden="true">✦</span> ADMINISTRATIVE SUPPORT</div>
           <div class="admin-founder-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 4 3 5-7 5 7 4-3-2 12H5L3 8Z"></path><path d="M5 17h14M8 20h8"></path></svg><span>Dulcis Puer Rex</span></div>
           <a class="admin-whatsapp-link" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer" aria-label="Contact Admin on WhatsApp at 9144607467">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.3-4.7A8.5 8.5 0 1 1 20.5 11.8Z"></path><path d="M8.3 7.8c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.2.1-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.2.1.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.2.2.1.3.3.5 0 .3-.2 1.1-.7 1.5-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.9-3.8-2.1-1.1-1-2-2.4-2.2-3.4-.2-.9.1-1.8.6-2.7Z"></path></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.3-4.7A8.5 8.5 0 1 1 20.5 11.8Z"></path><path d="M8.3 7.8c.2-.5.5-.5.8-.5h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.2.2-.1.6l-.6.7c-.2.2-.2.4-.1.6.5.9 1.2 1.6 2.1 2.1.2.2.2.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.2.2.2.3.3.5 0 .3-.2 1.1-.7 1.5-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.9-3.8-2.1-1.1-1-2-2.4-2.2-3.4-.2-.9.1-1.8.6-2.7Z"></path></svg>
             <span>9144607467</span>
           </a>
         </div>
@@ -703,24 +703,7 @@ html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pear
       </section>
       <!-- Accounting dashboard -->
       <section id="tabDashboard" class="tab-panel hidden">
-        <div class="desk-date-toolbar">
-          
-          <div class="desk-period-tabs" role="group" aria-label="Report period"><button type="button" class="desk-period-tab is-active" data-report-period="daily" aria-pressed="true">DAILY</button><button type="button" class="desk-period-tab" data-report-period="weekly" aria-pressed="false">WEEKLY</button><button type="button" class="desk-period-tab" data-report-period="monthly" aria-pressed="false">MONTHLY</button><button type="button" class="desk-period-tab" data-report-period="bgl" aria-pressed="false">BGL</button></div><input type="hidden" id="deskDateMode" value="daily" />
-        </div>
-        <section class="desk-daily-report" aria-label="Last day's report">
-          <div class="desk-section-heading">LAST DAY'S REPORT</div>
-          <div id="deskDailyCards" class="desk-daily-grid"></div>
-        </section>
-        <section class="desk-daily-bgl-section" aria-label="BGL amount, deposit and due chart">
-          <div class="desk-section-heading">MONTHLY BGL SUMMARY</div><div id="deskBglCards" class="desk-daily-grid"></div>
-          <div class="desk-chart-legend"><span><i class="bgl-amount"></i> BGL AMT</span><span><i class="bgl-deposit"></i> BGL DEP</span><span><i class="bgl-due"></i> BGL DUE</span></div>
-          <div id="deskDailyBglAmountChart" class="desk-bgl-combined-chart"></div>
-        </section>
-        <section class="desk-period-report desk-weekly-report hidden" aria-label="Weekly report">
-          <div class="desk-section-heading">WEEKLY REPORT</div>
-          <div id="deskWeeklyCards" class="desk-daily-grid"></div>
-        </section>
-        <section class="desk-period-report desk-monthly-report hidden" aria-label="Monthly report">
+        <section class="desk-period-report desk-monthly-report" aria-label="Monthly report">
           <div class="desk-section-heading">MONTHLY REPORT</div>
           <div id="deskMonthlyCards" class="desk-daily-grid"></div>
         </section>
@@ -1089,11 +1072,11 @@ html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid .pear
 </script>
 
 
-<script src="script.js?v=2.2.1"></script>
-<script src="entry-scroll-fit.js?v=2.2.1"></script>
+<script src="script.js?v=2.2.2"></script>
+<script src="entry-scroll-fit.js?v=2.2.2"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.1-staff-pure').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.2-staff-pure').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1334,7 +1317,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.1";let mode="",token=0;
+  const current="2.2.2";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){

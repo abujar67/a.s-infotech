@@ -1627,30 +1627,15 @@ function ensureAgentRegistered(agentName) {
     const today = todayDateKey();
     const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const cachedPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-    let selected = "";
-    for (const item of cachedEntries) {
-      const date = String(item?.dateKey || "").slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today && date > selected) selected = date;
-    }
-    if (!selected) selected = today;
     const stats = getAgentStatsMap();
     // One consistent local snapshot per visible Desk render.
     const deskSnapshot = { entries: cachedEntries, payments: cachedPayments, statsMap: stats };
     const chosen = new Date(today + "T12:00:00");
     const monthHeading = document.querySelector("#tabDashboard .desk-monthly-report .desk-section-heading");
     if (monthHeading) monthHeading.textContent = chosen.toLocaleDateString("en-IN", {month:"long"}).toUpperCase() + " ACCOUNT SUMMARY";
-    const monday = new Date(chosen);
-    monday.setDate(chosen.getDate() - ((chosen.getDay()+6)%7));
-    const sunday = new Date(monday);
-    sunday.setDate(monday.getDate()+6);
     const monthStart = new Date(chosen.getFullYear(),chosen.getMonth(),1,12);
     const monthEnd = new Date(chosen.getFullYear(),chosen.getMonth()+1,0,12);
-    const periods = [
-      {start:selected,end:selected,host:"deskDailyCards"},
-      {start:dateKeyForDate(monday),end:dateKeyForDate(sunday),host:"deskWeeklyCards"},
-      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"},
-      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskBglCards"}
-    ];
+    const monthlyPeriod = {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"};
     const renderCards = (period) => {
       const records = accountingRecords(period.start,period.end,deskSnapshot);
       const agentEntries = records.entries.filter(e=>e.type==="agent" && e.status!=="Rejected");
@@ -1674,25 +1659,9 @@ function ensureAgentRegistered(agentName) {
       const associateDue = Math.max(0,associateOutstandingBase-associatePaid-associateWaived);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
       const bankTotalCount = bankEntries.reduce((sum,e)=>sum+(Number(e.count||e.qty||e.pcs)>0?Number(e.count||e.qty||e.pcs):1),0);
-      const count = records.entries.filter(e=>e.type==="agent").length;
-      const rejected = count-agentEntries.length;
-      const all = [
-        ["Associate Entry",agentEntries.length,"green","users"],
-        ["Bank Entry",bankTotalCount,"blue","bank"],
-        ["Reject",rejected,"red","cross"],
-        ["Total Entry",count+bankTotalCount,"indigo","grid"],
-        ["Associate Amount",formatMoney(associateAmount),"green","money"],
-        ["Bank Amount",formatMoney(bankAmount),"blue","money"],
-        ["Collected",formatMoney(associatePaid),"teal","check"],
-        ["Due",formatMoney(associateDue),"red","clock"],
-        ["BGL Amount",formatMoney(bglAmount),"purple","receipt"],
-        ["BGL Deposit",formatMoney(bglDeposit),"teal","down"],
-        ["BGL Due",formatMoney(bglDue),"orange","clock"],
-        ["Expenses",formatMoney(expenses),"orange","wallet"]
-      ];
       const money=n=>"₹ "+(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
       const entry=n=>String(n);
-      const cards = period.host==="deskBglCards" ? [["BGL Entry",bglEntries.length,"purple","receipt"],...all.slice(8,11)] : [
+      const cards = [
       ["ASSOC ENTRY",entry(agentEntries.length),"green","users"],["ASSOC AMT",money(associateAmount),"green","money"],["BANK ENTRY",entry(bankTotalCount),"blue","bank"],["BANK AMT",money(bankAmount),"blue","money"],["TOTAL ENTRY",entry(count+bankTotalCount),"indigo","grid"],["TOTAL AMT",money(associateAmount+bankAmount),"indigo","money"],["COLLECTED",money(associatePaid),"teal","check"],["DUES",money(associateDue),"red","clock"],["BGL AMT",money(bglAmount),"blue","receipt"],["BGL DEP",money(bglDeposit),"green","down"],["BGL DUES",money(bglDue),"red","clock"],["EXPENSES",money(expenses),"orange","wallet"]];
       const paths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",cross:"m6 6 12 12M18 6 6 18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
       const host=document.getElementById(period.host);
@@ -1718,7 +1687,7 @@ function ensureAgentRegistered(agentName) {
       const host=document.getElementById("deskMonthlyCards");
       if(host) host.innerHTML=summaryCards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+summaryPaths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
     } else {
-      renderCards(periods[2]);
+      renderCards(monthlyPeriod);
     }
 
 
@@ -1732,26 +1701,15 @@ function ensureAgentRegistered(agentName) {
       let capsule=document.getElementById("deskAverageCapsule");
       if(!capsule){capsule=document.createElement("div");capsule.id="deskAverageCapsule";monthlyHost.after(capsule);}
       const m=staffSummary?.month===today.slice(0,7)?staffSummary:null;
-      const rows= m?[]:accountingRecords(periods[2].start,periods[2].end).entries;
+      const rows= m?[]:accountingRecords(monthlyPeriod.start,monthlyPeriod.end).entries;
       const days=m?Number(m.workingDays||0):new Set(rows.filter(e=>["agent","bank","bgl"].includes(e.type)).map(recordDateKey).filter(Boolean)).size;
       const executed=m?Number(m.associateExecuted??m.associateValid??0):rows.filter(e=>e.type==="agent"&&e.status!=="Rejected").length;
       const vals=Array.from(monthlyHost.querySelectorAll(".crystal-kpi-copy strong")).map(e=>Number(e.textContent.replace(/[^0-9.-]/g,""))||0);
       const net=vals[5]-vals[9]-vals[11];
       capsule.innerHTML='<span>AVG ASSOC '+(days?(executed/days).toLocaleString("en-IN",{maximumFractionDigits:2}):"—")+'</span><b>✦ A.S. INFOTECH ✦</b><span>AVG NET '+(days?"₹"+(net/days).toLocaleString("en-IN",{maximumFractionDigits:2}):"—")+'</span>';
     }
-    const mode = "monthly";
-    document.querySelectorAll("#tabDashboard .desk-period-tab").forEach(button => {
-      const active = button.dataset.reportPeriod === mode;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", active ? "true" : "false");
-    });
-    const dailyReportSection = document.querySelector("#tabDashboard .desk-daily-report");
-    const weeklyReportSection = document.querySelector("#tabDashboard .desk-weekly-report");
     const monthlyReportSection = document.querySelector("#tabDashboard .desk-monthly-report");
-    if (dailyReportSection) dailyReportSection.classList.toggle("hidden", mode !== "daily");
-    if (weeklyReportSection) weeklyReportSection.classList.toggle("hidden", mode !== "weekly");
-    if (monthlyReportSection) monthlyReportSection.classList.toggle("hidden", mode !== "monthly");
-    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => {section.classList.toggle("hidden", mode !== "bgl");section.style.setProperty("display",mode==="bgl"?"flex":"none","important");});
+    if (monthlyReportSection) monthlyReportSection.classList.remove("hidden");
 
   }
 
@@ -7001,18 +6959,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
   });
 
-  document.addEventListener("click", (event) => {
-    const periodButton = event.target?.closest?.("#tabDashboard .desk-period-tab");
-    if (!periodButton) return;
-    const modeInput = document.getElementById("deskDateMode");
-    if (modeInput) modeInput.value = periodButton.dataset.reportPeriod || "daily";
-    renderCompactDeskDashboard();
-  });
-
   // Weekly Closing controls use document-level delegation so they remain active
   // even if another optional Admin binding fails during initialization.
   document.addEventListener("change", (event) => {
-    if (event.target?.id === "deskReportDate" || event.target?.id === "deskDateMode") renderCompactDeskDashboard();
     if (event.target?.id === "dailyClosingDate") renderDailyClosingTab();
     if (event.target?.id === "weeklyBankSelect") {
       const branch = document.getElementById("weeklyBranchSelect");

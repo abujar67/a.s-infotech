@@ -26,12 +26,16 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   const ids = new Set([...source.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
   for (const id of ["loginPin","loginForm","tabDashboard","tabEntry","tabPayment","tabDue",
                     "formAgentEntry","formBankEntry","formBglEntry","formExpenseEntry",
-                    "paymentForm","bottomNav","deskDailyCards","deskWeeklyCards","deskMonthlyCards","deskBglCards"]) {
+                    "paymentForm","bottomNav","deskMonthlyCards"]) {
     check(ids.has(id), name + ": missing required " + id);
   }
+  for (const retired of ["deskDailyCards","deskWeeklyCards","deskBglCards","deskDateMode"]) {
+    check(!ids.has(retired), name + ": retired Desk UI still present: " + retired);
+  }
+  check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.1"), name + ": release not updated");
+  check(source.includes("V2.2.2"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -58,15 +62,16 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("2.2.1") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("2.2.2") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=2.2.1"), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=2.2.2"), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
 check(js.includes("deleteBglQueueItem(item.id)") && js.includes('result.success !== true'),
       "BGL upload acknowledgement guard missing");
+check(!js.includes("desk-period-tab") && !js.includes("deskDateMode"), "Desk period handlers must be removed");
 check(js.includes("snapshot?.entries") && js.includes("snapshot?.payments"),
       "Desk snapshot optimization missing");
 check(js.includes("staffSession ? 15000 : 60000"), "Staff refresh throttling missing");
@@ -214,4 +219,4 @@ for (const source of [html,staff]) {
 }
 check(read("www/mobile-login-nav.css").includes("touch-action: manipulation"),
       "Fast tap handling missing");
-console.log("V2.2.1 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.2 Staff static and isolated behavior checks passed (" + verified + " assertions).");
