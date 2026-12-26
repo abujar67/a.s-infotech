@@ -22,16 +22,16 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
-      # Database schema was applied manually in the new project.
-      - name: Set server-only function secrets
+      # Existing runtime secrets are managed in Supabase and must never be
+      # overwritten with empty GitHub variables during a routine code deploy.
+      - name: Verify Supabase deployment credential
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          AUTH_LOOKUP_SECRET: ${{ secrets.AUTH_LOOKUP_SECRET }}
-          ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
         run: |
-          supabase secrets set --yes --project-ref fnscrxtgnwaclemzceyl \
-            AUTH_LOOKUP_SECRET="$AUTH_LOOKUP_SECRET" \
-            ADMIN_BOOTSTRAP_SECRET="$ADMIN_BOOTSTRAP_SECRET"
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is not configured. Existing Supabase secrets are unchanged."
+            exit 1
+          fi
       - name: Deploy app API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
