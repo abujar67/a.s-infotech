@@ -1352,7 +1352,26 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       list.replaceChildren();const half=Math.ceil(rows.length/2);for(const part of [rows.slice(0,half),rows.slice(half)]){const col=make("div","","ad-col");part.forEach(e=>{const row=make("div","","ad-row");const name=make("span",String(rows.indexOf(e)+1).padStart(2,"0")+". "+(e.customerName||"—"),/^reject/i.test(e.status||"")?"ad-red":"ad-green");row.append(name);if(editing){const b=make("button","EDIT");b.onclick=()=>window.asEditEntryRecord?.(e.id);row.append(b);}col.append(row);});list.append(col);}
     };
     edit.onclick=()=>{editing=!editing;edit.textContent=editing?"CLOSE EDIT":"EDIT ENTRY";refresh();};share.onclick=()=>shareReport(item,date);actions.append(edit);if(!isBank)actions.append(share);host.append(back,title,day,stats,list,actions);document.body.append(host);const bounds=panel.getBoundingClientRect();host.style.top=bounds.top+"px";host.style.bottom=Math.max(0,innerHeight-bounds.bottom)+"px";refresh();
-    const timer=setInterval(()=>{if(!host.isConnected||panel.classList.contains("hidden")){host.remove();clearInterval(timer);return;}const raw=localStorage.getItem("as_entries")||"";if(host.dataset.raw!==raw){host.dataset.raw=raw;refresh();}},600);
+    // The detail overlay observes actual edits, not a 600ms full-data poll.
+    let lastDetailRows=localStorage.getItem("as_entries")||"";
+    const watcher=new MutationObserver(()=>{if(panel.classList.contains("hidden"))closeDetail();});
+    const closeDetail=()=>{
+      watcher.disconnect();
+      window.removeEventListener("as:records-changed",updateDetail);
+      window.removeEventListener("storage",updateDetail);
+      host.remove();
+    };
+    const updateDetail=()=>{
+      if(!host.isConnected||panel.classList.contains("hidden")){closeDetail();return;}
+      const rows=localStorage.getItem("as_entries")||"";
+      if(rows===lastDetailRows)return;
+      lastDetailRows=rows;
+      refresh();
+    };
+    watcher.observe(panel,{attributes:true,attributeFilter:["class"]});
+    window.addEventListener("as:records-changed",updateDetail);
+    window.addEventListener("storage",updateDetail);
+    back.onclick=closeDetail;
   }
   async function shareReport(item,date) {
     if (typeof window.shareQuickAssociateReport !== "function") {
