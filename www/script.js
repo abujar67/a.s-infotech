@@ -4437,36 +4437,48 @@ function handleAgentEntrySubmit(e) {
       const payments = weekPayments.filter(p=>normalizeKey(p.agentKey||p.agentName)===normalizeKey(a.key));
       const paid = payments.filter(p=>p.type!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0);
       const waived = payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
-      const opening = (Number(a.totalAmount)||0)-work-((Number(a.paidAmount)||0)-paid)-((Number(a.waivedAmount)||0)-waived);
-      return {name:a.name,amount:Math.max(0,opening+work),paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:opening>0||currentEntries.length>0||payments.length>0||a.dueAmount>0};
+      return {name:a.name,amount:work,paid,waived,due:Math.max(0,work-paid-waived),include:currentEntries.length>0||payments.length>0};
     }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
     document.getElementById("paymentCombinedPager")?.remove();
     const visibleRows = combinedRows;
+    const weeklyTotals = visibleRows.reduce((sum,row)=>({
+      amount:sum.amount+row.amount,paid:sum.paid+row.paid,
+      waived:sum.waived+row.waived,due:sum.due+row.due
+    }),{amount:0,paid:0,waived:0,due:0});
     if (historyEl) {
       historyEl.classList.remove("payment-mini-grid");
       historyEl.style.display = "block";
-      historyEl.innerHTML = visibleRows.length ? `
+      historyEl.innerHTML = `
         <div class="payment-table-wrap">
           <table class="payment-data-table" style="width:100%;table-layout:fixed;border-collapse:collapse">
             <colgroup><col style="width:34%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"></colgroup>
             <thead><tr><th style="text-align:center!important;padding-left:0">Name</th><th style="text-align:center">Amt.</th><th style="text-align:center">Paid</th><th style="text-align:center">Waive</th><th style="text-align:center">Due</th></tr></thead>
-            <tbody>${visibleRows.map((row,index) => `
+            <tbody>${visibleRows.length ? visibleRows.map((row,index) => `
               <tr>
                 <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
                 <td style="text-align:center;color:#1672e8;font-weight:800">${formatMoney(row.amount)}</td>
                 <td style="text-align:center;color:#159447;font-weight:800">${formatMoney(row.paid)}</td>
                 <td style="text-align:center;color:#ed8a12;font-weight:800">${row.waived>0?formatMoney(row.waived):"₹0"}</td>
                 <td class="payment-due-value" style="text-align:center;color:#ff1738;font-weight:900">${row.due>0?formatMoney(row.due):"₹0"}</td>
-              </tr>`).join("")}</tbody>
+              </tr>`).join("") : '<tr class="payment-empty-row"><td colspan="5" style="text-align:center">No weekly activity found.</td></tr>'}</tbody>
           </table>
-        </div>` : '<div class="empty-state">No associate amount, payment or due found.</div>';
+        </div>
+        <div class="payment-weekly-total" role="group" aria-label="Weekly totals from ${week.start} to ${week.end}">
+          <table class="payment-total-table" aria-label="Weekly aggregate for all associates">
+            <colgroup><col style="width:34%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"></colgroup>
+            <tbody><tr><th scope="row">TOTAL</th><td>${formatMoney(weeklyTotals.amount)}</td><td>${formatMoney(weeklyTotals.paid)}</td><td>${formatMoney(weeklyTotals.waived)}</td><td>${formatMoney(weeklyTotals.due)}</td></tr></tbody>
+          </table>
+        </div>`;
     }
     if(historyEl){
       const fit=()=>{
-        const table=historyEl.querySelector("table.payment-data-table");
+        const wrap=historyEl.querySelector(".payment-table-wrap");
+        const table=wrap?.querySelector("table.payment-data-table");
         if(!table||!historyEl.clientHeight)return;
-        const rowHeight=historyEl.clientHeight/Math.max(2,visibleRows.length+1);
-        const font=Math.max(6,Math.min(11,rowHeight*.66));
+        const available=wrap.clientHeight||historyEl.clientHeight;
+        const rows=Math.max(1,visibleRows.length+1);
+        const rowHeight=Math.max(18,Math.min(28,Math.floor(available/Math.min(rows,8))));
+        const font=Math.max(9,Math.min(11,rowHeight*.52));
         table.querySelectorAll("td,th").forEach(cell=>{
           cell.style.setProperty("font-size",font+"px","important");
           cell.style.setProperty("padding-top","0","important");
