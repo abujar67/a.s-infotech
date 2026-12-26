@@ -1277,11 +1277,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if(showBgl){
       const rows=day.filter(e=>e.type==="bgl");
       const card=document.createElement("div");card.className="quick-report-card quick-bgl-card"+(bglWide?" bgl-wide":"");
-      const title=document.createElement("span");title.className="quick-report-name";title.textContent="BGL";
+      const title=document.createElement("span");title.className="quick-report-name";title.textContent=bglWide?"BGL":"BGL & EXP";
       const info=document.createElement("span");info.className="quick-report-counts";
-      for(const [label,key] of [["BGL AMT","bglAmount"],["BGL DEP","bglDeposit"]]){
+      for(const [label,key] of [["AMT","bglAmount"],["DEP","bglDeposit"],["EXP","expense"]]){
         const cell=document.createElement("span");cell.className="bgl-crystal-value";cell.dataset.label=label;
-        cell.textContent="₹"+rows.reduce((sum,e)=>sum+(Number(e[key])||0),0).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
+        cell.textContent="₹"+(key==="expense"?day.filter(e=>e.type==="expense").reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||0),0):rows.reduce((sum,e)=>sum+(Number(e[key])||0),0)).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
       }
       card.append(title,info);grid.appendChild(card);
     }
@@ -1654,6 +1654,20 @@ html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-count
 html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value{flex-direction:row-reverse!important;gap:4px!important;font-size:clamp(9px,3.2vw,18px)!important;white-space:nowrap!important}
 html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value:after{font-size:clamp(7px,2.2vw,11px)!important}
 #tabDue #quickReportTotals span{font-family:Arial,sans-serif!important;font-weight:800!important}
+</style><style id="report-exp-final-v79">
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-report-counts .quick-report-orb{font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(10px,min(18cqh,11cqw),26px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .qt{color:#125db0!important}html body #mainApp #tabDue#tabDue #quickReportGrid .qr{color:#c51c37!important}html body #mainApp #tabDue#tabDue #quickReportGrid .qe{color:#008343!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bank-single-line{font-family:Arial,sans-serif!important;color:#125db0!important;font-weight:900!important;white-space:nowrap!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value{font-family:Arial,sans-serif!important;font-size:clamp(6px,min(13cqh,5.8cqw),16px)!important;white-space:nowrap!important;color:#125db0!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value:nth-child(2){color:#008343!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .bgl-crystal-value:nth-child(3){color:#c51c37!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-name{font-size:clamp(10px,min(26cqh,10cqw),32px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .quick-bgl-card.bgl-wide{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:4px!important;padding:3px 6px!important;border-radius:999px!important;container-type:normal!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-name{flex:0 0 auto!important;width:auto!important;max-height:none!important;height:100%!important;font-size:clamp(10px,3vw,18px)!important;padding:0 4px!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .quick-report-counts{flex:1!important;max-height:none!important;height:100%!important;min-width:0!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value{flex-direction:row-reverse!important;gap:2px!important;font-size:clamp(7px,2.65vw,16px)!important}
+html body #mainApp #tabDue#tabDue #quickReportGrid .bgl-wide .bgl-crystal-value:after{font-size:clamp(6px,1.9vw,10px)!important}
 </style></body>
 </html>
 
