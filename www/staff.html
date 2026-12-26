@@ -451,7 +451,12 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
 </style>
 <style id="bank-report-single-line">#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;gap:0!important}#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-single-line{display:flex!important;align-items:center!important;justify-content:center!important;gap:.15em!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-family:system-ui,sans-serif!important;font-size:clamp(12px, min(17cqh, 10cqw), 30px)!important;font-weight:800!important;color:#075dc4!important;line-height:1.2!important;text-align:center!important;letter-spacing:0!important;box-sizing:border-box!important;max-width:100%!important;padding:8px 5px!important;border:1px solid #d0e4f6!important;border-radius:12px!important;background:linear-gradient(145deg,#f7fcff,#dcecff)!important;box-shadow:inset 1px 1px 3px #fff,2px 3px 5px #9bb9d455!important}#tabDue#tabDue #quickReportGrid .bank-single-line .as-digital-number{flex:none!important;display:inline-flex!important;white-space:nowrap!important}</style>
 <link rel="icon" type="image/png" sizes="48x48" href="./shortcut-48.png?v=crystal4"><link rel="apple-touch-icon" sizes="192x192" href="./shortcut-192.png?v=crystal4">
-</head>
+<style>
+#tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-orb{font-size:clamp(8px,min(17cqh,8cqw),26px)!important;background:#e1efff!important;color:#0865cf!important;white-space:nowrap}
+#tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-orb:last-child{background:#dcf8e9!important;color:#078447!important}
+#tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-orb:after{content:attr(data-label)}
+</style></head>
 <body>
   <div class="app-container">
     <!-- Top Header -->
@@ -1200,10 +1205,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const pageSize=window.innerHeight<=680?10:12, pages=Math.max(1,Math.ceil(items.length/pageSize));
     reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
     pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
-    const showBank=shown.length%2===1;
+    const banks=day.filter(e=>e.type==="bank");
+    const showBank=true, showBgl=(shown.length+1)%2===1;
+    const cardCount=shown.length+1+Number(showBgl);
     grid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
-    grid.style.gridTemplateRows="repeat("+Math.max(1,Math.ceil(shown.length/2))+", minmax(0, 1fr))";
-    if(!items.length){const empty=document.createElement("div");empty.className="quick-report-empty";empty.textContent="No Associate entries for this date.";grid.appendChild(empty);return;}
+    grid.style.gridTemplateRows="repeat("+Math.max(1,Math.ceil(cardCount/2))+", minmax(0, 1fr))";
     shown.forEach((item,localIndex)=>{const index=reportPage*pageSize+localIndex;
       const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
       const button=document.createElement("button");button.type="button";button.className="quick-report-card";button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Open details");
@@ -1215,6 +1221,17 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       button.append(serial,title,info);button.dataset.detailName=item.name;button.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAssociateDetails(item,date);});grid.appendChild(button);
     });
     if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card";const title=document.createElement("span");title.className="quick-report-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="quick-report-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);const v=document.createElement("span");v.className="bank-single-line";const bankText=banks.length+" • ₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2,useGrouping:false});const seg=["abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"];const polys={a:"4,0 20,0 17,4 7,4",b:"20,2 24,6 24,17 20,20 18,16 18,7",c:"20,22 24,25 24,36 20,40 18,35 18,26",d:"4,40 20,40 17,36 7,36",e:"0,25 4,22 6,26 6,35 4,38 0,35",f:"0,6 4,2 6,7 6,16 4,20 0,17",g:"5,20 8,18 16,18 19,20 16,22 8,22"};for(const ch of bankText){if(/^[0-9]$/.test(ch)){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 40");svg.setAttribute("class","bank-digit");for(const k of seg[Number(ch)]){const p=document.createElementNS("http://www.w3.org/2000/svg","polygon");p.setAttribute("points",polys[k]);svg.appendChild(p);}v.appendChild(svg);}else if(ch!==" "){const mark=document.createElement("span");mark.textContent=ch;v.appendChild(mark);}}v.setAttribute("aria-label",bankText);info.appendChild(v);card.append(title,info);card.addEventListener("click",()=>openAssociateDetails({name:"BANK"},date,true));grid.appendChild(card);}
+    if(showBgl){
+      const rows=day.filter(e=>e.type==="bgl");
+      const card=document.createElement("div");card.className="quick-report-card quick-bgl-card";
+      const title=document.createElement("span");title.className="quick-report-name";title.textContent="BGL";
+      const info=document.createElement("span");info.className="quick-report-counts";
+      for(const [label,key] of [["BGL AMT","bglAmount"],["BGL DEP","bglDeposit"]]){
+        const cell=document.createElement("span");cell.className="quick-report-orb";cell.dataset.label=label;
+        cell.textContent="₹"+rows.reduce((sum,e)=>sum+(Number(e[key])||0),0).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
+      }
+      card.append(title,info);grid.appendChild(card);
+    }
   }
   function openAssociateDetails(item,date,isBank=false) {
     const old=document.getElementById("asAssociateDetails");if(old)old.remove();
@@ -1237,7 +1254,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     }
     await window.shareQuickAssociateReport(item.name, date);
   }
-  document.addEventListener("click",e=>{const card=e.target.closest?.("#quickReportGrid .quick-report-card");if(!card)return;e.preventDefault();e.stopImmediatePropagation();openAssociateDetails({name:card.dataset.detailName||"BANK"},picker.value,card.classList.contains("quick-bank-card"));},true);
+  document.addEventListener("click",e=>{const card=e.target.closest?.("#quickReportGrid .quick-report-card:not(.quick-bgl-card)");if(!card)return;e.preventDefault();e.stopImmediatePropagation();openAssociateDetails({name:card.dataset.detailName||"BANK"},picker.value,card.classList.contains("quick-bank-card"));},true);
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
   searchInput?.addEventListener("input",()=>render(true));
   prev.addEventListener("click",()=>{reportPage=Math.max(0,reportPage-1);render(true);}); next.addEventListener("click",()=>{reportPage++;render(true);});
