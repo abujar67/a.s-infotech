@@ -2138,7 +2138,7 @@ function ensureAgentRegistered(agentName) {
 
   function renderCurrentNavigationTab(tabName) {
     const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", view: "tabView",
-      due: "tabDue", payment: "tabPayment", salary: "tabSalary", logs: "tabLogs" };
+      due: "tabDue", payment: "tabPayment", salary: "tabSalary", logs: "tabLogs", settings: "staffSettingsPanel" };
     const page = document.getElementById(pageIds[tabName] || "");
     if (!page || page.classList.contains("hidden")) return;
     if (navigationRenderedVersion.get(tabName) === navigationDataVersion) return;
@@ -2168,7 +2168,7 @@ function ensureAgentRegistered(agentName) {
   function switchMainTab(tabName, showStaffWelcome = false) {
     if (APP_MODE === "staff" && ["salary", "logs", "view"].includes(tabName)) tabName = "dashboard";
     const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", view: "tabView",
-      payment: "tabPayment", due: "tabDue", salary: "tabSalary", logs: "tabLogs" };
+      payment: "tabPayment", due: "tabDue", salary: "tabSalary", logs: "tabLogs", settings: "staffSettingsPanel" };
     const selectedPanel = document.getElementById(pageIds[tabName] || "");
     if (!showStaffWelcome && tabName !== "settings" &&
         selectedPanel && !selectedPanel.classList.contains("hidden")) return;
