@@ -1268,21 +1268,24 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
   searchInput?.addEventListener("input",()=>render(true));
   prev.addEventListener("click",()=>{reportPage=Math.max(0,reportPage-1);render(true);}); next.addEventListener("click",()=>{reportPage++;render(true);});
-  let reportCloudRefreshPending = false;
-  new MutationObserver(()=>{
-    if(!panel.classList.contains("hidden")) {
-      render(true);
-      if(!reportCloudRefreshPending && typeof window.refreshStaffReportCloudData === "function") {
-        reportCloudRefreshPending = true;
-        Promise.resolve(window.refreshStaffReportCloudData()).catch(error=>console.warn("Report refresh failed:",error)).finally(()=>{
-          reportCloudRefreshPending = false;
-          render(true);
-        });
-      }
-    }
-  }).observe(panel,{attributes:true,attributeFilter:["class"]});
-  window.addEventListener("resize",()=>render(true));
-  window.setInterval(()=>{if(!document.hidden)render(false);},3000);
+  // Match index.html: avoid blocking navigation with a forced full cloud reload.
+  let reportPaintQueued=false, reportPaintNeedsForce=false;
+  const queueReportPaint=(force=true)=>{
+    if(panel.classList.contains("hidden"))return;
+    reportPaintNeedsForce=reportPaintNeedsForce||force;
+    if(reportPaintQueued)return;
+    reportPaintQueued=true;
+    requestAnimationFrame(()=>window.setTimeout(()=>{
+      reportPaintQueued=false;
+      const shouldForce=reportPaintNeedsForce;
+      reportPaintNeedsForce=false;
+      if(!document.hidden&&!panel.classList.contains("hidden"))render(shouldForce);
+    },0));
+  };
+  new MutationObserver(()=>queueReportPaint(true)).observe(panel,{attributes:true,attributeFilter:["class"]});
+  window.addEventListener("as:records-changed",()=>queueReportPaint(true));
+  window.addEventListener("resize",()=>queueReportPaint(true));
+  window.setInterval(()=>{if(!document.hidden&&!panel.classList.contains("hidden"))queueReportPaint(false);},15000);
 })();
 </script>
 <script>
