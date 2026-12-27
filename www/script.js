@@ -1867,6 +1867,7 @@
       updateAuthUI();
       scheduleSyncIndicator();
       loginCompleted = true;
+      window.dispatchEvent(new Event("as:staff-auth-ready"));
     } catch (error) {
       cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
@@ -4384,6 +4385,20 @@ function handleAgentEntrySubmit(e) {
     const result=await callCloudApi("changeOwnPin",{oldPin,newPin});
     showToast(result.message||"PIN changed successfully.");
     return result;
+  };
+  // Update protection also works before login, when the device may still
+  // contain pending records from an earlier Staff session.
+  window.asUpdateSafety=async()=>{
+    const current=getCurrentStaff(),cached=readJSON(LOGIN_CACHE_PROFILE_KEY,null),profile=current||cached;
+    const authenticated=Boolean(current?.id&&cloudSessionStorage.getItem(CLOUD_SESSION_KEY));
+    const entries=profile?.id?pendingStaffEntryIds(readJSON(STORAGE_KEYS.ENTRIES,[]),readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]),profile).size:0;
+    const paymentMeta=readJSON(STAFF_PENDING_PAYMENT_KEY,{})||{};
+    const payments=Object.values(paymentMeta).reduce((n,ids)=>n+(Array.isArray(ids)?ids.length:0),0);
+    let bgl=null;
+    try{bgl=(await getBglQueueItems()).length;}catch{}
+    if(entries||payments)localStorage.setItem(CLOUD_SYNC_PENDING_KEY,"1");
+    const pending=localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1";
+    return {authenticated,entries,payments,bgl,needsSync:Boolean(pending||entries||payments||bgl===null||bgl>0||activeSyncTask||bglQueueWorkerRunning)};
   };
   window.asSettingsSync = async () => {
     if(!navigator.onLine)throw Error("Offline — connect and retry.");

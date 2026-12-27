@@ -8,6 +8,20 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
+<style id="mandatory-update-style">
+#mandatoryUpdateGate{display:none;box-sizing:border-box}
+html.as-update-lock #mandatoryUpdateGate{display:flex!important;position:fixed!important;inset:0!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:rgba(18,44,75,.76)!important;z-index:2147483000!important}
+html.as-update-lock .app-container{pointer-events:none!important;user-select:none!important}
+html.as-update-login #mainApp,html.as-update-login #bottomNav,html.as-update-login #staffProfile{visibility:hidden!important;pointer-events:none!important}
+#mandatoryUpdateGate .update-card{width:min(100%,360px);max-height:90dvh;overflow:auto;box-sizing:border-box;border:2px solid #a6c6e6;border-radius:22px;background:linear-gradient(145deg,#fff,#e4f1fe);box-shadow:0 12px 36px #102a4366;padding:22px 18px;text-align:center;color:#173c67}
+#mandatoryUpdateGate .update-brand{font:800 12px/1.2 Arial,sans-serif;letter-spacing:1px;color:#1b4e80;margin:0 0 10px}
+#mandatoryUpdateGate h2{font:900 21px/1.25 Arial,sans-serif;letter-spacing:.3px;color:#163b65;margin:0 0 12px}
+#mandatoryUpdateGate .update-versions{font:800 13px/1.35 Arial,sans-serif;padding:10px 5px;border:1px solid #b4d2ea;border-radius:10px;background:#f1f7ff;color:#125b9c}
+#mandatoryUpdateGate .update-message{font:600 13px/1.45 Arial,sans-serif;color:#284562;overflow-wrap:anywhere;margin:14px 0}
+#mandatoryUpdateGate .update-button{width:100%;min-height:45px;border:1px solid #74abe0;border-radius:12px;background:linear-gradient(145deg,#1ca0e6,#075ab7);box-shadow:inset 0 1px #fff8;color:#fff;font:900 14px/1.2 Arial,sans-serif;cursor:pointer}
+#mandatoryUpdateGate .update-button:disabled{opacity:.65;cursor:wait}
+</style>
+<script src="update-gate.js?v=2.2.19"></script>
 <style id="staff-sync-indicator-v2218">
 html body #operatorLogoutAction .header-logout-label::after{
  content:"";display:inline-block!important;flex:0 0 6px!important;width:6px!important;height:6px!important;border-radius:50%!important;margin-left:1px!important;background:#94a3b8!important;box-shadow:0 0 0 1px #fff!important;
@@ -446,7 +460,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.18";
+ const version="V2.2.19";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -636,6 +650,15 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 
 </head>
 <body>
+  <div id="mandatoryUpdateGate" hidden role="dialog" aria-modal="true" aria-labelledby="mandatoryUpdateTitle" aria-describedby="mandatoryUpdateMessage">
+    <div class="update-card">
+      <p class="update-brand">A.S. INFOTECH • STAFF APP</p>
+      <h2 id="mandatoryUpdateTitle">UPDATE REQUIRED</h2>
+      <div class="update-versions" id="mandatoryUpdateVersions">Checking version…</div>
+      <p class="update-message" id="mandatoryUpdateMessage" role="status" aria-live="polite">Checking the latest Staff App version…</p>
+      <button type="button" class="update-button" id="mandatoryUpdateButton" hidden>UPDATE NOW</button>
+    </div>
+  </div>
   <div class="app-container">
     <!-- Top Header -->
     <header class="app-header">
@@ -1111,11 +1134,11 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 </script>
 
 
-<script src="script.js?v=2.2.18"></script>
+<script src="script.js?v=2.2.19"></script>
 <script src="entry-scroll-fit.js?v=2.2.4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.18-sync-status').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.19-mandatory-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1359,7 +1382,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.18";let mode="",token=0;
+  const current="2.2.19";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
@@ -1397,28 +1420,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   async function apphealth(){const t=++token;draw("apphealth","◆ APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["API response",s.ms],["Database",s.db],["Local data",s.cache],["App status",s.status],["Page load",s.load],["API errors (last 20)",s.errors]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
   const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]}return false};
   async function applyStaffUpdate(v){
-    if(!navigator.onLine)throw Error("Connect to the internet first");
-    draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],"Checking pending data…");
-    await window.asSettingsSync();
-    if(pending())throw Error("Pending sync remains");
-    const reg=await navigator.serviceWorker?.getRegistration();
-    if(reg){
-      await reg.update();
-      const worker=reg.installing||reg.waiting;
-      if(worker&&worker.state!=="activated"&&worker.state!=="redundant"){
-        await new Promise(resolve=>{
-          let done=false,timer;
-          const finish=()=>{if(done)return;done=true;clearTimeout(timer);worker.removeEventListener("statechange",onState);resolve();};
-          const onState=()=>{if(worker.state==="activated"||worker.state==="redundant")finish();};
-          timer=setTimeout(finish,10000);
-          worker.addEventListener("statechange",onState);onState();
-        });
-      }
-    }
-    // Reload the same origin and launch path. No account, queue or site storage is cleared.
-    const next=new URL(location.href);
-    next.searchParams.set("appv",v+"-"+Date.now());
-    location.replace(next.toString());
+    if(!window.asMandatoryUpdate)throw Error("Update component is loading. Refresh and try again.");
+    await window.asMandatoryUpdate.request(v);
   }
   async function version(){const t=++token;draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Checking…"]]);try{const r=await fetch("./app-version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Version unavailable");const v=(await r.json()).version;if(!/^\d+\.\d+\.\d+$/.test(v))throw Error("Invalid version");if(t!==token||mode!=="update")return;const available=newer(v,current);draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],available?"New update available":newer(current,v)?"Server release is older than this app.":"You are up to date. Android manages the home-screen icon separately.",newer(current,v)?["CHECK AGAIN",version]:[available?"UPDATE NOW":"REFRESH APP",async()=>{try{await applyStaffUpdate(v)}catch(e){draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],e.message,["RETRY",version])}}]);}catch{if(t===token&&mode==="update")draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Unavailable"]],"Could not verify latest version.",["RETRY",version]);}}
   function security(note=""){draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Personal · 4 digits"]],note||"Change your own PIN securely. Admin can still reset it if forgotten.",["CHANGE PIN",changePin]);}
