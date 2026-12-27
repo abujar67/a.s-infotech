@@ -655,3 +655,38 @@ body[data-as-app-mode="staff"] #mainApp > .tab-panel {
     display:none!important;
   }
 }
+
+
+/* Identical approved Work Details chips for ASSOC and BANK only. */
+html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#agentWorkChips,#bankWorkChips) {
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  grid-auto-flow:column!important;gap:4px!important;align-items:stretch!important;
+  width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  background-image:none!important;box-shadow:none!important;overflow:visible!important;
+}
+html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#agentWorkChips,#bankWorkChips)::before,
+html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#agentWorkChips,#bankWorkChips)::after {
+  content:none!important;display:none!important;
+}
+html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#agentWorkChips,#bankWorkChips) > .chip-btn {
+  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:35px!important;min-height:35px!important;max-height:35px!important;
+  flex:none!important;margin:0!important;padding:0 1px!important;
+  border:1px solid #39a2dc!important;border-radius:8px!important;
+  background:linear-gradient(180deg,#fdfefe 0%,#def7ff 47%,#a0e1f4 100%)!important;
+  color:#14376a!important;-webkit-text-fill-color:#14376a!important;
+  font-size:clamp(9px,2.8vw,12px)!important;font-weight:800!important;
+  line-height:1!important;white-space:nowrap!important;text-align:center!important;
+  text-shadow:none!important;filter:none!important;transform:none!important;
+  box-shadow:inset 0 1px 2px #ffffffdc,0 1px 0 #85bfdc,0 2px 3px #30799a26!important;
+}
+html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#agentWorkChips,#bankWorkChips) > .chip-btn.selected {
+  background:linear-gradient(180deg,#5a98ff 0%,#1465ee 48%,#0844c4 100%)!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#1453db!important;
+  box-shadow:inset 0 1px 2px #ffffff88,0 1px 0 #1342a9,0 2px 3px #175ed73d!important;
+}
+html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#agentWorkChips,#bankWorkChips) > .chip-btn:active {
+  transform:translateY(1px)!important;
+}
