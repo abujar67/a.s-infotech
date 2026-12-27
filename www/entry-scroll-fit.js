@@ -54,7 +54,9 @@
     if (keyboard) revealField(field,viewport);
   }
   function schedule() {
-    if (!queued) { queued = true; requestAnimationFrame(update); }
+    // Keyboard resize can temporarily suspend animation frames. A coalesced
+    // task still updates the scroll container while the visual viewport moves.
+    if (!queued) { queued = true; window.setTimeout(update, 0); }
   }
   const observer = new MutationObserver(schedule);
   observer.observe(entry, { attributes:true, subtree:true, attributeFilter:["class","style","hidden"] });
