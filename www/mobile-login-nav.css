@@ -619,3 +619,39 @@ body[data-as-app-mode="staff"] #bottomNav .nav-item.active {
 body[data-as-app-mode="staff"] #mainApp > .tab-panel {
   transition:none!important;
 }
+
+
+/* Staff Entry only: move the forms closer to the header without shrinking
+   their controls. When the on-screen keyboard overlays the layout viewport,
+   use the measured visual viewport and keep the focused field scrollable. */
+@media (max-width:700px) {
+  html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) {
+    padding-top:1px!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry:not(.hidden) {
+    gap:3px!important;justify-content:flex-start!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker:has(~ .entry-form:not(.hidden)) {
+    padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker:has(~ .entry-form:not(.hidden)) .entry-type-grid {
+    margin-top:2px!important;margin-bottom:2px!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-form:not(.hidden) {
+    margin-top:0!important;margin-bottom:0!important;
+  }
+  html.entry-keyboard-open body .app-container.app-container:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) {
+    height:var(--entry-visible-height,100dvh)!important;
+    max-height:var(--entry-visible-height,100dvh)!important;
+    padding-bottom:0!important;overflow:hidden!important;
+  }
+  html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) {
+    overflow-y:auto!important;overscroll-behavior-y:contain;
+    scroll-padding-top:8px;scroll-padding-bottom:12px;
+    padding-bottom:12px!important;
+  }
+  html.entry-keyboard-open body .app-container.app-container:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)) #bottomNav,
+  html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > .desk-sync-footer {
+    display:none!important;
+  }
+}
