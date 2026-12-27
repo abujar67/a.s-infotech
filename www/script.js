@@ -3947,6 +3947,15 @@ function handleAgentEntrySubmit(e) {
     }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
   }
 
+  // Both table body and the fixed TOTAL row use this single value-based palette.
+  function weeklyPaymentValueCell(value,kind) {
+    const numeric=Number(value)||0;
+    const palette={previous:"#ff1738",amount:"#1672e8",paid:"#159447",waived:"#b88600",due:"#ff1738"};
+    const ink=numeric===0?"#000000":palette[kind]||"#000000";
+    const cls=kind==="due"?"payment-due-value":kind==="previous"?"payment-prev-value":"";
+    return '<td class="'+cls+'" style="text-align:center;color:'+ink+'!important;font-weight:'+(kind==="due"?900:800)+'">'+formatMoney(numeric)+'</td>';
+  }
+
   function renderPaymentTab() {
     const statsMap = getAgentStatsMap();
     // Payment UI must list only currently registered Associates. Historical
@@ -4050,18 +4059,18 @@ function handleAgentEntrySubmit(e) {
             <tbody>${visibleRows.length ? visibleRows.map((row,index) => `
               <tr>
                 <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
-                <td class="payment-prev-value" style="text-align:center;color:#b45309;font-weight:800">${formatMoney(row.previous)}</td>
-                <td style="text-align:center;color:#1672e8;font-weight:800">${formatMoney(row.amount)}</td>
-                <td style="text-align:center;color:#159447;font-weight:800">${formatMoney(row.paid)}</td>
-                <td style="text-align:center;color:#ed8a12;font-weight:800">${row.waived>0?formatMoney(row.waived):"₹0"}</td>
-                <td class="payment-due-value" style="text-align:center;color:#ff1738;font-weight:900">${row.due>0?formatMoney(row.due):"₹0"}</td>
+                ${weeklyPaymentValueCell(row.previous,"previous")}
+                ${weeklyPaymentValueCell(row.amount,"amount")}
+                ${weeklyPaymentValueCell(row.paid,"paid")}
+                ${weeklyPaymentValueCell(row.waived,"waived")}
+                ${weeklyPaymentValueCell(row.due,"due")}
               </tr>`).join("") : '<tr class="payment-empty-row"><td colspan="6" style="text-align:center">No weekly activity found.</td></tr>'}</tbody>
           </table>
         </div>
         <div class="payment-weekly-total" role="group" aria-label="Weekly totals from ${week.start} to ${week.end}">
           <table class="payment-total-table" aria-label="Weekly aggregate for all associates">
             <colgroup><col style="width:28%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"></colgroup>
-            <tbody><tr><th scope="row">TOTAL</th><td>${formatMoney(weeklyTotals.previous)}</td><td>${formatMoney(weeklyTotals.amount)}</td><td>${formatMoney(weeklyTotals.paid)}</td><td>${formatMoney(weeklyTotals.waived)}</td><td>${formatMoney(weeklyTotals.due)}</td></tr></tbody>
+            <tbody><tr><th scope="row">TOTAL</th>${weeklyPaymentValueCell(weeklyTotals.previous,"previous")}${weeklyPaymentValueCell(weeklyTotals.amount,"amount")}${weeklyPaymentValueCell(weeklyTotals.paid,"paid")}${weeklyPaymentValueCell(weeklyTotals.waived,"waived")}${weeklyPaymentValueCell(weeklyTotals.due,"due")}</tr></tbody>
           </table>
         </div>`;
     }

@@ -35,7 +35,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.10"), name + ": release not updated");
+  check(source.includes("V2.2.11"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -62,10 +62,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.10-opening-due") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.11-payment-colors") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.10" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.11" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -344,8 +344,14 @@ const openingRows=historyFn([{...historyAssociate,entries:[{dateKey:"2027-01-02"
  historyPayment("2027-01-04","payment",150,{bankName:"Fixture Bank",branchName:"Fixture Branch"})
 ],{start:"2027-01-04",end:"2027-01-10"},{before:"2027-01-01"});
 check(openingRows[0].previous===400&&openingRows[0].amount===250&&openingRows[0].paid===150&&openingRows[0].due===500,"Opening due / carry / weekly payment calculation incorrect");
-check(js.includes('formatMoney(weeklyTotals.previous)')&&js.includes('colspan="6"')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Six-column history or totals missing");
+check(js.includes('weeklyPaymentValueCell(weeklyTotals.previous,"previous")')&&js.includes('colspan="6"')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Six-column history or totals missing");
 check(html.includes('if(headers.length!==6||cells.length!==6)return;')&&html.includes('payment-six-column-v2210')&&html.includes('asFitWeeklyPaymentCell'),"Six-column alignment or small screen fitting missing");
 
-console.log("V2.2.10 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+const colorCell=vm.runInNewContext(extract("weeklyPaymentValueCell")+"\nweeklyPaymentValueCell;",{formatMoney:n=>"₹"+n});
+for(const [kind,ink] of [["previous","#ff1738"],["amount","#1672e8"],["paid","#159447"],["waived","#b88600"],["due","#ff1738"]]){
+ check(colorCell(0,kind).includes("color:#000000!important"),"Zero "+kind+" not black");
+ check(colorCell(100,kind).includes("color:"+ink+"!important"),"Positive "+kind+" wrong color");
+ check(js.includes('weeklyPaymentValueCell(row.'+kind+',"'+kind+'")')&&js.includes('weeklyPaymentValueCell(weeklyTotals.'+kind+',"'+kind+'")'),"Body/footer color renderer differs for "+kind);
+}
+console.log("V2.2.11 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
