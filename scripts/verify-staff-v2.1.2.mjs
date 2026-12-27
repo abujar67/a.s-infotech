@@ -35,7 +35,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.4"), name + ": release not updated");
+  check(source.includes("V2.2.5"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -62,10 +62,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("2.2.4") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.5-due") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=2.2.4"), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "script.js" ? "2.2.5" : "2.2.4")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -123,6 +123,7 @@ const loadCloudPages = vm.runInNewContext(extract("loadCloudPages") + "\nloadClo
   APP_MODE:"staff", Date, Promise,
   todayDateKey: ()=>"2026-12-26",
   callCloudApi: async (action,payload)=>{
+    if(action==="associateDueCarry")return {success:true,before:"2026-12-20",rows:[]};
     assert.equal(action,"loadPage");
     const items = rows[payload.collection];
     assert.ok(items, "Staff requested an Admin-only collection");
@@ -134,6 +135,7 @@ const loadCloudPages = vm.runInNewContext(extract("loadCloudPages") + "\nloadClo
 });
 const loaded = await loadCloudPages({staffOnly:true});
 check(loaded.entries.length === 1103, "Cloud pagination dropped Staff rows");
+check(loaded.dueCarry && loaded.dueCarry.before==="2026-12-20" && loaded.dueCarry.rows.length===0, "Staff missing verified carry snapshot");
 check(loaded.staff.length === 1 && loaded.payments.length === 1, "Cloud collections mismatch");
 check(Object.keys(loaded.agents).length === 1, "Associate registry missing");
 check(requested.filter(x=>x === "entries").length === 3, "Cloud pagination did not advance");
@@ -221,4 +223,29 @@ for (const source of [html,staff]) {
 }
 check(read("www/mobile-login-nav.css").includes("touch-action: manipulation"),
       "Fast tap handling missing");
-console.log("V2.2.4 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
+// Lifetime Due regression: never charge settled work through Dec 27;
+// carry later unpaid amounts across a month and seven-day cache boundary.
+const dueSource=js.slice(js.indexOf("  const ASSOCIATE_DUE_START_DATE"),js.indexOf("  function getEntryAmount("));
+const fixtureProfile={role:"STAFF",id:"fixture",bankName:"UNION BANK OF INDIA",branchName:"SURI"};
+const fixtureScope=JSON.stringify([fixtureProfile.role,fixtureProfile.id,fixtureProfile.bankName,fixtureProfile.branchName]);
+const entry=(id,dateKey,status="Executed")=>({id,dateKey,type:"agent",agentName:"TEST-ALPHA",status,bankName:fixtureProfile.bankName,branchName:fixtureProfile.branchName});
+const settlement=(dateKey,amount,type="payment")=>({dateKey,agentName:"TEST-ALPHA",amount,type,waivedAmount:type==="waiver"?amount:0,bankName:fixtureProfile.bankName,branchName:fixtureProfile.branchName});
+const prior=[{agentName:"TEST-ALPHA",dateKey:"2026-12-28",executed:1,rejected:1,paid:100,waived:50}];
+function dueAt(today,entries,payments,carry,before){
+  const local={agents:{"test-alpha":{name:"TEST-ALPHA",rate:250}},entries,payments,carry:{scope:fixtureScope,before,rows:carry,verifiedAt:today}};
+  const stats=vm.runInNewContext(dueSource+"\ngetAgentStatsMap();", {
+    APP_MODE:"staff", STORAGE_KEYS:{AGENTS:"agents",ENTRIES:"entries",PAYMENTS:"payments",ASSOCIATE_DUE_CARRY:"carry"},
+    normalizeKey:value=>String(value||"").trim().toLowerCase(),readJSON:(key,fallback)=>local[key]??fallback,
+    getCurrentStaff:()=>fixtureProfile,LOGIN_CACHE_PROFILE_KEY:"profile",todayDateKey:()=>today,
+    dateKeyForDate:d=>d.toISOString().slice(0,10),snapshotScope:p=>JSON.stringify([p.role,p.id,p.bankName,p.branchName])
+  });
+  return stats["test-alpha"].dueAmount;
+}
+check(dueAt("2026-12-27",[entry("old","2026-12-27")],[],[],"2026-12-21")===0,"Old settled entries charged");
+check(dueAt("2026-12-28",[entry("new","2026-12-28"),entry("rej","2026-12-28","Rejected")],[settlement("2026-12-28",100),settlement("2026-12-28",50,"waiver")],[],"2026-12-22")===100,"Partial payment and waiver not counted");
+check(dueAt("2027-01-01",[],[],prior,"2027-01-01")===100,"Due dropped at month rollover");
+check(dueAt("2027-01-08",[],[],prior,"2027-01-02")===100,"Due dropped at week rollover");
+check(dueAt("2027-01-08",[],[settlement("2027-01-07",100)],prior,"2027-01-02")===0,"Carry settlement not applied");
+
+console.log("V2.2.5 Staff static and isolated behavior checks passed (" + verified + " assertions).");
