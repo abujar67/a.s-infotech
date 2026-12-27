@@ -35,7 +35,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.9"), name + ": release not updated");
+  check(source.includes("V2.2.10"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -62,10 +62,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.9-payment") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.10-opening-due") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.9" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.10" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -329,15 +329,23 @@ const historyRows=historyFn([historyAssociate],{},[
  historyPayment("2026-12-20","payment",500),historyPayment("2026-12-28","payment",600),
  historyPayment("2026-12-26","payment",999,{testOnly:true})
 ],{start:"2026-12-21",end:"2026-12-27"},{before:"2026-12-21"});
-check(historyRows.length===1&&historyRows[0].amount===250&&historyRows[0].paid===120&&historyRows[0].waived===30&&historyRows[0].due===0,"Settled week's actual paid/waive history lost");
+check(historyRows.length===1&&historyRows[0].previous===0&&historyRows[0].amount===250&&historyRows[0].paid===120&&historyRows[0].waived===30&&historyRows[0].due===0,"Settled week's actual paid/waive history lost");
 const paymentOnly=historyFn([{...historyAssociate,entries:[]}],{},[historyPayment("2026-12-25","payment",70)],{start:"2026-12-21",end:"2026-12-27"},{before:"2026-12-21"});
 check(paymentOnly.length===1&&paymentOnly[0].paid===70,"Payment-only associate missing from weekly history");
 const nextRows=historyFn([{...historyAssociate,entries:[],carry:[{dateKey:"2026-12-28",executed:1,paid:100,waived:50}],dueAmount:100}],{},[
  historyPayment("2026-12-28","payment",100),historyPayment("2027-01-01","payment",30)
 ],{start:"2026-12-28",end:"2027-01-03"},{before:"2027-01-01"});
-check(nextRows[0].paid===130&&nextRows[0].waived===50&&nextRows[0].amount===250&&nextRows[0].due===100,"Weekly carry double-counted or lifetime due overwritten");
+check(nextRows[0].previous===0&&nextRows[0].paid===130&&nextRows[0].waived===50&&nextRows[0].amount===250&&nextRows[0].due===100,"Weekly carry double-counted or lifetime due overwritten");
 const oldBalanceRows=historyFn([{...historyAssociate,entries:[],dueAmount:100}],{},[],{start:"2027-01-04",end:"2027-01-10"},{before:"2027-01-02"});
 check(oldBalanceRows.length===1&&oldBalanceRows[0].paid===0&&oldBalanceRows[0].due===100,"Unpaid associate dropped in later week");
 
-console.log("V2.2.9 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+const openingRows=historyFn([{...historyAssociate,entries:[{dateKey:"2027-01-02",status:"Executed"},{dateKey:"2027-01-04",status:"Executed"}],carry:[{dateKey:"2026-12-28",executed:2,paid:100,waived:50}],dueAmount:500}],{},[
+ historyPayment("2027-01-02","payment",200,{bankName:"Fixture Bank",branchName:"Fixture Branch"}),
+ historyPayment("2027-01-04","payment",150,{bankName:"Fixture Bank",branchName:"Fixture Branch"})
+],{start:"2027-01-04",end:"2027-01-10"},{before:"2027-01-01"});
+check(openingRows[0].previous===400&&openingRows[0].amount===250&&openingRows[0].paid===150&&openingRows[0].due===500,"Opening due / carry / weekly payment calculation incorrect");
+check(js.includes('formatMoney(weeklyTotals.previous)')&&js.includes('colspan="6"')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Six-column history or totals missing");
+check(html.includes('if(headers.length!==6||cells.length!==6)return;')&&html.includes('payment-six-column-v2210')&&html.includes('asFitWeeklyPaymentCell'),"Six-column alignment or small screen fitting missing");
+
+console.log("V2.2.10 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 

@@ -3926,8 +3926,24 @@ function handleAgentEntrySubmit(e) {
       const payments = weekPayments.filter(p=>normalizeKey(p.agentName||p.associateName||p.agentKey)===normalizeKey(a.name));
       const paid = payments.filter(p=>normalizeKey(p.type)!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.paid)||0),0);
       const waived = payments.filter(p=>normalizeKey(p.type)==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount??p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.waived)||0),0);
-      // Display weekly activity, but the Due column and inclusion are Lifetime Due.
-      return {name:a.name,amount:work,paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:currentEntries.length>0||payments.length>0||older.length>0||a.dueAmount>0};
+      // Opening Due uses exactly the lifetime ledger's eligible activity
+      // before Monday. The historical weekly Paid/Waive display stays separate.
+      const priorCarry=(a.carry||[]).filter(r=>r.dateKey>=ASSOCIATE_DUE_START_DATE&&r.dateKey<week.start);
+      const priorWork=a.entries.filter(e=>{
+        const day=recordDateKey(e);
+        return day>=ASSOCIATE_DUE_START_DATE && day<week.start && normalizeKey(e.status)==="executed";
+      }).length*a.rate+priorCarry.reduce((sum,r)=>sum+(Number(r.executed)||0)*a.rate,0);
+      const priorPayments=allPayments.filter(p=>{
+        const day=recordDateKey(p);
+        return p.testOnly!==true && day>=ASSOCIATE_DUE_START_DATE && day<week.start &&
+          (!carryState.before||day>=carryState.before) &&
+          Boolean((p.bankName||p.bank)&&(p.branchName||p.branch)) &&
+          normalizeKey(p.agentName||p.associateName||p.agentKey)===normalizeKey(a.name);
+      });
+      const priorSettled=priorPayments.reduce((sum,p)=>sum+(normalizeKey(p.type)==="waiver"?Math.max(0,Number(p.waivedAmount??p.amount)||0):Math.max(0,Number(p.amount)||0)),0)+priorCarry.reduce((sum,r)=>sum+(Number(r.paid)||0)+(Number(r.waived)||0),0);
+      const previous=Math.max(0,priorWork-priorSettled);
+      // Display weekly activity, but the final Due and inclusion are Lifetime Due.
+      return {name:a.name,previous,amount:work,paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:currentEntries.length>0||payments.length>0||older.length>0||previous>0||a.dueAmount>0};
     }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
   }
 
@@ -4020,31 +4036,32 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("paymentCombinedPager")?.remove();
     const visibleRows = combinedRows;
     const weeklyTotals = visibleRows.reduce((sum,row)=>({
-      amount:sum.amount+row.amount,paid:sum.paid+row.paid,
+      previous:sum.previous+row.previous,amount:sum.amount+row.amount,paid:sum.paid+row.paid,
       waived:sum.waived+row.waived,due:sum.due+row.due
-    }),{amount:0,paid:0,waived:0,due:0});
+    }),{previous:0,amount:0,paid:0,waived:0,due:0});
     if (historyEl) {
       historyEl.classList.remove("payment-mini-grid");
       historyEl.style.display = "block";
       historyEl.innerHTML = `
         <div class="payment-table-wrap">
           <table class="payment-data-table" style="width:100%;table-layout:fixed;border-collapse:collapse">
-            <colgroup><col style="width:34%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"></colgroup>
-            <thead><tr><th style="text-align:center!important;padding-left:0">Name</th><th style="text-align:center">Amt.</th><th style="text-align:center">Paid</th><th style="text-align:center">Waive</th><th style="text-align:center">Due</th></tr></thead>
+            <colgroup><col style="width:28%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"></colgroup>
+            <thead><tr><th style="text-align:center!important;padding-left:0">Name</th><th title="Previous Due">P.Due</th><th title="This Week Amount">Amt.</th><th>Paid</th><th>Waive</th><th title="Total Due">T.Due</th></tr></thead>
             <tbody>${visibleRows.length ? visibleRows.map((row,index) => `
               <tr>
                 <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
+                <td class="payment-prev-value" style="text-align:center;color:#b45309;font-weight:800">${formatMoney(row.previous)}</td>
                 <td style="text-align:center;color:#1672e8;font-weight:800">${formatMoney(row.amount)}</td>
                 <td style="text-align:center;color:#159447;font-weight:800">${formatMoney(row.paid)}</td>
                 <td style="text-align:center;color:#ed8a12;font-weight:800">${row.waived>0?formatMoney(row.waived):"₹0"}</td>
                 <td class="payment-due-value" style="text-align:center;color:#ff1738;font-weight:900">${row.due>0?formatMoney(row.due):"₹0"}</td>
-              </tr>`).join("") : '<tr class="payment-empty-row"><td colspan="5" style="text-align:center">No weekly activity found.</td></tr>'}</tbody>
+              </tr>`).join("") : '<tr class="payment-empty-row"><td colspan="6" style="text-align:center">No weekly activity found.</td></tr>'}</tbody>
           </table>
         </div>
         <div class="payment-weekly-total" role="group" aria-label="Weekly totals from ${week.start} to ${week.end}">
           <table class="payment-total-table" aria-label="Weekly aggregate for all associates">
-            <colgroup><col style="width:34%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"><col style="width:16.5%"></colgroup>
-            <tbody><tr><th scope="row">TOTAL</th><td>${formatMoney(weeklyTotals.amount)}</td><td>${formatMoney(weeklyTotals.paid)}</td><td>${formatMoney(weeklyTotals.waived)}</td><td>${formatMoney(weeklyTotals.due)}</td></tr></tbody>
+            <colgroup><col style="width:28%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"><col style="width:14.4%"></colgroup>
+            <tbody><tr><th scope="row">TOTAL</th><td>${formatMoney(weeklyTotals.previous)}</td><td>${formatMoney(weeklyTotals.amount)}</td><td>${formatMoney(weeklyTotals.paid)}</td><td>${formatMoney(weeklyTotals.waived)}</td><td>${formatMoney(weeklyTotals.due)}</td></tr></tbody>
           </table>
         </div>`;
     }
@@ -4056,7 +4073,7 @@ function handleAgentEntrySubmit(e) {
         const available=wrap.clientHeight||historyEl.clientHeight;
         const rows=Math.max(1,visibleRows.length+1);
         const rowHeight=Math.max(18,Math.min(28,Math.floor(available/Math.min(rows,8))));
-        const font=Math.max(9,Math.min(11,rowHeight*.52));
+        const font=Math.max(8,Math.min(10,rowHeight*.46));
         table.querySelectorAll("td,th").forEach(cell=>{
           cell.style.setProperty("font-size",font+"px","important");
           cell.style.setProperty("padding-top","0","important");
@@ -4064,6 +4081,7 @@ function handleAgentEntrySubmit(e) {
           cell.style.setProperty("white-space","nowrap","important");
           cell.style.setProperty("overflow","hidden","important");
           cell.style.setProperty("text-overflow","ellipsis","important");
+          window.asFitWeeklyPaymentCell?.(cell,font);
         });
       };
       historyEl.__weeklyFitObserver?.disconnect();
