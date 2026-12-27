@@ -8,18 +8,16 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=crystal5" />
   <title>AS Aadhaar Desk</title>
-  <link rel="stylesheet" href="style.css?v=2.2.4" />
-  <link rel="stylesheet" href="ui-refresh.css?v=2.2.4" />
-  <link rel="stylesheet" href="crystal.css?v=2.2.4" />
-  <link rel="stylesheet" href="deep-crystal.css?v=2.2.4" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.4" />
+  <link rel="stylesheet" href="style.css?v=2.2.7" />
+  <link rel="stylesheet" href="ui-refresh.css?v=2.2.7" />
+  <link rel="stylesheet" href="crystal.css?v=2.2.7" />
+  <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.7" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
     @media(max-width:480px){html body #loginSection img.login-brand-logo{width:96px!important;height:96px!important;}}
   </style>
-  <script src="vendor/html2canvas.js"></script>
-  <script src="vendor/jspdf.umd.min.js"></script>
 <style>
 
 html:has(#mainApp:not(.hidden) #tabDue:not(.hidden)),
@@ -78,13 +76,9 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLo
     margin-right:calc(50% - 50vw)!important;
   }
 }
-#adminPanelModal #closeAdminPanelBtn { display:none!important; }
-#adminPanelModal #adminHeaderRefresh {
-  margin-left:auto!important; border:1px solid #7bc6ff!important; border-radius:10px!important;
-  padding:7px 10px!important; background:#086fc5!important; color:#fff!important;
-  font-size:12px!important; font-weight:850!important; cursor:pointer!important;
-}
-#adminTabSettings #adminSettingsLogout { margin:8px 0!important; color:#c52b3c!important; }
+
+
+
 </style>
 <style>
 
@@ -441,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.6";
+ const version="V2.2.7";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -618,7 +612,7 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
     <header class="app-header">
       <div class="brand-wrap">
         <button id="brandAction" class="brand-action" type="button" aria-label="Open Admin">
-          <img id="brandLogo" src="file_00000000a2b8920a8ca8a83ac3413106.png" alt="AS" class="brand-logo" />
+          <img id="brandLogo" src="staff-logo.webp" alt="AS" class="brand-logo" />
         </button>
         <div class="brand-text">
           <h1 id="brandHeading">AS INFOTECH</h1>
@@ -645,7 +639,7 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
     <section id="loginSection" class="screen-section">
       <div class="card login-card">
         <div class="login-brand">
-          <img src="file_00000000a2b8920a8ca8a83ac3413106.png" alt="AS Aadhaar Desk Logo" class="login-brand-logo" />
+          <img src="staff-logo.webp" alt="AS Aadhaar Desk Logo" class="login-brand-logo" />
           <div class="login-brand-name">AS AADHAAR DESK</div>
           <div class="login-brand-tagline">AADHAAR DATA ENTRY PORTAL</div>
         </div>
@@ -708,7 +702,7 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
       <!-- Staff welcome home shown immediately after a successful staff login -->
       <section id="staffWelcomeScreen" class="staff-welcome-screen hidden" aria-label="Staff welcome">
         <div class="staff-welcome-content">
-          <img src="file_00000000a2b8920a8ca8a83ac3413106.png" alt="AS Aadhaar Desk Logo" class="staff-welcome-logo" />
+          <img src="staff-logo.webp" alt="AS Aadhaar Desk Logo" class="staff-welcome-logo" />
           <div class="staff-welcome-kicker">AS INFOTECH PRESENTS</div>
           <div class="staff-welcome-word">WELCOME</div>
           <h2 id="staffWelcomeName" class="staff-welcome-name">Welcome</h2>
@@ -1088,11 +1082,11 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
 </script>
 
 
-<script src="script.js?v=2.2.6"></script>
+<script src="script.js?v=2.2.7"></script>
 <script src="entry-scroll-fit.js?v=2.2.4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.6-staff-pin').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.7-clean').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1327,7 +1321,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.6";let mode="",token=0;
+  const current="2.2.7";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
@@ -1406,5 +1400,6 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 
 <script>(()=>{const f=document.getElementById("bglSlipFile"),l=document.getElementById("bglSlipLabel");if(!f||!l)return;const update=()=>{const name=f.files?.[0]?.name||"Slip Photo";if(l.textContent!==name){l.textContent=name;l.title=name;}};f.addEventListener("change",update);f.form?.addEventListener("reset",()=>setTimeout(update,0));window.addEventListener("pageshow",update);f.addEventListener("focus",update);update();})();</script><script>(()=>{const p=document.getElementById("loginPin");if(!p)return;const t=document.createElement("div");t.className="crystal-pin-tiles";t.setAttribute("aria-hidden","true");t.innerHTML=['#168cff','#e23cbd','#19bb78','#ff9a25'].map(c=>'<i style="--gem:'+c+'"></i>').join('');p.parentNode.appendChild(t);const draw=()=>Array.from(t.children).forEach((e,i)=>e.classList.toggle("filled",i<p.value.length));p.addEventListener("input",draw);document.addEventListener("click",e=>{if(e.target.closest?.("#loginSection"))requestAnimationFrame(draw)},true);p.addEventListener("focus",draw);window.addEventListener("pageshow",draw);draw();})();</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.ready.then(r=>r.update()).catch(()=>{});}</script></body>
 </html>
+
 
 

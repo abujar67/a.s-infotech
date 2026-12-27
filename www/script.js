@@ -57,7 +57,7 @@
     ASSOCIATE_DUE_CARRY: "as_associate_due_carry_v1"
   };
 
-  const D1_API_URL = "https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
+  const SUPABASE_API_URL = "https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_b9YLHw8mtMsks_2RMGtTZQ_dRTCZKuY";
   const CLOUD_SESSION_KEY = "as_cloud_session";
   const cloudSessionStorage = APP_MODE === "staff" ? localStorage : sessionStorage;
@@ -127,10 +127,10 @@
       try {
         localStorage.setItem(key, serialized);
       } catch (_) {
-        // Keep the app usable even on very small browser quotas. D1 remains
+        // Keep the app usable even on very small browser quotas. Supabase remains
         // the source of truth and can repopulate the cache on the next refresh.
         localStorage.removeItem(key);
-        console.warn("Entry cache exceeded browser quota; using D1 on next refresh.");
+        console.warn("Entry cache exceeded browser quota; using Supabase on next refresh.");
       }
     }
     if (CLOUD_SYNC_DATA_KEYS.has(key)) navigationDataVersion++;
@@ -151,14 +151,14 @@
     const quota = /quota|limit exceeded|too many requests|429|d1.*(read|write)/.test(message);
     const count = Math.min(8, Number(localStorage.getItem(CLOUD_RETRY_COUNT_KEY) || 0) + 1);
     localStorage.setItem(CLOUD_RETRY_COUNT_KEY, String(count));
-    // Avoid hammering D1 after a daily quota or service failure.
+    // Avoid hammering Supabase after a daily quota or service failure.
     return quota ? 15 * 60000 : Math.min(15 * 60000, 15000 * Math.pow(2, count - 1));
   }
 
   function queueCloudAutoSync(delay = 1400) {
     if (!cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
-    renderAdminCloudSyncStatus();
+    
     if (!navigator.onLine) return;
     const wait = Math.max(delay, Number(localStorage.getItem(CLOUD_RETRY_AT_KEY) || 0) - Date.now(), 0);
     if (cloudAutoSyncTimer) window.clearTimeout(cloudAutoSyncTimer);
@@ -178,13 +178,13 @@
       await syncAppData({ silent: true });
       localStorage.removeItem(CLOUD_RETRY_AT_KEY);
       localStorage.removeItem(CLOUD_RETRY_COUNT_KEY);
-      renderAdminCloudSyncStatus();
+      
     } catch (error) {
       console.warn("Automatic cloud sync is pending:", error);
       localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
       const delay = cloudRetryDelay(error);
       localStorage.setItem(CLOUD_RETRY_AT_KEY, String(Date.now() + delay));
-      renderAdminCloudSyncStatus();
+      
     } finally {
       cloudAutoSyncInFlight = false;
     }
@@ -269,50 +269,7 @@
     put("perfStorageMonitor",storageHtml+'<div><small>Browser quota</small><strong>Checking…</strong></div>');
   }
 
-  async function generateSystemHealthReport() {
-    const overall=document.getElementById("systemHealthOverall");
-    const checks=document.getElementById("systemHealthChecks");
-    const stamp=document.getElementById("systemHealthTimestamp");
-    if(!overall||!checks)return;
-    overall.textContent="Checking system…";
-    const rows=[];
-    const add=(name,status,detail)=>rows.push({name,status,detail});
-    add("App Interface","PASS","Core page is running in this browser.");
-    add("Internet Connection",navigator.onLine?"PASS":"WARN",navigator.onLine?"Browser reports online.":"Device is currently offline.");
-    const api=readPerformanceHistory(), latest=api[api.length-1];
-    add("Cloud API",!navigator.onLine?"WARN":!latest?"PENDING":latest.ok?"PASS":"WARN",!latest?"No recent Cloud API result is available yet.":(latest.ok?"Last observed request succeeded. ":"Last observed request failed. ")+(latest.durationMs/1000).toFixed(2)+"s · "+latest.action);
-    let parseIssues=0,checkedKeys=0;
-    Object.keys(STORAGE_KEYS||{}).forEach(k=>{checkedKeys++;try{const raw=localStorage.getItem(STORAGE_KEYS[k]);if(raw!==null)JSON.parse(raw);}catch(_e){parseIssues++;}});
-    add("Local Data Cache",parseIssues?"WARN":"PASS",checkedKeys+" storage categories checked; "+parseIssues+" invalid JSON value(s).");
-    const errors=readPerfList(PERFORMANCE_ERROR_KEY,30);
-    add("Browser Error Log",errors.length?"WARN":"PASS",errors.length?errors.length+" captured browser error(s) in local history.":"No captured browser errors in local history.");
-    let storageDetail="Browser storage estimate unavailable.",storageStatus="PENDING",usagePercent=null;
-    try{
-      if(navigator.storage&&navigator.storage.estimate){
-        const est=await navigator.storage.estimate();
-        const used=est.usage||0,quota=est.quota||0,ratio=quota?used/quota:0;
-        usagePercent=quota?Math.min(100,Math.ceil(ratio*100)):null;
-        storageStatus=usagePercent===null?"PENDING":usagePercent>=70?"WARN":"PASS";
-        storageDetail="Browser storage used "+(used/1048576).toFixed(2)+" MB of "+(quota/1048576).toFixed(1)+" MB.";
-      }
-    }catch(_e){storageStatus="WARN";storageDetail="Could not read browser storage estimate.";}
-    add("Browser Storage",storageStatus,storageDetail);
-    const bad=rows.filter(x=>x.status==="WARN").length,pending=rows.filter(x=>x.status==="PENDING").length;
-    overall.className="system-health-overall "+(bad?"health-warn":pending?"health-pending":"health-good");
-    overall.textContent=bad?"ATTENTION REQUIRED · "+bad+" item(s)":pending?"PARTIAL REPORT · "+pending+" check(s) pending":"SYSTEM CHECK LOOKS GOOD";
-    checks.innerHTML=rows.map(x=>'<div class="system-health-row"><span><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.detail)+'</small></span><b class="'+(x.status==="PASS"?"is-good":x.status==="WARN"?"is-error":"health-pending-text")+'">'+x.status+'</b></div>').join("");
-    const usageColor=p=>p<=40?"#16a34a":p<=69?"#2563eb":p<=89?"#eab308":"#dc2626";
-    checks.insertAdjacentHTML("beforeend",'<div id="providerUsageMonitor" class="system-health-row" style="display:block">Cloudflare usage: checking…</div>');
-    const usageHost=document.getElementById("providerUsageMonitor");
-    try{
-      const res=await fetch("/api/usage-monitor",{method:"POST",headers:{Authorization:"Bearer "+cloudSessionStorage.getItem(CLOUD_SESSION_KEY)}});
-      const usage=await res.json();
-      if(!res.ok||!usage.success)throw new Error("Unavailable");
-      if(!usage.configured)usageHost.textContent="Cloudflare usage: API credentials not configured.";
-      else usageHost.innerHTML='<strong>Cloudflare · Account-wide UTC day</strong>'+usage.metrics.map(m=>{const p=m.limit>0?Math.ceil(100*m.used/m.limit):0;const status=p>=90?'CRITICAL WARNING':p>=70?'WARNING':'';return '<div style="margin:10px 0"><small>'+escapeHtml(m.name)+'</small><strong style="display:block;color:'+usageColor(p)+'">'+Number(m.used).toLocaleString()+' / '+Number(m.limit).toLocaleString()+' · '+p+'%</strong>'+(status?'<strong role="alert" style="display:block;color:'+usageColor(p)+'">'+status+(p>=90?' · D1 limit nearly exhausted. Entry may remain Pending Cloud Sync.':' · Monitor remaining quota.')+'</strong>':'')+'<div style="height:8px;background:#555;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+usageColor(p)+'"></div></div></div>';}).join("")+(usage.unavailable||[]).map(s=>'<small style="display:block">'+escapeHtml(s)+'</small>').join('')+'<small>Provider analytics may be delayed.</small>';
-    }catch{usageHost.textContent="Cloudflare usage unavailable; check configuration.";}
-    if(stamp)stamp.textContent="Generated: "+new Date().toLocaleString()+" · Device-side diagnostics only.";
-  }
+
   // Extra monitor panels are rendered alongside the core measurements.
   function snapshotScope(profile) {
     return JSON.stringify([profile?.role || "", profile?.id || "", profile?.bankName || "", profile?.branchName || ""]);
@@ -371,9 +328,9 @@
       let after = "";
       do {
         const page = await callCloudApi("loadPage", { collection: name, after, ...(range ? { range } : {}), ...(options.fromDate && name === "entries" ? { fromDate: options.fromDate } : {}) });
-        if (!Array.isArray(page.rows)) throw new Error("Invalid D1 data page.");
+        if (!Array.isArray(page.rows)) throw new Error("Invalid Supabase data page.");
         list.push(...page.rows);
-        if (page.next && page.next === after) throw new Error("D1 pagination did not advance.");
+        if (page.next && page.next === after) throw new Error("Supabase pagination did not advance.");
         after = page.next || "";
       } while (after);
       return list;
@@ -384,7 +341,7 @@
         let list;
         if (name === "entries" && !options.staffOnly) {
           const plan = await callCloudApi("loadPagePlan", {});
-          if (!Array.isArray(plan.ranges) || !plan.ranges.length) throw new Error("Invalid D1 page plan.");
+          if (!Array.isArray(plan.ranges) || !plan.ranges.length) throw new Error("Invalid Supabase page plan.");
           list = (await Promise.all(plan.ranges.map(range => readPages(name, range)))).flat();
         } else {
           list = await readPages(name);
@@ -421,7 +378,7 @@
     const apiStartedAt = performance.now();
     let response;
     try {
-      response = await fetch(D1_API_URL, {
+      response = await fetch(SUPABASE_API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -448,7 +405,7 @@
       const responseText = await response.text();
       result = responseText ? JSON.parse(responseText) : null;
     } catch (_) {
-      throw new Error("D1 service returned a non-JSON response (HTTP " + response.status + "). Please retry; local work remains saved.");
+      throw new Error("Supabase service returned a non-JSON response (HTTP " + response.status + "). Please retry; local work remains saved.");
     }
     if (!response.ok || !result || result.success !== true) {
       if (action !== "login" && response.status === 401 && APP_MODE === "staff") {
@@ -457,14 +414,14 @@
         staffDataLoadedForSession = false;
         updateAuthUI();
       }
-      throw new Error(result && result.message ? result.message : "D1 service rejected the request (HTTP " + response.status + ").");
+      throw new Error(result && result.message ? result.message : "Supabase service rejected the request (HTTP " + response.status + ").");
     }
     return result;
   }
 
   function reportCloudSyncError(error) {
     const message = String(error && error.message ? error.message : error || "Unknown cloud sync error").slice(0, 500);
-    console.warn("D1 cloud sync error:", message);
+    console.warn("Supabase cloud sync error:", message);
   }
 
   function mergeCloudRecords(remoteRecords, localRecords, keyFor, preferLocal = false) {
@@ -1193,17 +1150,7 @@
   }
 
   // ---------- Core Calculations ----------
-function ensureAgentRegistered(agentName) {
-    const cleanName = String(agentName || "").trim();
-    if (!cleanName) return false;
 
-    const key = normalizeKey(cleanName);
-    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-
-    return Object.values(agents).some(
-        (agent) => agent && normalizeKey(agent.name) === key
-    );
-}
 
   function getRegisteredAgentName(agentName) {
     const cleanName = String(agentName || "").trim();
@@ -1907,7 +1854,7 @@ function ensureAgentRegistered(agentName) {
     #loginLoadingWelcome .cw-inner{width:100%;height:100%;border-radius:50%;background:radial-gradient(#fff,#c6e5ff);display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid white;box-sizing:border-box}
     #loginLoadingWelcome .cw-steps{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px;font-size:clamp(9px,2.6vw,12px);font-weight:700}
     #loginLoadingWelcome .cw-steps b{display:block;margin:0 auto 4px;padding:6px;border:1px solid white;border-radius:12px;background:#ffffff99;font-size:19px;box-shadow:0 3px 7px #4786cc44}
-    </style><div class="cw-wrap"><img class="cw-logo" src="file_00000000a2b8920a8ca8a83ac3413106.png" alt="A.S INFOTECH"><div class="cw-title">AS AADHAAR DESK</div><small style="font-weight:800">AADHAAR DATA ENTRY PORTAL</small><div class="cw-card"><div class="cw-banner">Welcome</div><div class="cw-profile"><strong data-welcome-name style="font-size:22px"></strong><div data-welcome-branch style="font-size:12px"></div></div><small data-login-status></small><div class="cw-ring"><div class="cw-inner"><strong data-count style="font-size:clamp(36px,8dvh,65px);line-height:1"></strong><small data-loading-label style="font-weight:700;max-width:90%">Loading your data…</small></div></div><div class="cw-steps"><div><b>▤</b>Syncing Data</div><div><b>▥</b>Loading Dashboard</div><div><b>☷</b>Preparing Reports</div><div><b>✓</b>Almost Ready</div></div></div><small style="font-weight:800;background:#ffffff99;border:1px solid white;border-radius:24px;padding:8px 12px">♛ DULCIS PUER REX · WhatsApp Support</small></div>`;
+    </style><div class="cw-wrap"><img class="cw-logo" src="staff-logo.webp" alt="A.S INFOTECH"><div class="cw-title">AS AADHAAR DESK</div><small style="font-weight:800">AADHAAR DATA ENTRY PORTAL</small><div class="cw-card"><div class="cw-banner">Welcome</div><div class="cw-profile"><strong data-welcome-name style="font-size:22px"></strong><div data-welcome-branch style="font-size:12px"></div></div><small data-login-status></small><div class="cw-ring"><div class="cw-inner"><strong data-count style="font-size:clamp(36px,8dvh,65px);line-height:1"></strong><small data-loading-label style="font-weight:700;max-width:90%">Loading your data…</small></div></div><div class="cw-steps"><div><b>▤</b>Syncing Data</div><div><b>▥</b>Loading Dashboard</div><div><b>☷</b>Preparing Reports</div><div><b>✓</b>Almost Ready</div></div></div><small style="font-weight:800;background:#ffffff99;border:1px solid white;border-radius:24px;padding:8px 12px">♛ DULCIS PUER REX · WhatsApp Support</small></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = verified ? name : "Staff";
     overlay.querySelector("[data-login-status]").textContent = verified ? "✓ Login Successful" : "Checking PIN…";
     document.body.appendChild(overlay);
@@ -1922,41 +1869,11 @@ function ensureAgentRegistered(agentName) {
 
   // Retry once only for a transport failure. Rejected PINs and server responses
   // are never retried, avoiding accidental failed-attempt lockouts.
-  async function loginWithConnectionRetry(pin, onRetry) {
-    try {
-      return await callCloudApi("login", null, { pin });
-    } catch (error) {
-      if (!(error instanceof TypeError) || !navigator.onLine) throw error;
-      if (onRetry) onRetry();
-      await new Promise(resolve => window.setTimeout(resolve, 1200));
-      return await callCloudApi("login", null, { pin });
-    }
-  }
+  
 
-  let staffPageRefreshPromise = null;
+  
   let staffDataLoadedForSession = false;
-  async function refreshStaffPageData(force = false) {
-    const current = getCurrentStaff();
-    if (!current || String(current.role || "").toUpperCase() === "ADMIN" || (!force && staffDataLoadedForSession)) return;
-    if (staffPageRefreshPromise) return staffPageRefreshPromise;
-    staffPageRefreshPromise = (async () => {
-      try {
-        const data = await loadCloudPages({ staffOnly: true });
-        const refreshed = applyCloudData(data, current);
-        staffDataLoadedForSession = true;
-        cloudSharedLastRefreshAt = Date.now();
-        cloudAgentLastRefreshAt = Date.now();
-        refreshAllViews();
-        return refreshed;
-      } catch (error) {
-        console.warn("Staff page data refresh pending:", error);
-        return null;
-      } finally {
-        staffPageRefreshPromise = null;
-      }
-    })();
-    return staffPageRefreshPromise;
-  }
+  
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -2131,7 +2048,7 @@ function ensureAgentRegistered(agentName) {
   }
 
   async function handleLogout() {
-    try { await callCloudApi("logout"); } catch (error) { console.warn("D1 logout request failed:", error); }
+    try { await callCloudApi("logout"); } catch (error) { console.warn("Supabase logout request failed:", error); }
     cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     staffDataLoadedForSession = false;
@@ -2264,7 +2181,7 @@ function ensureAgentRegistered(agentName) {
       logsRoot.classList.remove("hidden");
       logsRoot.style.setProperty("display", "block", "important");
     }
-    if (view === "daily") { renderDailyClosingTab(); loadAdminReportLogs("daily"); }
+    if (view === "daily") { renderDailyClosingTab();  }
     else if (view === "ledger") renderLedgerTab();
     else if (view === "reports") renderReportsTab();
     else if (view === "withdrawal") renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value || todayDateKey());
@@ -2287,7 +2204,7 @@ function ensureAgentRegistered(agentName) {
       panel.classList.toggle("hidden", !active);
       panel.style.setProperty("display", active ? "block" : "none", "important");
     });
-    loadAdminReportLogs(view);
+    
   }
 
   function switchEntryMode(mode) {
@@ -2645,7 +2562,7 @@ function handleAgentEntrySubmit(e) {
           const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
           const entry = entries.find(row => String(row.id) === String(item.id));
           if (!entry || entry.type !== "bgl") continue;
-          // Ensure the entry and its bank/branch scope have reached D1 before photo upload.
+          // Ensure the entry and its bank/branch scope have reached Supabase before photo upload.
           if (!readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String).includes(String(item.id))) continue;
           const form = new FormData();
           form.append("entryId", String(item.id));
@@ -2664,7 +2581,7 @@ function handleAgentEntrySubmit(e) {
             latest[index] = { ...latest[index], bglPhotoFileId: result.fileId, bglPhotoLink: result.url, bglSlipUrl: result.url, slipName: result.name || item.name };
             writeJSON(STORAGE_KEYS.ENTRIES, latest);
           }
-          // Delete the local Blob only after the server confirms Drive + D1 metadata commit.
+          // Delete the local Blob only after the server confirms Drive + metadata commit.
           await deleteBglQueueItem(item.id);
           showToast("BGL slip uploaded securely to Google Drive.");
         } catch (error) {
@@ -2751,7 +2668,7 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
-    // Upload is attempted only after the metadata entry is committed to D1.
+    // Upload is attempted only after the metadata entry is committed to Supabase.
     try { await syncAppData({ silent: true }); await processBglUploadQueue(); }
     catch (_) { /* IndexedDB keeps the original Blob for a later retry. */ }
     document.getElementById("formBglEntry").reset();
@@ -3054,50 +2971,7 @@ function handleAgentEntrySubmit(e) {
     return true;
   }
 
-  function convertPlaceholderEntries(placeholder, associateName, current, role, editedOriginal, editedUpdated) {
-    const key = String(placeholder || "").trim().toUpperCase();
-    if (role !== "ADMIN" || !getRegisteredAgentName(associateName)) {
-      showToast("Only Admin can convert placeholder entries to a registered Associate.", "error");
-      return false;
-    }
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    let converted = 0;
-    const now = new Date().toISOString();
-    const updatedEntries = entries.map((item) => {
-      if (item.type !== "agent" || String(item.agentName || "").trim().toUpperCase() !== key) return item;
-      const next = item.id === editedOriginal.id
-        ? { ...item, ...editedUpdated, agentName: associateName }
-        : { ...item, agentName: associateName };
-      const previousData = getEntryHistorySnapshot(item);
-      const newData = getEntryHistorySnapshot(next);
-      const historyItem = {
-        editedAt: now,
-        editedById: current.id || current.mobileNumber || "",
-        editedByName: current.name || "Unknown",
-        editedByRole: role,
-        previousData,
-        newData
-      };
-      next.editHistory = [...(Array.isArray(item.editHistory) ? item.editHistory : []), historyItem];
-      converted++;
-      return next;
-    });
-    if (!converted) {
-      showToast("No entries found under " + key + ".", "error");
-      return false;
-    }
-    writeJSON(STORAGE_KEYS.ENTRIES, updatedEntries);
-    markEntriesPending(updatedEntries.filter(item =>
-      item && item.type === "agent" && normalizeKey(item.agentName) === normalizeKey(associateName)
-    ).map(item => item.id));
-    updateCounters();
-    refreshAllViews();
-    populateTodayAssociateExportSelect(associateName);
-    const associateReportSelect = document.getElementById("todayAssociateSelect");
-    if (associateReportSelect) associateReportSelect.value = String(associateName).trim();
-    showToast(converted + " " + key + " entries converted to " + associateName + ". " + key + " is available again.");
-    return true;
-  }
+  
 
   function openAgentEntryEditModal(original, current, role) {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
@@ -3802,125 +3676,11 @@ function handleAgentEntrySubmit(e) {
 
   window.shareQuickAssociateReport = (name, date) => exportCustomAssociateStylePng({ name, date });
 
-  function exportTotalEntryJpg(scope = "all") {
-    const today = todayDateKey();
-    const selectedAssociate = document.getElementById("customReportAssociateSelect")?.value || "ALL";
-    const selectedType = document.getElementById("customReportTypeSelect")?.value || "ALL";
-    const dateMode = document.getElementById("customReportDateMode")?.value || scope || "today";
-    const filtered = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) => {
-      if (dateMode === "today" && entry.dateKey !== today) return false;
-      if (selectedType !== "ALL" && entry.type !== selectedType) return false;
-      if (selectedAssociate !== "ALL" && (entry.type !== "agent" || normalizeKey(entry.agentName) !== selectedAssociate)) return false;
-      return true;
-    });
-    const statsMap = getAgentStatsMap();
-    const staff = getCurrentStaff();
-    const width = 1000, rowHeight = 44, tableTop = 210, footerHeight = 250;
-    let associateCnt = 0, validCnt = 0, rejectedCnt = 0, payable = 0;
-    let bankCnt = 0, bankAmt = 0, bglCnt = 0, bglAmt = 0, bglDep = 0, bglExp = 0, expenseTotal = 0;
-    filtered.forEach(e => {
-      if (e.type === "agent") {
-        associateCnt++;
-        if (e.status === "Rejected") rejectedCnt++;
-        else { validCnt++; payable += statsMap[normalizeKey(e.agentName)]?.rate || 0; }
-      } else if (e.type === "bank") { bankCnt++; bankAmt += Number(e.amount) || 0; }
-      else if (e.type === "bgl") { bglCnt++; bglAmt += Number(e.bglAmount)||0; bglDep += Number(e.bglDeposit)||0; bglExp += Number(e.expenses)||0; }
-      else if (["expense","expenses"].includes(String(e.type||"").toLowerCase())) expenseTotal += Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)+Number(e.fuel)+Number(e.stationery)||0;
-    });
-    const height = tableTop + 36 + filtered.length * rowHeight + footerHeight;
-    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) { showToast("Could not prepare the PDF report.", "error"); return; }
-    ctx.fillStyle="#fff"; ctx.fillRect(0,0,width,height);
-    const staffLine = staff ? `ALL-ALL | STAFF: ${staff.name} | GENERATED: ${new Date().toLocaleString("en-IN")}` : `ALL-ALL | GENERATED: ${new Date().toLocaleString("en-IN")}`;
-    drawReportHeader(ctx,width,"TOTAL ENTRY REPORT",staffLine);
-    ctx.fillStyle="#f1f5f9"; ctx.fillRect(20,110,width-40,78);
-    ctx.fillStyle="#0f172a"; ctx.font="bold 15px sans-serif";
-    ctx.fillText(`TOTAL: ${filtered.length}   ASSOCIATE: ${associateCnt} (${validCnt} VALID / ${rejectedCnt} REJECTED)   PAYABLE: ${formatMoney(payable)}`,34,136);
-    ctx.font="13px sans-serif";
-    ctx.fillText(`BANK: ${bankCnt} (${formatMoney(bankAmt)})   BGL: ${bglCnt}   AMOUNT: ${formatMoney(bglAmt)}   DEPOSIT: ${formatMoney(bglDep)}   LEGACY EXP: ${formatMoney(bglExp)}   EXPENSES: ${formatMoney(expenseTotal)}`,34,160);
-    let y=tableTop;
-    ctx.fillStyle="#0055a5"; ctx.fillRect(20,y,width-40,36);
-    ctx.fillStyle="#fff"; ctx.font="bold 14px sans-serif";
-    ctx.fillText("TYPE",32,y+23); ctx.fillText("CUSTOMER / DETAILS",150,y+23); ctx.fillText("WORK DETAILS",530,y+23); ctx.fillText("WORK STATUS / AMOUNT",760,y+23); y+=36;
-    ctx.font="13px sans-serif";
-    filtered.forEach((e,i)=>{
-      const isRejected=e.type==="agent" && e.status==="Rejected";
-      const isExecuted=e.type==="agent" && e.status==="Executed";
-      ctx.fillStyle=isRejected?"#fee2e2":isExecuted?"#dcfce7":(i%2?"#f8fafc":"#fff");
-      ctx.fillRect(20,y,width-40,rowHeight);
-      ctx.strokeStyle="#dbe3ee"; ctx.strokeRect(20,y,width-40,rowHeight);
-      ctx.fillStyle=isRejected?"#991b1b":isExecuted?"#166534":"#1e293b";
-      ctx.fillText(String(e.type==="agent"?"ASSOCIATE":e.type==="bank"?"BANK":e.type==="bgl"?"BGL":"EXPENSE").toUpperCase(),32,y+27);
-      if(e.type==="agent" || e.type==="bank"){
-        ctx.fillText(String(e.customerName||"—").slice(0,42),150,y+27);
-        ctx.fillText((e.workDetails||[]).join(", ").slice(0,30),530,y+27);
-        ctx.fillText(e.type==="bank"?formatMoney(e.amount):String(e.status||"—"),760,y+27);
-      } else if(e.type==="bgl"){
-        ctx.fillText(`AMOUNT ${formatMoney(e.bglAmount)}`,150,y+27);
-        ctx.fillText(`DEPOSIT ${formatMoney(e.bglDeposit)}`,530,y+27);
-        ctx.fillText(`EXP ${formatMoney(e.expenses)}`,760,y+27);
-      } else {
-        ctx.fillText(String(e.category||e.description||"Expenses").slice(0,42),150,y+27);
-        ctx.fillText("EXPENSE DETAILS",530,y+27);
-        ctx.fillText(formatMoney(e.total),760,y+27);
-      }
-      y+=rowHeight;
-    });
-    y+=20;
-    ctx.fillStyle="#eff6ff"; ctx.fillRect(20,y,width-40,70); ctx.strokeStyle="#bfdbfe"; ctx.strokeRect(20,y,width-40,70);
-    ctx.fillStyle="#1e3a8a"; ctx.font="bold 15px sans-serif"; ctx.fillText("BGL DETAILS",34,y+25);
-    ctx.font="13px sans-serif"; ctx.fillText(`BGL Entries: ${bglCnt}   Amount: ${formatMoney(bglAmt)}   Deposit: ${formatMoney(bglDep)}   Legacy Expenses: ${formatMoney(bglExp)}`,34,y+49);
-    y+=82;
-    ctx.fillStyle="#fff7ed"; ctx.fillRect(20,y,width-40,60); ctx.strokeStyle="#fed7aa"; ctx.strokeRect(20,y,width-40,60);
-    ctx.fillStyle="#9a3412"; ctx.font="bold 15px sans-serif"; ctx.fillText("EXPENSES DETAILS",34,y+24);
-    ctx.font="13px sans-serif"; ctx.fillText(`Expense Records: ${filtered.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase())).length}   Total Expenses: ${formatMoney(expenseTotal)}`,34,y+46);
-    exportCanvas(canvas,`AS_${scope === "today" ? "Todays" : "All"}_Entry_Report_${todayDateKey()}.pdf`,"pdf");
-  }
+  
 
 
   // All Associate PDF: all dates, associate records only.
-  async function exportAllAssociatePdf() {
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, [])
-      .filter((entry) => entry.type === "agent")
-      .sort((a, b) => String(a.dateKey || "").localeCompare(String(b.dateKey || "")) ||
-        String(a.agentName || "").localeCompare(String(b.agentName || "")) ||
-        new Date(a.timestamp) - new Date(b.timestamp));
-    if (!entries.length) { showToast("No associate entries found.", "error"); return; }
-    const width = 1200, margin = 28, rowHeight = 54, top = 170, footer = 55;
-    const height = top + entries.length * rowHeight + footer;
-    const canvas = document.createElement("canvas");
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) { showToast("Could not prepare the Associate PDF.", "error"); return; }
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height);
-    drawReportHeader(ctx, width, "ALL ASSOCIATE ENTRY REPORT",
-      "ALL DATES  |  TOTAL RECORDS: " + entries.length);
-    const widths = [135, 220, 260, 300, 175];
-    const headers = ["Date", "Associate", "Customer Name", "Work Details", "Work Status"];
-    let x = margin, y = top;
-    ctx.fillStyle = "#123b70"; ctx.fillRect(margin, y, width - margin * 2, 48);
-    ctx.fillStyle = "#fff"; ctx.font = "bold 17px sans-serif";
-    headers.forEach((label, i) => { ctx.fillText(label, x + 10, y + 30); x += widths[i]; });
-    entries.forEach((entry, index) => {
-      y = top + 48 + index * rowHeight;
-      const rejected = entry.status === "Rejected";
-      ctx.fillStyle = rejected ? "#fee2e2" : (index % 2 ? "#f8fafc" : "#fff");
-      ctx.fillRect(margin, y, width - margin * 2, rowHeight);
-      ctx.strokeStyle = "#dbe3ee"; ctx.strokeRect(margin, y, width - margin * 2, rowHeight);
-      ctx.fillStyle = rejected ? "#991b1b" : "#166534";
-      ctx.font = "15px sans-serif"; x = margin;
-      const date = entry.dateKey ? new Date(entry.dateKey + "T00:00:00").toLocaleDateString("en-IN") : "—";
-      const vals = [date, entry.agentName || "—", entry.customerName || "—",
-        (entry.workDetails || []).join(", ") || "—", entry.status || "Executed"];
-      vals.forEach((value, i) => {
-        let shown = String(value);
-        while (shown.length > 4 && ctx.measureText(shown).width > widths[i] - 18) shown = shown.slice(0, -2) + "…";
-        ctx.fillText(shown, x + 10, y + 32); x += widths[i];
-      });
-    });
-    await exportCanvas(canvas, "AS_All_Associate_Entry_Report.pdf", "pdf");
-  }
+  
 
 
   function populateTodayAssociateExportSelect(preferredName = "") {
@@ -3936,271 +3696,9 @@ function handleAgentEntrySubmit(e) {
     if (names.includes(previous)) select.value = previous;
   }
 
-  async function exportTodaysAssociateJpg() {
-    // Rebuild the Associate dropdown from the current saved entries at download time.
-    // This prevents an old rendered list from hiding an entry reassigned by Edit.
-    populateTodayAssociateExportSelect();
-    const today = todayDateKey();
-    const select = document.getElementById("todayAssociateSelect");
-    const selectedName = select ? select.value : "";
-    if (!selectedName) { showToast("Please select an Associate first.", "error"); return; }
-    const all = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
-      entry.type === "agent" && entry.dateKey === today && normalizeKey(entry.agentName) === normalizeKey(selectedName)
-    ).sort((a,b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
-    if (!all.length) { showToast("No entries found for this Associate today.", "error"); return; }
-    const staffId = all[0].staffId || "";
-    const staff = readJSON(STORAGE_KEYS.STAFF, []).find((item) =>
-      normalizeKey(item.id) === normalizeKey(staffId) || normalizeKey(item.mobileNumber) === normalizeKey(staffId)) || {};
-    const staffName = all[0].staffName || staff.name || "—";
-    const staffMobile = staff.mobileNumber || entries[0].staffMobileNumber || all[0].staffMobileNumber || "—";
-    const dateText = new Date(today + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
-    const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,pad=8,headH=40,rowGap=6;
-    const specs=[{title:"NAME",width:145},{title:"DETAILS",width:colWidth-28-145}];
-    const measure=document.createElement("canvas").getContext("2d");
-    if(!measure){showToast("Could not prepare the Associate PNG.","error");return;}
-    const wrap=(value,max)=>{const words=String(value||"—").split(/\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
-    measure.font="14px Arial, sans-serif";
-    const heights=all.map(e=>Math.max(56,Math.max(wrap((e.customerName||"—"),specs[0].width-32).length,wrap((e.workDetails||[]).join(", ")||"—",specs[1].width-18).length)*23+22));
-    const left=all.filter((_,i)=>i%2===0),right=all.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
-    const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),tableTop=286,footerH=230;
-    const height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate PNG.","error");return;}
-    ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(18,18,width-36,height-36);
-    ctx.fillStyle="#0b2b52";ctx.fillRect(18,18,width-36,155);
-    const logo=document.getElementById("brandLogo");
-    if(logo&&logo.complete&&logo.naturalWidth>0){ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(42,42,104,104,18);ctx.fill();const ratio=Math.min(82/logo.naturalWidth,82/logo.naturalHeight),w=logo.naturalWidth*ratio,h=logo.naturalHeight*ratio;ctx.drawImage(logo,42+(104-w)/2,42+(104-h)/2,w,h);}
-    ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="bold 30px Arial, sans-serif";ctx.fillText("AS AADHAAR DESK",172,86);
-    ctx.fillStyle="#dbeafe";ctx.font="16px Arial, sans-serif";ctx.fillText("ASSOCIATE WORK REPORT",174,122);
-    ctx.textAlign="right";ctx.font="15px Arial, sans-serif";ctx.fillText(dateText,width-52,92);
-    ctx.textAlign="left";ctx.fillStyle="#0f172a";ctx.font="bold 24px Arial, sans-serif";ctx.fillText(selectedName,margin,222);
-    ctx.textAlign="right";ctx.fillStyle="#123b70";ctx.font="bold 19px Arial, sans-serif";ctx.fillText("TOTAL ENTRIES: "+all.length,width-margin,222);
-    ctx.textAlign="left";ctx.fillStyle="#64748b";ctx.font="14px Arial, sans-serif";ctx.fillText("Date: "+dateText+"   |   Staff: "+staffName+"   |   Staff Mobile: "+staffMobile,margin,258);
-    const drawCol=(items,rows,x,first)=>{
-      ctx.fillStyle="#123b70";ctx.fillRect(x,tableTop,colWidth,headH);ctx.fillStyle="#fff";ctx.font="bold 15px Arial, sans-serif";ctx.textAlign="left";
-      let cx=x+pad;specs.forEach(sp=>{ctx.fillText(sp.title,cx+5,tableTop+30);cx+=sp.width;});let y=tableTop+headH;
-      items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";
-        ctx.fillStyle=bad?"#fee2e2":"#dcfce7";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle=bad?"#fca5a5":"#86efac";ctx.strokeRect(x,y,colWidth,h);
-        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;
-        ctx.fillStyle="#475569";ctx.font="bold 13px Arial, sans-serif";ctx.fillText(String(first+i+1),cx+2,y+23);cx+=22;
-        measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[0].width-32),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[1].width-12);
-        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));cx+=specs[0].width;b.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));
-        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 12px Arial, sans-serif";ctx.textAlign="right";ctx.fillText(bad?"REJ":"EXE",x+colWidth-8,y+h-8);ctx.textAlign="left";y+=h+rowGap;});
-    };
-    drawCol(left,lh,margin,0);drawCol(right,rh,margin+colWidth+gap,1);
-    const foot=height-footerH+8;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);
-    ctx.textAlign="center";ctx.fillStyle="#123b70";ctx.font="bold 22px Arial, sans-serif";ctx.fillText("THANK YOU FOR WORKING WITH US!",width/2,foot+42);
-    ctx.fillStyle="#334155";ctx.font="17px Arial, sans-serif";ctx.fillText("We truly appreciate your support and cooperation.",width/2,foot+76);
-    ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.",width/2,foot+105);
-    ctx.fillText("Together, we deliver a smooth and reliable Aadhaar service experience.",width/2,foot+134);
-    ctx.fillStyle="#16a34a";ctx.beginPath();ctx.arc(width/2-170,foot+177,19,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("☎",width/2-170,foot+184);
-    ctx.fillStyle="#14532d";ctx.font="bold 21px Arial, sans-serif";ctx.fillText("WhatsApp Helpline: 9144607467",width/2+85,foot+184);
-    ctx.textAlign="left";
-    await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_Today_"+today+".png","png");
-  }
+  
 
-  async function exportAgentWiseJpg() {
-    const statsMap = getAgentStatsMap();
-    const selectedKey = document.getElementById("viewAgentFilter").value || "ALL";
-    const sorted = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
-    const selectedAgent = selectedKey === "ALL" ? null : statsMap[selectedKey];
-    if (selectedKey !== "ALL" && !selectedAgent) {
-      showToast("Select an associate before downloading.", "error");
-      return;
-    }
-
-    const fromDate = document.getElementById("viewAgentFromDate").value;
-    const toDate = document.getElementById("viewAgentToDate").value;
-    if (fromDate && toDate && fromDate > toDate) {
-      showToast("From Date cannot be later than To Date.", "error");
-      return;
-    }
-
-    const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) => {
-      if (entry.type !== "agent") return false;
-      if (selectedAgent && normalizeKey(entry.agentName) !== selectedAgent.key) return false;
-      if (fromDate && (!entry.dateKey || entry.dateKey < fromDate)) return false;
-      if (toDate && (!entry.dateKey || entry.dateKey > toDate)) return false;
-      return true;
-    }).sort((a, b) => {
-      const dateCompare = String(a.dateKey || "").localeCompare(String(b.dateKey || ""));
-      return dateCompare || new Date(a.timestamp) - new Date(b.timestamp);
-    });
-
-    if (!allEntries.length) {
-      showToast("No associate entries found for the selected filter.", "error");
-      return;
-    }
-
-    const staffRecords = readJSON(STORAGE_KEYS.STAFF, []);
-    const staffSummary = [];
-    allEntries.forEach((entry) => {
-      const member = staffRecords.find((item) =>
-        (entry.staffId && normalizeKey(item.id) === normalizeKey(entry.staffId)) ||
-        (!entry.staffId && entry.staffName && normalizeKey(item.name) === normalizeKey(entry.staffName))
-      );
-      const name = entry.staffName || member?.name || "";
-      const mobile = member?.mobileNumber || entry.staffMobile || "";
-      if (!name && !mobile) return;
-      const key = normalizeKey(name) + "|" + String(mobile);
-      if (!staffSummary.some((item) => item.key === key)) staffSummary.push({ key, name: name || "Staff", mobile: mobile || "—" });
-    });
-    const currentStaff = getCurrentStaff();
-    if (!staffSummary.length && currentStaff) staffSummary.push({ key: normalizeKey(currentStaff.name), name: currentStaff.name, mobile: currentStaff.mobileNumber || "—" });
-
-    const agentNames = [...new Set(allEntries.map((entry) => entry.agentName).filter(Boolean))];
-    const headingAgent = selectedAgent ? selectedAgent.name : (agentNames.length === 1 ? agentNames[0] : "All Associates");
-    const dateLabel = fromDate && toDate
-      ? (fromDate === toDate ? new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN") : new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN") + " - " + new Date(toDate + "T00:00:00").toLocaleDateString("en-IN"))
-      : fromDate ? "From " + new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN")
-      : toDate ? "Up to " + new Date(toDate + "T00:00:00").toLocaleDateString("en-IN")
-      : "All Dates";
-
-    // Portrait receipt sized for comfortable viewing on a mobile screen.
-    const width = 900;
-    const margin = 28;
-    const tableWidth = width - margin * 2;
-    const rowHeight = 58;
-    const staffLineCount = Math.max(1, Math.ceil(staffSummary.length / 2));
-    const tableTop = 258 + staffLineCount * 30;
-    const footerHeight = 170;
-    const height = tableTop + 48 + allEntries.length * rowHeight + footerHeight;
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      showToast("Could not prepare the JPG report.", "error");
-      return;
-    }
-    ctx.fillStyle = "#f1f5f9";
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(16, 16, width - 32, height - 32);
-    ctx.strokeStyle = "#dbe3ee";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(16, 16, width - 32, height - 32);
-
-    // Official app logo from the repository.
-    try {
-      const logo = new Image();
-      logo.src = "file_00000000a2b8920a8ca8a83ac3413106.png";
-      await new Promise((resolve, reject) => {
-        logo.onload = resolve;
-        logo.onerror = reject;
-      });
-      const maxLogoW = 150, maxLogoH = 100;
-      const ratio = Math.min(maxLogoW / logo.width, maxLogoH / logo.height);
-      const logoW = logo.width * ratio, logoH = logo.height * ratio;
-      ctx.drawImage(logo, (width - logoW) / 2, 32, logoW, logoH);
-    } catch (_) {
-      // Keep the receipt usable if the logo asset cannot be loaded.
-      ctx.fillStyle = "#123b70";
-      ctx.font = "bold 30px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("A.S INFOTECH", width / 2, 78);
-      ctx.textAlign = "left";
-    }
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#123b70";
-    ctx.font = "bold 30px sans-serif";
-    const headingText = headingAgent + " - " + dateLabel + " - " + allEntries.length + " Entries";
-    ctx.fillText(headingText, width / 2, 178, width - 64);
-
-    ctx.fillStyle = "#64748b";
-    ctx.font = "bold 19px sans-serif";
-    const maxStaffWidth = width - 72;
-    const staffLines = [];
-    const staffList = staffSummary.length ? staffSummary : [{ name: "—", mobile: "—" }];
-    for (let i = 0; i < staffList.length; i += 2) {
-      staffLines.push(staffList.slice(i, i + 2).map((staff) => staff.name + "  " + staff.mobile).join("     |     "));
-    }
-    staffLines.forEach((line, index) => ctx.fillText(line, width / 2, 218 + index * 30, maxStaffWidth));
-
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.beginPath();
-    ctx.moveTo(36, tableTop - 14);
-    ctx.lineTo(width - 36, tableTop - 14);
-    ctx.stroke();
-
-    const drawTable = (x, firstIndex, count) => {
-      const colWidths = [62, 230, 280, 272];
-      const headers = ["Sl. No.", "Customer Name", "Work Details", "Work Status"];
-      let colX = x;
-      ctx.fillStyle = "#123b70";
-      ctx.fillRect(x, tableTop, tableWidth, 48);
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "left";
-      headers.forEach((header, index) => {
-        ctx.fillText(header, colX + 10, tableTop + 30);
-        colX += colWidths[index];
-      });
-
-      for (let row = 0; row < count; row++) {
-        const entry = allEntries[firstIndex + row];
-        const y = tableTop + 48 + row * rowHeight;
-        const rejected = entry.status === "Rejected";
-        const rowColor = rejected ? "#dc2626" : "#15803d";
-        ctx.fillStyle = row % 2 === 0 ? "#ffffff" : "#f8fafc";
-        ctx.fillRect(x, y, tableWidth, rowHeight);
-        ctx.strokeStyle = "#dbe3ee";
-        ctx.strokeRect(x, y, tableWidth, rowHeight);
-        ctx.fillStyle = rowColor;
-        ctx.font = "bold 18px sans-serif";
-        ctx.textAlign = "left";
-        const values = [
-          String(firstIndex + row + 1),
-          String(entry.customerName || "—"),
-          (entry.workDetails || []).join(", ") || "—",
-          String(entry.status || "Executed").toUpperCase()
-        ];
-        colX = x;
-        values.forEach((value, index) => {
-          const maxWidth = colWidths[index] - 18;
-          let display = value;
-          while (display.length > 3 && ctx.measureText(display).width > maxWidth) display = display.slice(0, -2) + "…";
-          ctx.fillText(display, colX + 10, y + 26);
-          colX += colWidths[index];
-        });
-      }
-    };
-
-    drawTable(margin, 0, allEntries.length);
-
-    const footerY = tableTop + 48 + allEntries.length * rowHeight + 28;
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.beginPath();
-    ctx.moveTo(54, footerY - 12);
-    ctx.lineTo(width - 54, footerY - 12);
-    ctx.stroke();
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#15803d";
-    ctx.beginPath();
-    ctx.arc(width / 2 - 118, footerY + 16, 17, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 21px sans-serif";
-    ctx.fillText("☎", width / 2 - 118, footerY + 23);
-    ctx.fillStyle = "#15803d";
-    ctx.font = "bold 23px sans-serif";
-    ctx.fillText("HELPDESK", width / 2 + 2, footerY + 24);
-    ctx.fillStyle = "#123b70";
-    ctx.font = "bold 29px sans-serif";
-    ctx.fillText("9144607467", width / 2, footerY + 56);
-    ctx.fillStyle = "#475569";
-    ctx.font = "bold 19px sans-serif";
-    ctx.fillText("Thank you for working with us.", width / 2, footerY + 84);
-    ctx.font = "17px sans-serif";
-    ctx.fillText("We value your trust and are committed to serving your customers", width / 2, footerY + 106);
-    ctx.fillText("with friendly, reliable and professional support.", width / 2, footerY + 126);
-    ctx.textAlign = "left";
-
-    const safeAgent = headingAgent.replace(/[^a-z0-9_-]+/gi, "_");
-    const safeDate = (fromDate || toDate || todayDateKey()).replace(/[^0-9-]/g, "");
-    await exportCanvas(canvas, "AS_Associate_Entry_" + safeAgent + "_" + safeDate + ".jpg", "jpg");
-  }
+  
 
   // Create a standalone PNG acknowledgement for exactly one payment record.
   async function downloadAssociateSummarySlip() {
@@ -5509,39 +5007,39 @@ function handleAgentEntrySubmit(e) {
   let staffPhotoProcessing = false;
   let staffPhotoSelectionToken = 0;
 
-  function resetStaffForm() { /* Admin-only UI absent in Staff edition. */ }
-
-  function compressStaffPhoto() { /* Admin-only UI absent in Staff edition. */ }
-
-  async function handleStaffPhotoChange() { /* Admin-only UI absent in Staff edition. */ }
-
-
-
-
-
-  function updateSalaryCalculatedAmount() { /* Admin-only UI absent in Staff edition. */ }
-
-
-
-
-
-
-
-  function renderStaffSalaryTab() { /* Admin-only UI absent in Staff edition. */ }
-
-  function handleStaffSalaryPaymentSubmit() { /* Admin-only UI absent in Staff edition. */ }
-
-
-
-
-
-  function renderAdminStaffList() { /* Admin-only UI absent in Staff edition. */ }
-
-  async function handleAdminStaffSubmit() { /* Admin-only UI absent in Staff edition. */ }
+  
 
   
-function associateDiscountPercent(rate){const n=Number(rate);return Number.isFinite(n)&&n>=0?Math.max(0,(300-n)/300*100):0;}
-  function renderAdminAgentRatesTab() { /* Admin-only UI absent in Staff edition. */ }
+
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+  
+
+  
+
+
+
+
+
+  
+
+  
+
+  
+
+  
 
   // Capture Associate management clicks before panel overlays or nested handlers.
   if (!window.__asAssociateEditCaptureBound) {
@@ -5557,7 +5055,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         event.stopPropagation();
         event.stopImmediatePropagation();
         box.dataset.editingAssociate = "1";
-        renderAdminAgentRatesTab();
+        
         return;
       }
 
@@ -5569,7 +5067,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelector(".staff-management-switch")?.classList.add("hidden");
     document.getElementById("staffAddPanel")?.classList.toggle("hidden", !add);
     document.getElementById("staffManagePanel")?.classList.toggle("hidden", add);
-    if (!add) renderAdminStaffList();
+    if (!add) void 0;
   }
 
   const adminViewDeskOrigins = {};
@@ -5627,17 +5125,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   // Admin-only fixed viewport pagination; preserve form nodes and their event handlers.
   let adminPageIndex = 0;
   let adminPageGroups = [];
-  function refreshAdminPages() { /* Admin-only UI absent in Staff edition. */ }
-  function scheduleAdminPages() { requestAnimationFrame(() => requestAnimationFrame(() => refreshAdminPages(true))); }
-  document.getElementById("adminPagePrev")?.addEventListener("click", () => { adminPageIndex--; refreshAdminPages(false); });
-  document.getElementById("adminPageNext")?.addEventListener("click", () => { adminPageIndex++; refreshAdminPages(false); });
+  
+  function scheduleAdminPages() { requestAnimationFrame(() => requestAnimationFrame(() => void 0)); }
+  document.getElementById("adminPagePrev")?.addEventListener("click", () => { adminPageIndex--;  });
+  document.getElementById("adminPageNext")?.addEventListener("click", () => { adminPageIndex++;  });
   function keepAdminSubnavBelowHeading() {
     const root = document.getElementById("adminPanelModal");
     const nav = document.getElementById("adminSubNav");
     const heading = document.getElementById("adminSectionTop");
     if (root && nav && heading && heading.parentNode) heading.after(nav);
   }
-  function renderAdminSubNav() { /* Admin-only UI absent in Staff edition. */ }
+  
 
   function switchAdminSubTab(tabName) {
     const nav = document.getElementById("adminSubNav");
@@ -5667,8 +5165,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         panel.classList.toggle("hidden", !active);
         panel.style.setProperty("display", active ? "block" : "none", "important");
       });
-      if (tabName === "staff") renderAdminStaffList();
-      if (tabName === "associate") { renderAdminAgentRatesTab(); refreshCloudAgents(true); }
+      if (tabName === "staff") void 0;
+      if (tabName === "associate") {  refreshCloudAgents(true); }
     } else if (group === "finance") {
       const paymentHost = document.getElementById("adminFinancePaymentHost");
       const salary = document.getElementById("adminTabSalary");
@@ -5682,7 +5180,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (salaryContent) salaryContent.classList.toggle("hidden", tabName !== "salary");
       if (investment) { investment.classList.toggle("hidden", tabName !== "investment"); investment.style.setProperty("display", tabName === "investment" ? "block" : "none", "important"); }
       if (tabName === "payment") { mountAdminFinancePayment(); renderPaymentTab(); }
-      if (tabName === "salary") renderStaffSalaryTab();
+      if (tabName === "salary") void 0;
 
     } else if (group === "reports") {
       const reportsPanel = document.getElementById("adminTabReports");
@@ -5755,10 +5253,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       document.getElementById("adminTabViewDesk")?.classList.remove("hidden"); document.getElementById("adminTabViewDesk")?.style.removeProperty("display"); mountAdminViewDesk();
     } else if (tabName === "management") {
       document.getElementById("adminTabStaff")?.classList.remove("hidden");
-      renderAdminSubNav("management", "staff");
+      
     } else if (tabName === "finance") {
       document.getElementById("adminTabSalary")?.classList.remove("hidden"); document.getElementById("adminTabSalary")?.style.removeProperty("display");
-      renderAdminSubNav("finance", "payment");
+      
     } else if (tabName === "reports") {
       const reportsPanel = document.getElementById("adminTabReports");
       if (reportsPanel) {
@@ -5771,7 +5269,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         logPanel.style.setProperty("display", "block", "important");
         logPanel.style.setProperty("visibility", "visible", "important");
       }
-      renderAdminSubNav("reports", "daily");
+      
     } else if (tabName === "settings") {
       const settingsPanel = document.getElementById("adminTabSettings");
       if (settingsPanel) {
@@ -5781,7 +5279,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         settingsPanel.querySelector(".settings-launch-grid")?.classList.remove("hidden");
         settingsPanel.querySelectorAll("[data-settings-open]").forEach(button => button.classList.remove("hidden"));
       }
-      renderAdminCloudSyncStatus();
+      
     }
     scheduleAdminPages();
   }
@@ -5889,11 +5387,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (changed || force) {
         populateAgentDatalist();
         refreshAllViews();
-        renderAdminStaffList();
+        
         const ratesTab = document.getElementById("adminTabRates");
-        if (ratesTab && !ratesTab.classList.contains("hidden")) renderAdminAgentRatesTab();
+        if (ratesTab && !ratesTab.classList.contains("hidden")) void 0;
         const salaryTab = document.getElementById("adminTabSalary");
-        if (salaryTab && !salaryTab.classList.contains("hidden")) renderStaffSalaryTab();
+        if (salaryTab && !salaryTab.classList.contains("hidden")) void 0;
       }
     } catch (error) {
       console.warn("Automatic shared cloud refresh failed:", error);
@@ -6022,7 +5520,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
         const ratesTab = document.getElementById("adminTabRates");
         if (ratesTab && !ratesTab.classList.contains("hidden")) {
-          renderAdminAgentRatesTab();
+          
         }
       }
     } catch (error) {
@@ -6037,13 +5535,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   }
   let adminSheetStatusLoadedAt=0;
   let adminSheetStatusInFlight=false;
-  async function refreshAdminSheetSyncStatus() { /* Admin-only UI absent in Staff edition. */ }
+  
 
 
 
-  function renderAdminCloudSyncStatus() { /* Admin-only UI absent in Staff edition. */ }
+  
 
-  function renderAdminSyncResult() { /* Admin-only UI absent in Staff edition. */ }
+  
 
   function refreshAllViews() {
     navigationDataVersion++;
@@ -6140,7 +5638,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           branchName: member.branchName || member.branch || "",
           photo: member.photo || ""
         }));
-      // Legacy Sheet rows are already imported into D1. Sending all of them
+      // Legacy Sheet rows are already imported into Supabase. Sending all of them
       // again as one local sync collection exceeds the app-api limit.
       const currentUser = getCurrentStaff() || {};
       const adminSync = String(currentUser.role || "").toUpperCase() === "ADMIN";
@@ -6195,13 +5693,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
         queueCloudAutoSync();
       }
-      renderAdminCloudSyncStatus();
+      
       // BGL Drive upload is an independent service. A Drive outage must not
-      // mark a successful D1 save as failed or block the next app operation.
+      // mark a successful Supabase save as failed or block the next app operation.
       try { await processBglUploadQueue(); }
       catch (uploadError) { console.warn("BGL upload remains queued:", uploadError?.message || uploadError); }
       localStorage.setItem("as_last_confirmed_sync",new Date().toLocaleString("en-IN"));
-      if (!silent) showToast("Data saved to D1 cloud.");
+      if (!silent) showToast("Data saved to Supabase cloud.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
         cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -6209,7 +5707,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         updateAuthUI();
       }
       localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
-      renderAdminCloudSyncStatus();
+      
       reportCloudSyncError(error);
       if (!silent) showToast(`Sync failed: ${error.message || String(error)}. It will retry automatically.`, "error");
       throw error;
@@ -6229,10 +5727,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   // Server-backed admin logs. Keep report results in memory; never overwrite the live business cache.
   let adminReportLogs={loginActivity:[],auditHistory:[]};
-  function renderAdminHistory() { /* Admin-only UI absent in Staff edition. */ }
-  function renderLoginActivityTab(){renderAdminHistory("login");}
-  function renderAuditHistoryTab(){renderAdminHistory("audit");}
-  async function loadAdminReportLogs() { /* Admin-only UI absent in Staff edition. */ }
+  
+  function renderLoginActivityTab(){}
+  function renderAuditHistoryTab(){}
+  
   async function downloadCrystalEntryReport(){
     try { await ensureReportLibraries(); } catch(error) { showToast(error.message,"error"); return; }
     const mode=document.getElementById("crystalReportPeriod").value, today=todayDateKey(), date=new Date(today+"T12:00:00");
@@ -6349,8 +5847,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     // Staff actions are bound first so an unrelated widget error cannot disable them.
     const staffForm = document.getElementById("adminStaffForm");
-    if (staffForm) staffForm.addEventListener("submit", handleAdminStaffSubmit);
-    document.getElementById("staffAddTabBtn")?.addEventListener("click", () => {resetStaffForm();switchStaffManagementView("add");});
+    if (staffForm) void 0;
+    document.getElementById("staffAddTabBtn")?.addEventListener("click", () => {switchStaffManagementView("add");});
     document.getElementById("staffManageTabBtn")?.addEventListener("click", () => switchStaffManagementView("manage"));
     document.getElementById("staffAddBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
     document.getElementById("staffManageBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
@@ -6412,7 +5910,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           staffList[idx].status = newStatus;
           writeJSON(STORAGE_KEYS.STAFF, staffList);
           updateAuthUI();
-          renderAdminStaffList();
+          
           showToast(`Staff ${staffList[idx].name} is now ${newStatus}.`);
         } else if (delId) {
           const staffToArchive = readJSON(STORAGE_KEYS.STAFF, []).find((x) => normalizeKey(x.id) === normalizeKey(delId));
@@ -6424,9 +5922,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
             staffList[idx].status = "Deleted";
             staffList[idx].archivedAt = new Date().toISOString();
             writeJSON(STORAGE_KEYS.STAFF, staffList);
-            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) resetStaffForm();
+            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) void 0;
             updateAuthUI();
-            renderAdminStaffList();
+            
             refreshAllViews();
             queueCloudAutoSync(700);
             showToast(`Staff "${staffToArchive.name}" deleted from active staff. Past entries and salary history are preserved.`);
@@ -6438,7 +5936,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           staffList[idx].status = "Active";
           delete staffList[idx].archivedAt;
           writeJSON(STORAGE_KEYS.STAFF, staffList);
-          renderAdminStaffList();
+          
           refreshAllViews();
           queueCloudAutoSync(700);
           showToast(`Staff "${staffList[idx].name}" restored.`);
@@ -6451,9 +5949,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
             const nextStaffList = staffList.filter((x) => normalizeKey(x.id) !== normalizeKey(permanentDeleteId));
             if (nextStaffList.length === staffList.length) return;
             writeJSON(STORAGE_KEYS.STAFF, nextStaffList);
-            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(permanentDeleteId)) resetStaffForm();
-            renderAdminStaffList();
-            renderStaffSalaryTab();
+            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(permanentDeleteId)) void 0;
+            
+            
             refreshAllViews();
             queueCloudAutoSync(700);
             showToast(`"${archivedStaff.name}" permanently deleted. Historical records were kept.`);
@@ -6622,153 +6120,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const button = event.target.closest("[data-admin-subtab]");
       if (button) switchAdminSubTab(button.dataset.adminSubtab);
     });
-    function openAdminCombinedLog(kind) {
-      const root = document.getElementById("adminTabSettings");
-      const host = document.getElementById("adminSettingsLogsHost");
-      const panel = root?.querySelector('[data-settings-panel="' + kind + '"]');
-      if (!root || !host || !panel) return;
-      root.querySelectorAll("[data-settings-log]").forEach(btn => btn.classList.toggle("active", btn.dataset.settingsLog === kind));
-      host.appendChild(panel);
-      panel.classList.remove("hidden");
-      root.querySelectorAll('[data-settings-panel="login"],[data-settings-panel="audit"]').forEach(other => {
-        if (other !== panel) other.classList.add("hidden");
-      });
-      switchSettingsHistory(kind);
-    }
-    document.getElementById("adminTabSettings")?.addEventListener("click", event => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target) return;
-      const openButton = target.closest("[data-settings-open]");
-      const backButton = target.closest("[data-settings-back]");
-      const staffButton = target.closest("[data-settings-open-staff-management]");
-      const logButton = target.closest("[data-settings-log]");
-      const root = document.getElementById("adminTabSettings");
-      const showPanel = (name) => {
-        root.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.toggle("hidden", panel.dataset.settingsPanel !== name));
-        root.querySelector(".settings-launch-grid")?.classList.toggle("hidden", Boolean(name));
-      };
-      if (backButton) { event.preventDefault(); showPanel(""); return; }
-      if (logButton) { event.preventDefault(); openAdminCombinedLog(logButton.dataset.settingsLog); return; }
-      if (staffButton) { event.preventDefault(); switchAdminTab("management"); return; }
-      if (openButton) {
-        event.preventDefault();
-        const name = openButton.dataset.settingsOpen;
-        if (!["backup","cloud","login","audit","performance","health","d1","logs"].includes(name)) return;
-        showPanel(name);
-        if (name === "logs") openAdminCombinedLog("login");
-        if (name === "cloud") { renderAdminCloudSyncStatus(); refreshGoogleDriveConnectionStatus(); }
-        if (name === "login" || name === "audit") switchSettingsHistory(name);
-        if (name === "performance") renderPerformanceMonitor();
-        if (name === "health") generateSystemHealthReport();
-      }
-    });
-    async function refreshGoogleDriveConnectionStatus() {
-      const output = document.getElementById("adminDriveConnectionStatus");
-      const connect = document.getElementById("adminConnectGoogleDriveBtn");
-      if (!output || !connect) return;
-      output.textContent = "Checking Google Drive connection…";
-      connect.disabled = true;
-      try {
-        const token = cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
-        if (!token) throw new Error("Admin session required. Please log in again.");
-        const response = await fetch("/api/drive-oauth-status", {
-          method: "GET",
-          headers: { "Authorization": "Bearer " + token },
-          cache: "no-store"
-        });
-        const result = await response.json();
-        if (!response.ok || result.success !== true) throw new Error(result.message || "Could not check Drive status.");
-        output.textContent = result.connected
-          ? "Connected to " + String(result.accountEmail || "the approved Google account") + "."
-          : "Not connected. Connect the approved Google account to enable BGL slip uploads.";
-        connect.textContent = result.connected ? "Reconnect Google Drive" : "Connect Google Drive";
-      } catch (error) {
-        output.textContent = String(error.message || error);
-      } finally {
-        connect.disabled = true;
-      }
-    }
-    document.getElementById("adminConnectGoogleDriveBtn")?.addEventListener("click", async () => {
-      const button = document.getElementById("adminConnectGoogleDriveBtn");
-      const output = document.getElementById("adminDriveConnectionStatus");
-      const token = cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
-      if (!token) { if (output) output.textContent = "Admin session required. Please log in again."; return; }
-      button.disabled = true;
-      if (output) output.textContent = "Opening Google authorization…";
-      try {
-        const response = await fetch("/api/drive-oauth", {
-          method: "POST",
-          headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-          body: "{}",
-          cache: "no-store"
-        });
-        const result = await response.json();
-        if (!response.ok || result.success !== true || !result.authorizationUrl) throw new Error(result.message || "Could not start Google authorization.");
-        window.location.assign(result.authorizationUrl);
-      } catch (error) {
-        if (output) output.textContent = String(error.message || error);
-        button.disabled = false;
-      }
-    });
-    document.getElementById("adminRefreshGoogleDriveBtn")?.addEventListener("click", refreshGoogleDriveConnectionStatus);
-
-        document.getElementById("runD1ReadinessBtn")?.addEventListener("click", async () => {
-      const button = document.getElementById("runD1ReadinessBtn");
-      const output = document.getElementById("d1ReadinessResult");
-      const current = getCurrentStaff();
-      if (!current || String(current.role || "").toUpperCase() !== "ADMIN" || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
-        if (output) output.textContent = "Admin session required. Please log in again as Admin.";
-        return;
-      }
-      if (button) { button.disabled = true; button.textContent = "Checking…"; }
-      if (output) output.textContent = "Running read-only D1 verification. Please wait…";
-      try {
-        const response = await callCloudApi("adminD1PrimaryReadiness", null);
-        const report = response.data || {};
-        const checks = report.collectionChecks || {};
-        const rows = Object.keys(checks).map(name => {
-          const item = checks[name] || {};
-          return name + ": Sheets " + Number(item.source || 0) + " / D1 " + Number(item.d1 || 0) + " — " + (item.matches ? "MATCH" : "MISMATCH");
-        });
-        const safety = report.safetyChecks || {};
-        const lines = [
-          report.readyForCutoverReview ? "RESULT: READY FOR CUTOVER REVIEW" : "RESULT: NOT READY — KEEP CURRENT BACKEND",
-          "Entries preserved (1,322): " + (report.entryCountPreserved ? "PASS" : "FAIL"),
-          ...rows,
-          "Entries contain no slipData: " + (safety.entriesWithoutSlipData ? "PASS" : "FAIL"),
-          "Staff records contain no credential fields: " + (safety.staffWithoutCredentialFields ? "PASS" : "FAIL"),
-          "Agent records contain no agentKey: " + (safety.agentsWithoutAgentKey ? "PASS" : "FAIL"),
-          "Google Sheets changed: " + (report.sourceSheetChanged ? "YES" : "NO"),
-          "D1 changed: " + (report.d1Changed ? "YES" : "NO"),
-          "D1 Primary enabled: " + (report.d1PrimaryEnabled ? "YES" : "NO"),
-          report.note || ""
-        ];
-        if (output) output.textContent = lines.join(" | ");
-      } catch (error) {
-        if (output) output.textContent = "CHECK FAILED: " + String(error && error.message || error);
-      } finally {
-        if (button) { button.disabled = false; button.textContent = "Run D1 Readiness Check"; }
-      }
-    });
-    document.getElementById("refreshPerformanceBtn")?.addEventListener("click", renderPerformanceMonitor);
-    if (!window.__asHealthReportClickBound) {
-      window.__asHealthReportClickBound = true;
-      document.addEventListener("click", event => {
-        const button = event.target instanceof Element ? event.target.closest("#refreshSystemHealthBtn") : null;
-        if (!button) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const overall = document.getElementById("systemHealthOverall");
-        const checks = document.getElementById("systemHealthChecks");
-        if (overall) { overall.className = "system-health-overall health-pending"; overall.textContent = "Checking system…"; }
-        if (checks) checks.textContent = "Running diagnostics…";
-        generateSystemHealthReport().catch(error => {
-          if (overall) { overall.className = "system-health-overall health-warn"; overall.textContent = "REPORT FAILED"; }
-          if (checks) checks.textContent = "Report error: " + String(error && error.message || error);
-        });
-      }, true);
-    }
-    document.getElementById("refreshSystemHealthBtn")?.addEventListener("click", generateSystemHealthReport);
     if (!window.__asPerfMonBound) {
       window.__asPerfMonBound = true;
       window.addEventListener("error", event => recordPerfError(event.message, event.filename));
@@ -6849,13 +6200,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (status) status.innerHTML = '<div class="cloud-sync-progress">Syncing data to cloud…</div>';
         try {
           await syncAppData();
-          renderAdminSyncResult();
+          
         } catch (error) {
           if (status) status.innerHTML = '<div class="cloud-sync-failed">✕ Sync Failed: ' + escapeHtml(error.message || "Please try again.") + '</div>';
         } finally {
           button.disabled = false;
           button.textContent = "Sync Now";
-          renderAdminCloudSyncStatus();
+          
         }
       }, true);
     }
@@ -6973,11 +6324,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
-    document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => loadAdminReportLogs("daily"));
+    document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => void 0);
     document.getElementById("loginActivitySearch")?.addEventListener("input", renderLoginActivityTab);
     document.getElementById("auditHistorySearch")?.addEventListener("input", renderAuditHistoryTab);
-    document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => loadAdminReportLogs("login"));
-    document.getElementById("refreshAuditHistoryBtn")?.addEventListener("click", () => loadAdminReportLogs("audit"));
+    document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => void 0);
+    document.getElementById("refreshAuditHistoryBtn")?.addEventListener("click", () => void 0);
 
     document.getElementById("closeAdminPanelBtn")?.addEventListener("click", () => {
       document.getElementById("adminPanelModal")?.classList.add("hidden");
@@ -6988,13 +6339,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
 
     document.getElementById("staffNameInput")?.addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
-    document.getElementById("staffPhotoInput")?.addEventListener("change", handleStaffPhotoChange);
-    document.getElementById("salaryPaymentForm")?.addEventListener("submit", handleStaffSalaryPaymentSubmit);
+    
+    
 
 
-    document.getElementById("salaryStaffSelect")?.addEventListener("change", renderStaffSalaryTab);
-    document.getElementById("salaryWorkedDays")?.addEventListener("input", updateSalaryCalculatedAmount);
-    document.getElementById("salaryPaidAmount")?.addEventListener("input", updateSalaryCalculatedAmount);
+    
+    
+    
     document.getElementById("ledgerAgentSelect")?.addEventListener("change", () => {
       document.getElementById("ledgerTypeSelect").value = "agent";
       renderLedgerTab();
@@ -7007,12 +6358,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const button = event.target.closest("[data-salary-staff]");
       if (!button) return;
       document.getElementById("salaryStaffSelect").value = button.dataset.salaryStaff;
-      renderStaffSalaryTab();
+      
     });
     document.getElementById("salaryPaymentDate")?.addEventListener("change", (event) => {
-      if (event.target.value) renderStaffSalaryTab();
+      if (event.target.value) void 0;
     });
-    document.getElementById("cancelEditStaffBtn")?.addEventListener("click", () => { resetStaffForm(); switchStaffManagementView("add"); });
+    document.getElementById("cancelEditStaffBtn")?.addEventListener("click", () => {  switchStaffManagementView("add"); });
 
 
     document.getElementById("confirmYesBtn").addEventListener("click", (event) => {
@@ -7034,20 +6385,20 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE_KEYS.STAFF || e.key === STORAGE_KEYS.CURRENT_STAFF || e.key === null) {
         updateAuthUI();
-        if (document.getElementById("adminStaffList")) renderAdminStaffList();
+        if (document.getElementById("adminStaffList")) void 0;
         if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary")?.classList.contains("hidden")) {
-          renderStaffSalaryTab();
+          
         }
       }
       if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === STORAGE_KEYS.PAYMENTS || e.key === null) {
         refreshAllViews();
         if (document.getElementById("adminTabRates") && !document.getElementById("adminTabRates")?.classList.contains("hidden")) {
-          renderAdminAgentRatesTab();
+          
         }
       }
       if (e.key === STORAGE_KEYS.ATTENDANCE || e.key === STORAGE_KEYS.SALARY_PAYMENTS || e.key === null) {
         refreshAllViews();
-        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary")?.classList.contains("hidden")) renderStaffSalaryTab();
+        if (document.getElementById("adminTabSalary") && !document.getElementById("adminTabSalary")?.classList.contains("hidden")) void 0;
       }
     });
   });
@@ -7158,3 +6509,4 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
 document.addEventListener("input",event=>{const field=event.target;if(field?.matches?.("#agentCustomerName,#agentNameInput")&&field.value.trim()){field.classList.remove("entry-required-warning");field.removeAttribute("aria-invalid");}});
 document.addEventListener("click",event=>{const group=event.target.closest?.("#agentWorkChips,#agentStatusGroup");if(!group)return;setTimeout(()=>{const selected=group.id==="agentWorkChips"?group.querySelector(".active,.selected,[aria-pressed=true],input:checked"):group.querySelector(".status-btn.active");if(selected){group.classList.remove("entry-required-warning");group.removeAttribute("aria-invalid");}},0);});
+

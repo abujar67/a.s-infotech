@@ -1,5 +1,5 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.6-pin";
-const VERSIONED = ["./style.css?v=2.2.4","./ui-refresh.css?v=2.2.4","./crystal.css?v=2.2.4","./deep-crystal.css?v=2.2.4","./mobile-login-nav.css?v=2.2.4","./script.js?v=2.2.6","./entry-scroll-fit.js?v=2.2.4"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.7-clean";
+const VERSIONED = ["./style.css?v=2.2.7","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.7","./script.js?v=2.2.7","./entry-scroll-fit.js?v=2.2.4"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -8,7 +8,7 @@ const ASSETS = [
   './shortcut-48.png',
   './shortcut-192.png',
   './shortcut-512.png',
-  './file_00000000a2b8920a8ca8a83ac3413106.png',
+  './staff-logo.webp',
   './vendor/html2canvas.js',
   './vendor/jspdf.umd.min.js'
 ];
@@ -62,8 +62,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/script.js') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('/sw.js') ||
-    url.pathname.endsWith('/A.S.jpg') ||
-    url.pathname.endsWith('/file_00000000a2b8920a8ca8a83ac3413106.png') ||
+    url.pathname.endsWith('/staff-logo.webp') ||
     url.pathname.endsWith('/manifest.json') ||
     event.request.mode === 'navigate';
 
@@ -94,3 +93,4 @@ self.addEventListener('fetch', (event) => {
     )
   );
 });
+

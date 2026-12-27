@@ -35,7 +35,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.6"), name + ": release not updated");
+  check(source.includes("V2.2.7"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -62,10 +62,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.6-pin") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.7-clean") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "script.js" ? "2.2.6" : "2.2.4")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -291,4 +291,16 @@ const lockedPinDb=fixturePinDb(),pinAttempts=[];
 for(let i=0;i<6;i++)pinAttempts.push((await pinFixtureCall(lockedPinDb,"8765","2345")).status);
 check(pinAttempts.join(",")==="400,400,400,400,400,429","PIN attempt limit ineffective");
 
-console.log("V2.2.6 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
+// Cleanup must never disable report tools, the offline shell, or the new PIN / Due code.
+for (const source of [html,staff]) {
+ check(!source.includes('<script src="vendor/html2canvas.js">') && !source.includes('<script src="vendor/jspdf.umd.min.js">'),"Report libraries are eagerly evaluated");
+ check(source.includes("staff-logo.webp"),"Optimized logo missing");
+}
+check(sw.includes("vendor/html2canvas.js")&&sw.includes("vendor/jspdf.umd.min.js"),"Offline report library cache removed");
+check(sw.includes("staff-logo.webp"),"Offline logo cache missing");
+check(!js.includes("adminD1PrimaryReadiness")&&!js.includes("Admin-only UI absent in Staff edition"),"Retired D1/Admin handlers remain");
+check(js.includes('fetch("/api/bgl-drive-upload"')&&js.includes("processBglUploadQueue"),"BGL upload queue removed");
+
+console.log("V2.2.7 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
