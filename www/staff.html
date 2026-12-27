@@ -6,7 +6,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
-    <link rel="manifest" href="manifest.json?v=crystal5" />
+    <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
   <link rel="stylesheet" href="style.css?v=2.2.7" />
   <link rel="stylesheet" href="ui-refresh.css?v=2.2.7" />
@@ -262,7 +262,7 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
 #quickReportPager button:disabled{opacity:.35}
 </style>
 <style id="bank-report-single-line">#tabDue#tabDue #quickReportGrid .quick-bank-card .quick-report-counts{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;gap:0!important}#tabDue#tabDue #quickReportGrid .quick-bank-card .bank-single-line{display:flex!important;align-items:center!important;justify-content:center!important;gap:.15em!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-family:system-ui,sans-serif!important;font-size:clamp(12px, min(17cqh, 10cqw), 30px)!important;font-weight:800!important;color:#075dc4!important;line-height:1.2!important;text-align:center!important;letter-spacing:0!important;box-sizing:border-box!important;max-width:100%!important;padding:8px 5px!important;border:1px solid #d0e4f6!important;border-radius:12px!important;background:linear-gradient(145deg,#f7fcff,#dcecff)!important;box-shadow:none!important}#tabDue#tabDue #quickReportGrid .bank-single-line .as-digital-number{flex:none!important;display:inline-flex!important;white-space:nowrap!important}</style>
-<link rel="icon" type="image/png" sizes="48x48" href="./shortcut-48.png?v=crystal4"><link rel="apple-touch-icon" sizes="192x192" href="./shortcut-192.png?v=crystal4">
+<link rel="icon" type="image/png" sizes="48x48" href="./shortcut-48.png?v=2.2.8"><link rel="apple-touch-icon" sizes="192x192" href="./shortcut-192.png?v=2.2.8">
 <style>
 #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #tabDue#tabDue #quickReportGrid .quick-bgl-card .quick-report-orb{font-size:clamp(8px,min(17cqh,8cqw),26px)!important;background:#e1efff!important;color:#0865cf!important;white-space:nowrap}
@@ -435,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.7";
+ const version="V2.2.8";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -1082,11 +1082,11 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
 </script>
 
 
-<script src="script.js?v=2.2.7"></script>
+<script src="script.js?v=2.2.8"></script>
 <script src="entry-scroll-fit.js?v=2.2.4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.7-clean').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.8-shortcut').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1144,6 +1144,15 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const d = new Date();
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   }
+  function reportEntryDateKey(entry) {
+    const raw=String(entry && (entry.dateKey||entry.date||entry.entryDate)||"").trim();
+    const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(iso) return iso[1]+"-"+iso[2]+"-"+iso[3];
+    const indian=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if(indian) return indian[3]+"-"+indian[2].padStart(2,"0")+"-"+indian[1].padStart(2,"0");
+    const timestamp=String(entry && (entry.timestamp||entry.createdAt)||"").slice(0,10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(timestamp)?timestamp:"";
+  }
   function records() {
     try {
       const data=JSON.parse(localStorage.getItem("as_entries")||"[]");
@@ -1152,7 +1161,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       const start=new Date(now); start.setDate(start.getDate()-6);
       const min=start.getFullYear()+"-"+String(start.getMonth()+1).padStart(2,"0")+"-"+String(start.getDate()).padStart(2,"0");
       const max=localDate();
-      return data.filter(e=>{const d=String(e.dateKey||"");return d>=min&&d<=max;});
+      return data.filter(e=>e&&typeof e==="object").map(e=>({...e,dateKey:reportEntryDateKey(e)})).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.dateKey)&&e.dateKey>=min&&e.dateKey<=max);
     } catch (_) { return []; }
   }
   function latestDate(all) {
@@ -1209,9 +1218,9 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     const agents=day.filter(e=>e.type==="agent");
     const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
     const associateEntries=agents.length-rejected;
-    const counts=[["ASSOCIATE ENTRY",associateEntries],["REJECT ENTRY",rejected],["TOTAL ENTRY",agents.length]];
+    const counts=[["EXECUTED ENTRY",associateEntries],["REJECT ENTRY",rejected],["TOTAL ENTRY",agents.length]];
     totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJECT ENTRY")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
-    const shortLabels=["BNK","ASC","REJ","TOT"];
+    const shortLabels=["EXE","REJ","TOT"];
     Array.from(totals.children).forEach((el,i)=>{if(shortLabels[i])el.textContent=shortLabels[i]+" "+el.textContent.trim().split(/\s+/).pop();});
     const nav=document.createElement("div");nav.className="report-date-nav";
     const dateText=document.createElement("strong");dateText.textContent=date.split("-").reverse().join("-");
@@ -1321,7 +1330,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.7";let mode="",token=0;
+  const current="2.2.8";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
@@ -1340,7 +1349,31 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   async function health(){const t=++token;draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Cloud sync",pending()?"PENDING":"No pending flag"],["Supabase","Checking…"],["Sync status",syncLabel()]]);try{const s=await window.asSettingsHealth();if(t!==token||mode!=="health")return;draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase",s.cloud],["Pending sync",pending()?"YES":"NO"],["Sync status",syncLabel()],["Last confirmed sync",s.last||"Not recorded",true]],"Pending status is device-local.",["SYNC NOW",async()=>{try{await window.asSettingsSync();if(mode==="health")health()}catch(e){if(mode==="health")draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Sync status","SYNC FAILED"]],String(e.message||"Sync failed"),["RETRY",health]);}}]);}catch{if(t===token)draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Cloud sync",pending()?"PENDING":"Unknown"]],"Unable to verify cloud status.");}}
   async function apphealth(){const t=++token;draw("apphealth","◆ APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["API response",s.ms],["Database",s.db],["Local data",s.cache],["App status",s.status],["Page load",s.load],["API errors (last 20)",s.errors]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
   const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]}return false};
-  async function version(){const t=++token;draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Checking…"]]);try{const r=await fetch("./app-version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Version unavailable");const v=(await r.json()).version;if(!/^\d+\.\d+\.\d+$/.test(v))throw Error("Invalid version");if(t!==token||mode!=="update")return;const available=newer(v,current);draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],available?"New update available":newer(current,v)?"Server release is older than this app.":"You are up to date",available?["UPDATE NOW",async()=>{try{if(!navigator.onLine)throw Error("Connect to the internet first");draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],"Checking pending data…");await window.asSettingsSync();if(pending())throw Error("Pending sync remains");const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();location.reload()}catch(e){draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],e.message,["RETRY",version])}}]:["CHECK AGAIN",version]);}catch{if(t===token&&mode==="update")draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Unavailable"]],"Could not verify latest version.",["RETRY",version]);}}
+  async function applyStaffUpdate(v){
+    if(!navigator.onLine)throw Error("Connect to the internet first");
+    draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],"Checking pending data…");
+    await window.asSettingsSync();
+    if(pending())throw Error("Pending sync remains");
+    const reg=await navigator.serviceWorker?.getRegistration();
+    if(reg){
+      await reg.update();
+      const worker=reg.installing||reg.waiting;
+      if(worker&&worker.state!=="activated"&&worker.state!=="redundant"){
+        await new Promise(resolve=>{
+          let done=false,timer;
+          const finish=()=>{if(done)return;done=true;clearTimeout(timer);worker.removeEventListener("statechange",onState);resolve();};
+          const onState=()=>{if(worker.state==="activated"||worker.state==="redundant")finish();};
+          timer=setTimeout(finish,10000);
+          worker.addEventListener("statechange",onState);onState();
+        });
+      }
+    }
+    // Reload the same origin and launch path. No account, queue or site storage is cleared.
+    const next=new URL(location.href);
+    next.searchParams.set("appv",v+"-"+Date.now());
+    location.replace(next.toString());
+  }
+  async function version(){const t=++token;draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Checking…"]]);try{const r=await fetch("./app-version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Version unavailable");const v=(await r.json()).version;if(!/^\d+\.\d+\.\d+$/.test(v))throw Error("Invalid version");if(t!==token||mode!=="update")return;const available=newer(v,current);draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],available?"New update available":newer(current,v)?"Server release is older than this app.":"You are up to date. Android manages the home-screen icon separately.",newer(current,v)?["CHECK AGAIN",version]:[available?"UPDATE NOW":"REFRESH APP",async()=>{try{await applyStaffUpdate(v)}catch(e){draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],e.message,["RETRY",version])}}]);}catch{if(t===token&&mode==="update")draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Unavailable"]],"Could not verify latest version.",["RETRY",version]);}}
   function security(note=""){draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Personal · 4 digits"]],note||"Change your own PIN securely. Admin can still reset it if forgotten.",["CHANGE PIN",changePin]);}
   function changePin(){
     draw("security","◆ CHANGE PIN",[],"Current PIN is required. Keep your new PIN private.");

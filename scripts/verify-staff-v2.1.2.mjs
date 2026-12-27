@@ -35,7 +35,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.7"), name + ": release not updated");
+  check(source.includes("V2.2.8"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -62,10 +62,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.7-clean") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.8-shortcut") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.8" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -302,5 +302,18 @@ check(sw.includes("staff-logo.webp"),"Offline logo cache missing");
 check(!js.includes("adminD1PrimaryReadiness")&&!js.includes("Admin-only UI absent in Staff edition"),"Retired D1/Admin handlers remain");
 check(js.includes('fetch("/api/bgl-drive-upload"')&&js.includes("processBglUploadQueue"),"BGL upload queue removed");
 
-console.log("V2.2.7 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
+// Both installed-shortcut and direct Staff entry paths must have the same
+// UI; app identity and offline storage are not changed when refreshing.
+check(html===staff,"Staff shortcut root and staff.html diverged");
+const manifest=JSON.parse(read("www/manifest.json"));
+check(manifest.start_url==="./index.html"&&manifest.scope==="./"&&manifest.display==="standalone","Installed app identity changed");
+check(manifest.icons.every(icon=>icon.src.includes("?v=2.2.8")),"Manifest icon refresh version missing");
+check(sw.includes("./staff.html")&&sw.includes("manifest.json?v=2.2.8"),"Offline shell/manifest not cached");
+check(html.includes('payment-weekly-column-alignment-v226')&&html.includes('payment-weekly-column-sync-v226'),"Pinned weekly payment total alignment missing");
+check(html.includes('const shortLabels=["EXE","REJ","TOT"]')&&html.includes("reportEntryDateKey(e)"),"Report labels/date normalization differ");
+check(html.includes('next.searchParams.set("appv"')&&html.includes('worker.addEventListener("statechange"')&&html.includes("await window.asSettingsSync()"),"Safe installed-app refresh missing");
+for(const file of ["shortcut-48.png","shortcut-192.png","shortcut-512.png"]){check(fs.existsSync("www/"+file), "Launcher icon absent: "+file);}
+
+console.log("V2.2.8 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 

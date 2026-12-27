@@ -1,13 +1,14 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.7-clean";
-const VERSIONED = ["./style.css?v=2.2.7","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.7","./script.js?v=2.2.7","./entry-scroll-fit.js?v=2.2.4"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.8-shortcut";
+const VERSIONED = ["./style.css?v=2.2.7","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.7","./script.js?v=2.2.8","./entry-scroll-fit.js?v=2.2.4"];
 const ASSETS = [
   ...VERSIONED,
   './',
   './index.html',
-  './manifest.json',
-  './shortcut-48.png',
-  './shortcut-192.png',
-  './shortcut-512.png',
+  './staff.html',
+  './manifest.json?v=2.2.8',
+  './shortcut-48.png?v=2.2.8',
+  './shortcut-192.png?v=2.2.8',
+  './shortcut-512.png?v=2.2.8',
   './staff-logo.webp',
   './vendor/html2canvas.js',
   './vendor/jspdf.umd.min.js'
