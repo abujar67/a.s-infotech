@@ -392,11 +392,13 @@ html body #mainApp #tabDashboard#tabDashboard .desk-monthly-report{overflow:hidd
 html body:has(#tabDashboard.active) ,html:has(#tabDashboard.active){overflow:hidden!important;overscroll-behavior:none!important}
 </style>
 <style id="report-date-nav-v87">
-html body #mainApp #tabDue#tabDue #quickReportTotals{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,3.5fr)!important}
-html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:2px!important;align-items:center!important}
-html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav button{width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;font:900 clamp(7px,2.25vw,11px)/1 Arial,sans-serif!important;border:1px solid #8eb3d7!important;border-radius:6px!important;background:linear-gradient(180deg,#fff,#e4f1ff 50%,#a9c9e8)!important;box-shadow:none!important;padding:0!important}
+/* Three summary badges plus one date navigator: all four tracks fit in one row. */
+html body #mainApp #tabDue#tabDue #quickReportTotals{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,4fr)!important;gap:4px!important;min-width:0!important;align-items:stretch!important;min-height:28px!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals>span{display:flex!important;justify-content:center!important;align-items:center!important;min-width:0!important;white-space:nowrap!important;font:800 clamp(8px,2.7vw,11px)/1 Arial,sans-serif!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:3px!important;align-items:stretch!important;min-width:0!important;width:100%!important;box-sizing:border-box!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:28px!important;font:900 clamp(7px,2.2vw,10px)/1 Arial,sans-serif!important;border:1px solid #8eb3d7!important;border-radius:6px!important;background:linear-gradient(180deg,#fff,#e4f1ff 50%,#a9c9e8)!important;box-shadow:none!important;padding:0 1px!important;white-space:nowrap!important;overflow:hidden!important;box-sizing:border-box!important}
 html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav button:disabled{opacity:.45!important}
-html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav strong{font-size:clamp(8px,2.6vw,12px)!important;text-align:center!important}
+html body #mainApp #tabDue#tabDue #quickReportTotals .report-date-nav strong{display:flex!important;align-items:center!important;justify-content:center!important;font:800 clamp(8px,2.5vw,11px)/1 Arial,sans-serif!important;padding:0 1px!important;text-align:center!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;min-width:max-content!important}
 </style><style id="report-width-v88">
 html body #mainApp#mainApp #tabDue#tabDue #quickReportGrid#quickReportGrid{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;padding-left:5px!important;padding-right:5px!important;box-sizing:border-box!important;column-gap:8px!important;align-self:stretch!important}
 </style><style id="entry-warning-v90">
@@ -435,7 +437,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.13";
+ const version="V2.2.14";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -1104,7 +1106,7 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 <script src="entry-scroll-fit.js?v=2.2.4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.13-payment-filter').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.14-report-date').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1348,7 +1350,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.13";let mode="",token=0;
+  const current="2.2.14";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){

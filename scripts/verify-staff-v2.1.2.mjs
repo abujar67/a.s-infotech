@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.13"), name + ": release not updated");
+  check(source.includes("V2.2.14"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -66,7 +66,7 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.13-payment-filter") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.14-report-date") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
   check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.13" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
@@ -77,6 +77,7 @@ check(js.includes("deleteBglQueueItem(item.id)") && js.includes('result.success 
       "BGL upload acknowledgement guard missing");
 check(!js.includes("desk-period-tab") && !js.includes("deskDateMode"), "Desk period handlers must be removed");
 check(js.includes("const weeklyTotals =") && js.includes("class=\"payment-weekly-total\""), "Weekly fixed total missing");
+check(html.includes("grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,4fr)!important")&&html.includes("min-width:max-content!important"),"Report date navigator has incorrect tracks");
 check(html.includes("payment-weekly-fixed-footer-v224") && staff.includes("payment-weekly-fixed-footer-v224"), "Fixed total layout missing");
 check(js.includes("snapshot?.entries") && js.includes("snapshot?.payments"),
       "Desk snapshot optimization missing");
@@ -387,8 +388,18 @@ if(colorBrowser){
     const browser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"profile"),"--dump-dom",pathToFileURL(file).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
     check(browser.status===0&&browser.stdout.includes('<pre id="result">PASS</pre>'),"Chromium real CSS payment ink: "+(browser.stdout.match(/<pre id="result">[^<]*<\/pre>/)||[])[0]+" "+String(browser.error||""));
     console.log("Chromium computed color and text-fill-color verified across 20 payment cells.");
+
+// Production Report navigation CSS: verify it uses the reserved fourth track
+// and never overlaps DATE / PREV / NEXT on narrow mobile layout widths.
+    const reportScript='<script>window.addEventListener("load",()=>{const totals=document.getElementById("quickReportTotals"),nav=totals.querySelector(".report-date-nav");const failures=[];for(const width of [288,320,350,390]){totals.style.setProperty("width",width+"px","important");const outer=totals.getBoundingClientRect(),parts=[...nav.children].map(e=>e.getBoundingClientRect()),navRect=nav.getBoundingClientRect(),badge=totals.children[2].getBoundingClientRect();const nowrap=[...nav.children].every(e=>e.scrollWidth<=e.clientWidth+1);if(!(badge.right<=navRect.left&&parts[0].right<=parts[1].left&&parts[1].right<=parts[2].left&&parts.every(p=>p.width>0)&&Math.abs(navRect.right-outer.right)<2&&nowrap&&getComputedStyle(nav.children[1]).whiteSpace==="nowrap"))failures.push({width,navWidth:navRect.width,nowrap,parts:parts.map(p=>[p.left,p.right])});}document.querySelector("#result").textContent=failures.length?JSON.stringify(failures):"PASS";});<\/script>';
+    const reportFixture='<!doctype html><html><head><meta charset="utf-8">'+links+inline+'</head><body data-as-app-mode="staff"><div id="mainApp"><div id="tabDue"><div id="quickReportPage"><div id="quickReportTotals"><span>EXE 27</span><span class="rej">REJ 02</span><span>TOT 29</span><div class="report-date-nav"><button>PREV</button><strong>24-12-2026</strong><button disabled>NEXT</button></div></div></div></div></div><pre id="result">PENDING</pre>'+reportScript+'</body></html>';
+    const reportFile=path.join(tmp,"report-date.html");fs.writeFileSync(reportFile,reportFixture);
+    const reportBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"report-profile"),"--dump-dom",pathToFileURL(reportFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
+    check(reportBrowser.status===0&&reportBrowser.stdout.includes('<pre id="result">PASS</pre>'),"Chromium report date navigation layout: "+(reportBrowser.stdout.match(/<pre id="result">[^<]*<\/pre>/)||[])[0]+" "+String(reportBrowser.error||""));
+    console.log("Chromium report PREV/date/NEXT fit checked at widths 288,320,350,390.");
+
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }else{console.log("Chromium unavailable; payment ink markup checked.");}
 
-console.log("V2.2.13 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.14 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
