@@ -957,32 +957,6 @@
     }
   }, true);
 
-  // Capture waiver-button clicks centrally so nested payment containers cannot swallow them.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target && target.closest("[data-waive-agent-due], #adminWaiveSelectedBtn");
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    const selectedKey = button.id === "adminWaiveSelectedBtn"
-      ? (document.getElementById("adminWaiveAssociateSelect")?.value || "")
-      : button.getAttribute("data-waive-agent-due");
-    if (selectedKey) handleAgentDueWaiver(selectedKey);
-  }, true);
-
-  const updateWaiveButtonState = (event) => {
-    const target = event.target;
-    if (target && (target.id === "adminWaiveAssociateSelect" || target.id === "adminWaiveAmount")) {
-      const button = document.getElementById("adminWaiveSelectedBtn");
-      const associateSelect = document.getElementById("adminWaiveAssociateSelect");
-      const amountField = document.getElementById("adminWaiveAmount");
-      if (button) button.disabled = !(associateSelect && associateSelect.value && amountField && Number(amountField.value) > 0);
-    }
-  };
-  document.addEventListener("change", updateWaiveButtonState);
-  document.addEventListener("input", updateWaiveButtonState);
-
   // Download the selected Associate summary or one combined all-Associates PNG.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -1235,9 +1209,7 @@
     return profile && profile.rate !== null && profile.rate !== undefined && profile.rate !== "" && Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
   }
 
-  function countBankEntries(records) {
-    return records.reduce((sum,e)=>sum+(e.bankRecordMode==="aggregate" && Number.isSafeInteger(Number(e.legacyBankEntryCount)) && Number(e.legacyBankEntryCount)>0 ? Number(e.legacyBankEntryCount):1),0);
-  }
+
 
   function getAgentStatsMap() {
     const storedAgents = readJSON(STORAGE_KEYS.AGENTS, {});
@@ -1384,17 +1356,6 @@
   }
 
 
-  const WEEKLY_FUND_EVENTS_KEY = STORAGE_KEYS.WEEKLY_FUND_EVENTS;
-  const WEEKLY_CLOSINGS_KEY = STORAGE_KEYS.WEEKLY_CLOSINGS;
-  function weeklyRead(key) { return readJSON(key, []); }
-  function weeklyCanonicalBranch(value) {
-    return String(value || "").trim().replace(/\s+branch\s*$/i, "").trim();
-  }
-  function weeklyScope(item, bank, branch) {
-    const itemBank=String(item.bankName||item.bank||"").trim();
-    const itemBranch=weeklyCanonicalBranch(item.branchName||item.branch||"");
-    return normalizeKey(itemBank)===normalizeKey(bank) && normalizeKey(itemBranch)===normalizeKey(weeklyCanonicalBranch(branch));
-  }
   function weeklyDateRange(dateKey) {
     const d=new Date((dateKey||todayDateKey())+"T12:00:00");
     const day=(d.getDay()+6)%7;
@@ -1402,191 +1363,13 @@
     const end=new Date(start); end.setDate(start.getDate()+6);
     return {start:dateKeyForDate(start),end:dateKeyForDate(end)};
   }
-  function weeklyMoney(value) { return formatMoney(Number(value)||0); }
-  function weeklyTable(title, headers, rows) {
-    return '<h4 class="weekly-table-title">'+escapeHtml(title)+'</h4><div class="table-wrap"><table class="weekly-closing-table"><thead><tr>'+headers.map(x=>'<th>'+escapeHtml(x)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'">No records for this week</td></tr>')+'</tbody></table></div>';
-  }
-  function renderWeeklyWithdrawalLedger(dateKey) {
-    const host=document.getElementById("weeklyWithdrawalReport"), bankSelect=document.getElementById("withdrawalBankFilter"), branchSelect=document.getElementById("withdrawalBranchFilter");
-    if(!host||!bankSelect||!branchSelect)return;
-    const events=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>e.type==="WITHDRAWAL");
-    const oldBank=bankSelect.value||"ALL", oldBranch=branchSelect.value||"ALL";
-    const banks=[...new Set(events.map(e=>String(e.bank||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-    bankSelect.innerHTML='<option value="ALL">All Bank</option>'+banks.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join("");
-    bankSelect.value=banks.some(v=>normalizeKey(v)===normalizeKey(oldBank))?banks.find(v=>normalizeKey(v)===normalizeKey(oldBank)):"ALL";
-    const branches=[...new Set(events.filter(e=>bankSelect.value==="ALL"||normalizeKey(e.bank)===normalizeKey(bankSelect.value)).map(e=>weeklyCanonicalBranch(e.branch)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-    branchSelect.innerHTML='<option value="ALL">All Branch</option>'+branches.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join("");
-    branchSelect.value=branches.some(v=>normalizeKey(v)===normalizeKey(oldBranch))?branches.find(v=>normalizeKey(v)===normalizeKey(oldBranch)):"ALL";
-    const filtered=events.filter(e=>(bankSelect.value==="ALL"||normalizeKey(e.bank)===normalizeKey(bankSelect.value))&&(branchSelect.value==="ALL"||normalizeKey(weeklyCanonicalBranch(e.branch))===normalizeKey(branchSelect.value))).sort((a,b)=>String(b.dateKey||"").localeCompare(String(a.dateKey||""))||String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
-    const total=filtered.reduce((sum,e)=>sum+(Number(e.amount)||0),0), selectedDate=dateKey||todayDateKey(), week=weeklyDateRange(selectedDate), month=monthRange(Number(selectedDate.slice(0,4)),Number(selectedDate.slice(5,7))-1);
-    const weeklyTotal=filtered.filter(e=>dateInRange(e.dateKey,week.start,week.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
-    const monthlyTotal=filtered.filter(e=>dateInRange(e.dateKey,month.start,month.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
-    const rows=filtered.map(e=>[escapeHtml(e.dateKey||"—"),escapeHtml(e.bank||"—"),escapeHtml(weeklyCanonicalBranch(e.branch)||"—"),weeklyMoney(e.amount)]);
-    rows.push(["<strong>TOTAL WITHDRAWAL</strong>","","","<strong>"+weeklyMoney(total)+"</strong>"]);
-    const workingEntries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(e=>(e.type==="agent"||e.type==="bank")&&(bankSelect.value==="ALL"||normalizeKey(e.bankName||e.bank)===normalizeKey(bankSelect.value))&&(branchSelect.value==="ALL"||normalizeKey(weeklyCanonicalBranch(e.branchName||e.branch))===normalizeKey(branchSelect.value)));
-    const activeDays=new Set(workingEntries.map(e=>String(e.dateKey||"")).filter(Boolean)).size, averageDaily=activeDays?total/activeDays:0;
-    host.innerHTML='<div class="accounting-cards withdrawal-summary-cards">'+renderAccountingCard("WEEKLY WITHDRAWAL",weeklyMoney(weeklyTotal),week.start+" to "+week.end)+renderAccountingCard("MONTHLY WITHDRAWAL",weeklyMoney(monthlyTotal),month.start+" to "+month.end)+renderAccountingCard("TOTAL WITHDRAWAL",weeklyMoney(total))+renderAccountingCard("AVERAGE DAILY",weeklyMoney(averageDaily),"Per active day") +'</div>'+weeklyTable("WITHDRAWAL DETAILS",["DATE","BANK","BRANCH","WITHDRAWAL AMOUNT"],rows);
-  }
-  function renderDailyClosingTab() {
-    const bankSelect=document.getElementById("weeklyBankSelect"), branchSelect=document.getElementById("weeklyBranchSelect");
-    if(!bankSelect||!branchSelect)return;
-    const entries=readJSON(STORAGE_KEYS.ENTRIES,[]), staff=readJSON(STORAGE_KEYS.STAFF,[]);
-    const currentBank=bankSelect.value, currentBranch=branchSelect.value;
-    const bankMap=new Map(), branchMap=new Map();
-    [...entries,...staff,...weeklyRead(WEEKLY_FUND_EVENTS_KEY)].forEach(item=>{
-      const bank=String(item.bankName||item.bank||"").trim();
-      const branch=weeklyCanonicalBranch(item.branchName||item.branch||"");
-      if(!bank||!branch)return;
-      const bankKey=normalizeKey(bank);
-      if(!bankMap.has(bankKey))bankMap.set(bankKey,bank);
-      const branchKey=bankKey+"::"+normalizeKey(branch);
-      if(!branchMap.has(branchKey))branchMap.set(branchKey,{bank:bankMap.get(bankKey),branch});
-    });
-    const pairs=[...branchMap.values()];
-    const banks=[...bankMap.values()].sort((a,b)=>a.localeCompare(b));
-    bankSelect.innerHTML='<option value="">Select Bank</option>'+banks.map(b=>'<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>').join('');
-    if(banks.some(b=>normalizeKey(b)===normalizeKey(currentBank)))bankSelect.value=banks.find(b=>normalizeKey(b)===normalizeKey(currentBank))||"";
-    const branches=pairs.filter(p=>normalizeKey(p.bank)===normalizeKey(bankSelect.value)).map(p=>p.branch).sort((a,b)=>a.localeCompare(b));
-    branchSelect.innerHTML='<option value="">Select Branch</option>'+branches.map(b=>'<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>').join('');
-    branchSelect.disabled=!bankSelect.value;
-    if(branches.some(b=>normalizeKey(b)===normalizeKey(weeklyCanonicalBranch(currentBranch))))branchSelect.value=branches.find(b=>normalizeKey(b)===normalizeKey(weeklyCanonicalBranch(currentBranch)))||"";
-    const dateInput=document.getElementById("dailyClosingDate");if(dateInput)dateInput.value=todayDateKey();
-    renderWeeklyWithdrawalLedger(dateInput.value);
-    const range=weeklyDateRange(todayDateKey()),bank=bankSelect.value,branch=branchSelect.value;
-    const period=document.getElementById("weeklyClosingPeriod");
-    period.textContent=bank&&branch?(range.start+" to "+range.end+" · "+bank+" / "+branch):"Select Bank and Branch";
-    const summary=document.getElementById("weeklyFundSummary"),detail=document.getElementById("dailyClosingSummary"),assocHost=document.getElementById("weeklyFundAssociates"),otherHost=document.getElementById("dailyAssociateDueList");
-    if(!bank||!branch){summary.innerHTML="";detail.innerHTML='<div class="empty-state">প্রথমে Bank Name ও Branch Name নির্বাচন করুন।</div>';assocHost.innerHTML="";otherHost.innerHTML="";renderWeeklyClosingHistory();return;}
-    const scoped=entries.filter(e=>weeklyScope(e,bank,branch)&&dateInRange(e.dateKey||"",range.start,range.end));
-    const stats=getAgentStatsMap();
-    const agentEntries=scoped.filter(e=>e.type==="agent"),bankEntries=scoped.filter(e=>e.type==="bank"),bglEntries=scoped.filter(e=>e.type==="bgl"),expenses=scoped.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase()));
-    const associateWorkAmount=agentEntries.reduce((s,e)=>s+getEntryAmount(e,stats),0),bankAmount=bankEntries.reduce((s,e)=>s+getEntryAmount(e,stats),0),bglAmount=bglEntries.reduce((s,e)=>s+(Number(e.bglAmount)||0),0),bglDeposit=bglEntries.reduce((s,e)=>s+(Number(e.bglDeposit)||0),0),expenseAmount=expenses.reduce((s,e)=>s+(Number(e.total??e.amount)||0),0);
-    const associatePayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>p.type!=="waiver"&&dateInRange(p.dateKey||"",range.start,range.end)&&weeklyScope(p,bank,branch));
-    const associateCollection=associatePayments.reduce((s,p)=>s+(Number(p.amount)||0),0);
-    const salaries=readJSON(STORAGE_KEYS.SALARY_PAYMENTS,[]).filter(p=>dateInRange(p.dateKey||"",range.start,range.end)&&staff.some(s=>normalizeKey(s.id)===normalizeKey(p.staffId)&&weeklyScope(s,bank,branch)));
-    const salaryTotal=salaries.reduce((s,p)=>s+(Number(p.amount)||0),0);
-    const events=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>normalizeKey(e.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(e.branch))===normalizeKey(weeklyCanonicalBranch(branch))&&dateInRange(e.dateKey,range.start,range.end));
-    const opening=events.filter(e=>e.type==="OPENING").reduce((s,e)=>s+(Number(e.amount)||0),0);
-    const withdrawalEvents=events.filter(e=>e.type==="WITHDRAWAL").sort((a,b)=>String(b.dateKey||"").localeCompare(String(a.dateKey||""))||String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
-    const withdrawal=withdrawalEvents.reduce((s,e)=>s+(Number(e.amount)||0),0);
-    const closingDate=todayDateKey();
-    const selectedMonth=monthRange(Number(closingDate.slice(0,4)),Number(closingDate.slice(5,7))-1);
-    const allScopedFundEvents=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>normalizeKey(e.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(e.branch))===normalizeKey(weeklyCanonicalBranch(branch)));
-    const monthlyWithdrawal=allScopedFundEvents.filter(e=>e.type==="WITHDRAWAL"&&dateInRange(e.dateKey,selectedMonth.start,selectedMonth.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
-    const prevClosings=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))&&x.weekEnd<range.start).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
-    const carry=prevClosings.length?Number(prevClosings[0].closingBalance)||0:0;
-    const openingBalance=opening||carry, totalEntryAmount=associateWorkAmount+bankAmount, closingBalance=openingBalance+totalEntryAmount-bglDeposit-withdrawal-salaryTotal-expenseAmount;
-    summary.innerHTML=[renderAccountingCard("OPENING BALANCE",weeklyMoney(openingBalance)),renderAccountingCard("ASSOCIATE AMOUNT",weeklyMoney(associateWorkAmount)),renderAccountingCard("BANK AMOUNT",weeklyMoney(bankAmount)),renderAccountingCard("TOTAL AMOUNT",weeklyMoney(totalEntryAmount)),renderAccountingCard("BGL AMOUNT",weeklyMoney(bglAmount)),renderAccountingCard("BGL DEPOSIT (-)",weeklyMoney(bglDeposit)),renderAccountingCard("WITHDRAWAL (-)",weeklyMoney(withdrawal)),renderAccountingCard("STAFF SALARY (-)",weeklyMoney(salaryTotal)),renderAccountingCard("EXPENSES (-)",weeklyMoney(expenseAmount)),renderAccountingCard("CLOSING BALANCE",weeklyMoney(closingBalance))].join("");
-    const rows=[["Opening Balance",weeklyMoney(openingBalance)],["Associate Entry",String(agentEntries.length)],["Associate Amount",weeklyMoney(associateWorkAmount)],["Bank Entry",String(countBankEntries(bankEntries))],["Bank Amount",weeklyMoney(bankAmount)],["Total Entry & Amount",agentEntries.length+countBankEntries(bankEntries)+" · "+weeklyMoney(totalEntryAmount)],["BGL Amount",weeklyMoney(bglAmount)],["BGL Deposit (-)",weeklyMoney(bglDeposit)],["BGL Due",weeklyMoney(Math.max(0,bglAmount-bglDeposit))],["Withdrawal (-)",weeklyMoney(withdrawal)],["Staff Salary (-)",weeklyMoney(salaryTotal)],["Other Expenses (-)",weeklyMoney(expenseAmount)],["Closing Balance","<strong>"+weeklyMoney(closingBalance)+"</strong>"]];
-    detail.innerHTML=weeklyTable("WEEKLY ACCOUNT SUMMARY",["DETAILS","AMOUNT / COUNT"],rows.map(r=>r.map(v=>v)));
-    const agentMap={};
-    const allScopedAgentEntries=entries.filter(e=>e.type==="agent"&&weeklyScope(e,bank,branch)&&e.status!=="Rejected");
-    const allScopedAssociatePayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>p.type!=="waiver"&&weeklyScope(p,bank,branch));
-    const allScopedWaivers=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>p.type==="waiver"&&weeklyScope(p,bank,branch));
-    allScopedAgentEntries.forEach(e=>{const key=normalizeKey(e.agentName),name=String(e.agentName||"Unknown").trim();if(!agentMap[key])agentMap[key]={name,count:0,workAmount:0,received:0,waived:0};agentMap[key].count++;agentMap[key].workAmount+=e.legacySettled===true?0:getEntryAmount(e,stats);});
-    allScopedAssociatePayments.forEach(p=>{const key=p.agentKey||normalizeKey(p.agentName),name=String(p.agentName||"Unknown").trim();if(!agentMap[key])agentMap[key]={name,count:0,workAmount:0,received:0,waived:0};agentMap[key].received+=Number(p.amount)||0;});
-    allScopedWaivers.forEach(p=>{const key=p.agentKey||normalizeKey(p.agentName),name=String(p.agentName||"Unknown").trim();if(!agentMap[key])agentMap[key]={name,count:0,workAmount:0,received:0,waived:0};agentMap[key].waived+=Number(p.waivedAmount)||0;});
-    assocHost.innerHTML=weeklyTable("ASSOCIATE-WISE COLLECTION",["ASSOCIATE NAME","ENTRY","AMOUNT RECEIVED","DUE"],Object.values(agentMap).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>[escapeHtml(v.name),String(v.count),weeklyMoney(v.received),weeklyMoney(Math.max(0,v.workAmount-v.received-v.waived))]));
-    const staffMap={};salaries.forEach(p=>{const name=p.staffName||staff.find(s=>normalizeKey(s.id)===normalizeKey(p.staffId))?.name||"Staff";staffMap[name]=(staffMap[name]||0)+(Number(p.amount)||0);});
-    otherHost.innerHTML=weeklyTable("STAFF-WISE SALARY",["STAFF NAME","SALARY PAID"],Object.entries(staffMap).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,amount])=>[escapeHtml(name),weeklyMoney(amount)]));
-    document.getElementById("dailyOpeningCash").value=String(openingBalance);
-    document.getElementById("dailyActualCash").value=String(closingBalance);
-    document.getElementById("dailyClosingVariance").value="0";
-    renderWeeklyClosingHistory();
-  }
-  function addWeeklyFundEvent(type) {
-    const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
-    if(!bank||!branch){showToast("Select Bank and Branch first.","error");return;}
-    const raw=window.prompt(type==="OPENING"?"Enter opening balance (₹):":"Enter withdrawal amount (₹):");
-    if(raw===null)return;const amount=Number(raw);
-    if(!Number.isFinite(amount)||amount<=0){showToast("Enter a valid amount.","error");return;}
-    const dateKey=todayDateKey(),list=weeklyRead(WEEKLY_FUND_EVENTS_KEY);
-    list.unshift({id:uid(),type,bank,branch,amount,dateKey,timestamp:new Date().toISOString(),recordedBy:(getCurrentStaff()||{}).name||"Admin"});
-    writeJSON(WEEKLY_FUND_EVENTS_KEY,list);renderDailyClosingTab();showToast(type==="OPENING"?"Opening balance saved.":"Withdrawal saved.");
-  }
-  function renderWeeklyClosingHistory() {
-    const host=document.getElementById("dailyClosingHistory");if(!host)return;
-    const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
-    const list=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
-    host.innerHTML=list.length?list.map(x=>'<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(x.weekStart+' to '+x.weekEnd)+'</strong><strong>'+weeklyMoney(x.closingBalance)+'</strong></div><small>'+escapeHtml(x.bank+' / '+x.branch)+' · Closed '+escapeHtml(x.closedAt||"")+'</small></div>').join(""):'<div class="empty-state">No weekly closing history yet.</div>';
-  }
-  function saveDailyClosingRecord() {
-    // Validate the live Admin session rather than relying only on a transient UI flag.
-    if (!isAdminPaymentManager()) {
-      showToast("Please sign in with the Admin account before closing the week.", "error");
-      return;
-    }
-    const bankSelect = document.getElementById("weeklyBankSelect");
-    const branchSelect = document.getElementById("weeklyBranchSelect");
-    const dateInput = document.getElementById("dailyClosingDate");
-    const cashInput = document.getElementById("dailyActualCash");
-    const bank = bankSelect?.value || "";
-    const branch = branchSelect?.value || "";
-    if (!bank || !branch) {
-      showToast("Select Bank and Branch first.", "error");
-      return;
-    }
-    const dateKey = dateInput?.value || todayDateKey();
-    const range = weeklyDateRange(dateKey);
-    const existing = weeklyRead(WEEKLY_CLOSINGS_KEY).find(item =>
-      normalizeKey(item.bank) === normalizeKey(bank) &&
-      normalizeKey(weeklyCanonicalBranch(item.branch)) === normalizeKey(weeklyCanonicalBranch(branch)) &&
-      item.weekStart === range.start &&
-      item.weekEnd === range.end
-    );
-    if (existing) {
-      showToast("This week is already closed for this Branch.", "error");
-      return;
-    }
-    const closing = Number(cashInput?.value) || 0;
-    const message = "FINAL CLOSE " + bank + " / " + branch + " for " +
-      range.start + " to " + range.end +
-      "? This saves a permanent weekly snapshot.";
-    // Native confirmation is independent of the app's custom modal/CSS.
-    if (!window.confirm(message)) return;
-
-    const list = weeklyRead(WEEKLY_CLOSINGS_KEY);
-    list.unshift({
-      id: uid(),
-      bank,
-      branch,
-      weekStart: range.start,
-      weekEnd: range.end,
-      closingBalance: closing,
-      closedAt: new Date().toLocaleString("en-IN"),
-      timestamp: new Date().toISOString()
-    });
-    writeJSON(WEEKLY_CLOSINGS_KEY, list);
-    renderDailyClosingTab();
-    showToast("Weekly closing saved.");
-  }
-
   function getCurrentDueTotal(statsMap = getAgentStatsMap()) {
     return Object.values(statsMap).reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
   }
 
-  function getStaffSalaryStats(staffList = readJSON(STORAGE_KEYS.STAFF, [])) {
-    const attendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
-    const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
-    return staffList.map((staff) => {
-      const legacyWorkDays = attendance.filter((day) =>
-        normalizeKey(day.staffId) === normalizeKey(staff.id) && day.worked !== false
-      );
-      const salaryWorkDays = payments.filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staff.id)).reduce((sum, payment) => sum + Math.max(0, Number(payment.workedDays) || 0), 0);
-      const workDays = [...legacyWorkDays, ...Array.from({ length: salaryWorkDays }, (_, i) => ({ dateKey: "Salary period day " + (i + 1), worked: true, fromSalaryRecord: true }))];
-      const dailyRate = Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0;
-      const paid = payments
-        .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staff.id))
-        .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-      const earned = workDays.length * dailyRate;
-      const netBalance = earned - paid;
-      return { staff, workDays, dailyRate, paid, earned, due: Math.max(0, netBalance), advance: Math.max(0, -netBalance) };
-    });
-  }
 
-  function renderAccountingCard(label, value, detail = "") {
-    return `<div class="accounting-card"><span class="accounting-label">${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong>${detail ? `<span class="accounting-detail">${escapeHtml(detail)}</span>` : ""}</div>`;
-  }
+
+
 
 
 
@@ -2032,7 +1815,7 @@
       else if (tabName === "view") renderViewTab();
       else if (tabName === "due") renderDueTab();
       else if (tabName === "payment") renderPaymentTab();
-      else if (tabName === "logs") { renderLedgerTab(); renderReportsTab(); }
+
       else if (tabName === "entry") updateCounters();
       navigationRenderedVersion.set(tabName, navigationDataVersion);
     } catch (error) {
@@ -3321,25 +3104,7 @@ function handleAgentEntrySubmit(e) {
 
 
 
-  async function exportHtmlCanvas(element, filename, format, requestedScale = 2) {
-    try {
-      await ensureReportLibraries();
-      if (typeof window.html2canvas !== "function") {
-        throw new Error("The bundled report image library could not be loaded.");
-      }
-      const canvas = await window.html2canvas(element, {
-        backgroundColor: "#ffffff",
-        scale: Math.max(1, Math.min(Number(requestedScale) || 2, 30000 / Math.max(element.scrollHeight || element.offsetHeight || 1, element.scrollWidth || element.offsetWidth || 1))),
-        useCORS: false,
-        allowTaint: false,
-        logging: false
-      });
-      await exportCanvas(canvas, filename, format);
-    } catch (error) {
-      const detail = error && error.message ? ` ${error.message}` : "";
-      showToast(`Export failed.${detail}`, "error");
-    }
-  }
+
 
 
 
@@ -3846,20 +3611,6 @@ function handleAgentEntrySubmit(e) {
       }
     }
 
-    const waiveCard = document.getElementById("adminWaiveCard");
-    const waiveSelect = document.getElementById("adminWaiveAssociateSelect");
-    const waiveButton = document.getElementById("adminWaiveSelectedBtn");
-    if (waiveCard) waiveCard.classList.toggle("hidden", APP_MODE === "staff" || !isAdminPaymentManager());
-    if (waiveSelect) {
-      const previousWaiveSelection = waiveSelect.value;
-      const dueForWaiver = sorted.filter((a) => Number(a.dueAmount) > 0);
-      waiveSelect.innerHTML = '<option value="">Select</option>' +
-        dueForWaiver.map((a) => '<option value="' + escapeHtml(a.key) + '">' + escapeHtml(a.name) + ' — Due: ' + formatMoney(a.dueAmount) + '</option>').join("");
-      if (dueForWaiver.some((a) => a.key === previousWaiveSelection)) waiveSelect.value = previousWaiveSelection;
-      const waiveAmountField = document.getElementById("adminWaiveAmount");
-      if (waiveButton) waiveButton.disabled = !(waiveSelect.value && waiveAmountField && Number(waiveAmountField.value) > 0);
-    }
-
     const summaryEl = document.getElementById("paymentAgentsSummary");
     const clearedEl = document.getElementById("recentDueClearedList");
     const historyEl = document.getElementById("paymentHistoryList");
@@ -4079,145 +3830,6 @@ function handleAgentEntrySubmit(e) {
     ].sort((a,b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
   }
 
-  function renderLedgerAgentOptions() {
-    const select = document.getElementById("ledgerAgentSelect");
-    if (!select) return;
-    const search = normalizeKey(document.getElementById("ledgerAgentSearch")?.value || "");
-    const previous = select.value;
-    const stats = getAgentStatsMap();
-    const agents = Object.values(stats)
-      .filter(agent => agent && agent.name && agent.testOnly !== true && (!search || normalizeKey(agent.name).includes(search)))
-      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    select.innerHTML = '<option value="">Select an Assoc.</option>' +
-      agents.map(agent => '<option value="' + escapeHtml(agent.key) + '">' + escapeHtml(agent.name) + '</option>').join("");
-    if (agents.some(agent => agent.key === previous)) select.value = previous;
-  }
-
-  function renderLedgerTab() {
-    const typeSelect = document.getElementById("ledgerTypeSelect");
-    const agentSelect = document.getElementById("ledgerAgentSelect");
-    const staffSelect = document.getElementById("ledgerStaffSelect");
-    const summary = document.getElementById("ledgerSummary");
-    const transactions = document.getElementById("ledgerTransactions");
-    if (!typeSelect || !agentSelect || !staffSelect || !summary || !transactions) return;
-
-    const type = typeSelect.value || "agent";
-    renderLedgerAgentOptions();
-    const allStaffSalaries = getStaffSalaryStats();
-    const previousStaffSelection = staffSelect.value;
-    staffSelect.innerHTML = '<option value="">Select staff</option>' + allStaffSalaries.map(item =>
-      '<option value="' + escapeHtml(item.staff.id) + '">' + escapeHtml(item.staff.name) + '</option>'
-    ).join("");
-    if (allStaffSalaries.some(item => normalizeKey(item.staff.id) === normalizeKey(previousStaffSelection))) staffSelect.value = previousStaffSelection;
-    const agentSearch = document.getElementById("ledgerAgentSearch");
-    if (agentSearch) {
-      agentSearch.classList.toggle("hidden", type !== "agent");
-      agentSearch.placeholder = type === "agent" ? "Search associate name..." : "Search staff name...";
-    }
-    const associatePicker = document.getElementById("ledgerAssociatePicker");
-    const staffPicker = document.getElementById("ledgerStaffPicker");
-    const associateModeBtn = document.getElementById("ledgerAssociateModeBtn");
-    const staffModeBtn = document.getElementById("ledgerStaffModeBtn");
-    if (associatePicker) associatePicker.classList.remove("hidden");
-    if (staffPicker) staffPicker.classList.remove("hidden");
-    if (associateModeBtn) {
-      associateModeBtn.classList.toggle("btn-primary", type === "agent");
-      associateModeBtn.classList.toggle("btn-outline", type !== "agent");
-      associateModeBtn.setAttribute("aria-pressed", String(type === "agent"));
-    }
-    if (staffModeBtn) {
-      staffModeBtn.classList.toggle("btn-primary", type === "staff");
-      staffModeBtn.classList.toggle("btn-outline", type !== "staff");
-      staffModeBtn.setAttribute("aria-pressed", String(type === "staff"));
-    }
-
-    if (type === "agent") {
-      const key = agentSelect.value;
-      const stats = key ? getAgentStatsMap()[key] : null;
-      if (!stats) {
-        summary.innerHTML = "";
-        transactions.innerHTML = '<div class="empty-state">Select an associate to view the complete work and payment ledger.</div>';
-        return;
-      }
-      const items = getAssociateLedgerItems(key);
-      const totalPayment = items.reduce((sum, item) => sum + (Number(item.totalPayment) || 0), 0);
-      const paid = items.reduce((sum, item) => sum + (Number(item.paid) || 0), 0);
-      const waived = items.reduce((sum, item) => sum + (Number(item.waived) || 0), 0);
-      const due = Math.max(0, totalPayment - paid - waived);
-      summary.innerHTML = [
-        renderAccountingCard("Associate", stats.name),
-        renderAccountingCard("Total Payment", formatMoney(totalPayment)),
-        renderAccountingCard("Paid", formatMoney(paid)),
-        renderAccountingCard("Waived", formatMoney(waived)),
-        renderAccountingCard("Due", formatMoney(due))
-      ].join("");
-      let balance = 0;
-      const rows = items.map((item, index) => {
-        balance += (Number(item.totalPayment) || 0) - (Number(item.paid) || 0) - (Number(item.waived) || 0);
-        return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.dateKey || "—") +
-          '</td><td>' + escapeHtml(item.customerName || "—") + '</td><td>' + escapeHtml(item.bankBranch || "—") +
-          '</td><td>' + escapeHtml(item.work || "—") + '</td><td>' + escapeHtml(item.status || "—") +
-          '</td><td>' + (item.totalPayment ? formatMoney(item.totalPayment) : "—") +
-          '</td><td>' + (item.paid ? formatMoney(item.paid) : "—") +
-          '</td><td>' + (item.waived ? formatMoney(item.waived) : "—") +
-          '</td><td>' + formatMoney(Math.max(0, balance)) + '</td></tr>';
-      }).join("");
-      transactions.innerHTML = items.length
-        ? '<div class="table-responsive"><table><thead><tr><th>SL</th><th>Date</th><th>Customer Name</th><th>Bank / Branch</th><th>Work</th><th>Status</th><th>Total Payment</th><th>Paid</th><th>Waive</th><th>Due</th></tr></thead><tbody>' +
-          rows + '</tbody><tfoot><tr><th colspan="6">TOTAL</th><th>' + formatMoney(totalPayment) +
-          '</th><th>' + formatMoney(paid) + '</th><th>' + formatMoney(waived) + '</th><th>' + formatMoney(due) +
-          '</th></tr></tfoot></table></div>'
-        : '<div class="empty-state">No transactions recorded for this associate.</div>';
-      return;
-    }
-
-    const salaries = allStaffSalaries;
-    const staffId = staffSelect.value;
-    const salary = salaries.find(item => normalizeKey(item.staff.id) === normalizeKey(staffId));
-    if (!salary) {
-      summary.innerHTML = "";
-      transactions.innerHTML = '<div class="empty-state">Select a staff member to view the salary ledger.</div>';
-      return;
-    }
-    const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
-      .filter(payment => normalizeKey(payment.staffId) === normalizeKey(staffId));
-    const items = [
-      ...salary.workDays.map(day => ({
-        dateKey: day.dateKey || "—", customerName: "—",
-        bankBranch: [day.bankName || salary.staff.bankName || salary.staff.bank || "", day.branchName || salary.staff.branchName || salary.staff.branch || ""].filter(Boolean).join(" / "),
-        work: "WORKDAY", status: "EXE", earned: salary.dailyRate, paid: 0, sort: day.timestamp || day.dateKey || ""
-      })),
-      ...payments.map(payment => ({
-        dateKey: payment.dateKey || "—", customerName: "—",
-        bankBranch: [salary.staff.bankName || salary.staff.bank || "", salary.staff.branchName || salary.staff.branch || ""].filter(Boolean).join(" / "),
-        work: "PAYMENT", status: "—", earned: 0, paid: Number(payment.amount) || 0, sort: payment.timestamp || payment.dateKey || ""
-      }))
-    ].sort((a, b) => String(a.sort).localeCompare(String(b.sort)));
-    summary.innerHTML = [
-      renderAccountingCard("Staff", salary.staff.name),
-      renderAccountingCard("Earned", formatMoney(salary.earned)),
-      renderAccountingCard("Paid", formatMoney(salary.paid)),
-      renderAccountingCard("Due", formatMoney(salary.due)),
-      renderAccountingCard("Advance", formatMoney(salary.advance))
-    ].join("");
-    let balance = 0;
-    const rows = items.map((item, index) => {
-      balance += (Number(item.earned) || 0) - (Number(item.paid) || 0);
-      return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.dateKey) +
-        '</td><td>' + escapeHtml(item.customerName) + '</td><td>' + escapeHtml(item.bankBranch || "—") +
-        '</td><td>' + escapeHtml(item.work) + '</td><td>' + escapeHtml(item.status) +
-        '</td><td>' + (item.earned ? formatMoney(item.earned) : "—") +
-        '</td><td>' + (item.paid ? formatMoney(item.paid) : "—") +
-        '</td><td>—</td><td>' + formatMoney(balance) + '</td></tr>';
-    }).join("");
-    transactions.innerHTML = items.length
-      ? '<div class="table-responsive"><table><thead><tr><th>SL</th><th>Date</th><th>Customer Name</th><th>Bank / Branch</th><th>Work</th><th>Status</th><th>Total Payment</th><th>Paid</th><th>Waive</th><th>Due</th></tr></thead><tbody>' +
-        rows + '</tbody><tfoot><tr><th colspan="6">TOTAL</th><th>' + formatMoney(salary.earned) +
-        '</th><th>' + formatMoney(salary.paid) + '</th><th>—</th><th>' + formatMoney(salary.due) +
-        '</th></tr></tfoot></table></div>'
-      : '<div class="empty-state">No salary transactions recorded for this staff member.</div>';
-  }
-
   function renderAssociateLedger() {
     const key=activeAssociateLedgerKey;
     const stats=getAgentStatsMap()[key];
@@ -4408,332 +4020,13 @@ function handleAgentEntrySubmit(e) {
 
 
 
-  function getReportData() {
-    const records=accountingRecords();
-    const mode=document.getElementById("reportGroupBy").value;
-    const groups=new Map();
-    const weekRange=function(key){const d=new Date(String(key||"")+"T12:00:00");if(Number.isNaN(d.getTime()))return "Unknown date";const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const e=new Date(m);e.setDate(e.getDate()+6);return dateKeyForDate(m)+" - "+dateKeyForDate(e);};
-    const groupKey=function(e){if(mode==="agent")return e.type==="agent"?(e.agentName||"Unknown associate"):"OTHER ENTRIES";if(mode==="bankBranch")return (e.bankName||"Unknown bank")+" - "+(e.branchName||"Unknown branch");if(mode==="monthly")return (e.dateKey||"").slice(0,7)||"Unknown date";if(mode==="weekly")return weekRange(e.dateKey);return e.dateKey||"Unknown date";};
-    const ensure=function(key){if(!groups.has(key))groups.set(key,{label:key,entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,bglEntries:0,bglAmount:0,bglDeposit:0,expenseEntries:0,expenses:0});return groups.get(key);};
-    records.entries.forEach(function(e){const g=ensure(groupKey(e));if(e.type==="agent"){g.entries++;g.associateEntries++;g.associateAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bank"){g.entries++;g.bankEntries++;g.bankAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bgl"){g.bglEntries++;g.bglAmount+=Number(e.bglAmount)||0;g.bglDeposit+=Number(e.bglDeposit)||0;}else if(["expense","expenses"].includes(String(e.type||"").toLowerCase())){g.expenseEntries++;g.expenses+=Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)+Number(e.fuel)+Number(e.stationery)||0;}});
-    const list=Array.from(groups.values()).map(function(g){g.totalAmount=g.associateAmount+g.bankAmount;g.bglDue=Math.max(0,g.bglAmount-g.bglDeposit);return g;}).sort(function(x,y){if(mode==="daily"||mode==="weekly"||mode==="monthly"){return String(y.label).localeCompare(String(x.label));}return x.label.localeCompare(y.label);});
-    const totals={entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,totalAmount:0,bglAmount:0,bglDeposit:0,bglDue:0,expenses:0};
-    list.forEach(function(g){Object.keys(totals).forEach(function(k){if(k!=="bglDue")totals[k]+=g[k]||0;});});
-    totals.bglDue=Math.max(0,totals.bglAmount-totals.bglDeposit);
-    return {entries:records.entries,groups:list,totals:totals,groupBy:mode,statsMap:records.statsMap};
-  }
-
-  function renderReportsTab() {
-    const data=getReportData();if(!data)return;const t=data.totals;
-    document.getElementById("reportSummaryCards").innerHTML=[
-      renderAccountingCard("TOTAL ENTRY",t.entries,"Associate "+t.associateEntries+" · Bank "+t.bankEntries),
-      renderAccountingCard("ASSOCIATE AMOUNT",formatMoney(t.associateAmount)),
-      renderAccountingCard("BANK AMOUNT",formatMoney(t.bankAmount)),
-      renderAccountingCard("TOTAL AMOUNT",formatMoney(t.totalAmount)),
-      renderAccountingCard("BGL AMOUNT",formatMoney(t.bglAmount)),
-      renderAccountingCard("BGL DEPOSIT",formatMoney(t.bglDeposit)),
-      renderAccountingCard("BGL DUE",formatMoney(t.bglDue)),
-      renderAccountingCard("TOTAL EXPENSES",formatMoney(t.expenses))
-    ].join("");
-    const container=document.getElementById("reportResults");
-    container.innerHTML=data.groups.length?data.groups.map(function(g){return '<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(g.label)+'</strong></div><div class="agent-metrics report-group-metrics"><div class="metric-pill report-main-metric"><span>ASSOCIATE ENTRY · AMOUNT</span><strong>'+g.associateEntries+' · '+formatMoney(g.associateAmount)+'</strong></div><div class="metric-pill report-main-metric"><span>BANK ENTRY · AMOUNT</span><strong>'+g.bankEntries+' · '+formatMoney(g.bankAmount)+'</strong></div><div class="metric-pill report-main-metric"><span>TOTAL ENTRY &amp; AMOUNT</span><strong>'+g.entries+' · '+formatMoney(g.totalAmount)+'</strong></div><div class="metric-pill report-small-metric"><span>BGL DEPOSIT</span><strong>'+formatMoney(g.bglDeposit)+'</strong></div><div class="metric-pill report-small-metric"><span>TOTAL EXPENSES</span><strong>'+formatMoney(g.expenses)+'</strong></div></div></div>';}).join(""):'<div class="empty-state">No entries found.</div>';
-  }
-
-  function downloadCsv(filename, rows) {
-    const csv = rows.map((row) => row.map((value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`
-    ).join(",")).join("\r\n");
-    const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    showToast("Excel-compatible CSV downloaded.");
-  }
-
-
-
-  function exportJsonBackup() {
-    const keys = Object.values(STORAGE_KEYS);
-    const data = Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)]));
-    const blob = new Blob([JSON.stringify({ format: "as-aadhaar-desk-backup", version: 1, createdAt: new Date().toISOString(), data }, null, 2)], {
-      type: "application/json"
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `AS_Aadhaar_Desk_Backup_${todayDateKey()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    showToast("JSON backup downloaded.");
-  }
-
-  function validateBackupData(backup) {
-    if (!backup || backup.format !== "as-aadhaar-desk-backup" || !backup.data || typeof backup.data !== "object") {
-      throw new Error("This is not a supported AS Aadhaar Desk backup.");
-    }
-    const arrayKeys = [
-      STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.PAYMENTS,
-      STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
-    ];
-    arrayKeys.forEach((key) => {
-      if (typeof backup.data[key] !== "string") throw new Error(`Backup data for ${key} is missing.`);
-      const parsed = JSON.parse(backup.data[key]);
-      if (!Array.isArray(parsed)) throw new Error(`Backup data for ${key} is invalid.`);
-    });
-    if (backup.data[STORAGE_KEYS.SYNCED_ENTRY_IDS] !== undefined) {
-      const syncedIds = JSON.parse(backup.data[STORAGE_KEYS.SYNCED_ENTRY_IDS]);
-      if (!Array.isArray(syncedIds)) throw new Error("Backup synced entry identifiers are invalid.");
-    }
-    [STORAGE_KEYS.AGENTS, STORAGE_KEYS.CURRENT_STAFF].forEach((key) => {
-      if (backup.data[key] === null && key === STORAGE_KEYS.CURRENT_STAFF) return;
-      if (typeof backup.data[key] !== "string") throw new Error(`Backup data for ${key} is missing.`);
-      const parsed = JSON.parse(backup.data[key]);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error(`Backup data for ${key} is invalid.`);
-      }
-    });
-    return backup.data;
-  }
-
-  function restoreJsonBackup(event) {
-    const file = event.target.files && event.target.files[0];
-    event.target.value = "";
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onerror = () => showToast("Could not read the backup file.", "error");
-    reader.onload = () => {
-      let data;
-      try {
-        data = validateBackupData(JSON.parse(String(reader.result || "")));
-        if (!Object.prototype.hasOwnProperty.call(data, STORAGE_KEYS.SYNCED_ENTRY_IDS)) {
-          data[STORAGE_KEYS.SYNCED_ENTRY_IDS] = JSON.stringify([]);
-        }
-      } catch (error) {
-        showToast(error.message || "The backup file is invalid.", "error");
-        return;
-      }
-      openConfirm("Restore this backup? Current local data will be replaced.", () => {
-        const previous = new Map();
-        try {
-          localStorage.setItem("as_pending_cloud_import", JSON.stringify(data));
-          Object.values(STORAGE_KEYS).forEach((key) => {
-            previous.set(key, localStorage.getItem(key));
-            if (Object.prototype.hasOwnProperty.call(data, key)) {
-              if (data[key] === null) localStorage.removeItem(key);
-              else localStorage.setItem(key, data[key]);
-            }
-          });
-        } catch (error) {
-          previous.forEach((value, key) => {
-            if (value === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, value);
-          });
-          showToast(`Could not restore backup: ${error.message || String(error)}`, "error");
-          return;
-        }
-        initDefaults();
-        updateAuthUI();
-        refreshAllViews();
-        renderLocalRestoreStatus();
-        const status = document.getElementById("cloudImportStatus");
-        if (status) status.textContent = "Local restore complete. Review the counts above, then import to Supabase.";
-        showToast("Backup restored successfully.");
-      });
-    };
-    reader.readAsText(file);
-  }
-
-  function pendingBackupValue(source, key, fallback) {
-    if (source && Object.prototype.hasOwnProperty.call(source, key)) {
-      try {
-        const value = JSON.parse(source[key]);
-        return value == null ? fallback : value;
-      } catch (_) {
-        return fallback;
-      }
-    }
-    return readJSON(key, fallback);
-  }
-
-  function renderLocalRestoreStatus() {
-    const host = document.getElementById("localRestoreStatus");
-    if (!host) return;
-    let pending = null;
-    try { pending = JSON.parse(localStorage.getItem("as_pending_cloud_import") || "null"); } catch (_) {}
-    const entries = pendingBackupValue(pending, STORAGE_KEYS.ENTRIES, []);
-    const staff = pendingBackupValue(pending, STORAGE_KEYS.STAFF, []);
-    const agents = pendingBackupValue(pending, STORAGE_KEYS.AGENTS, {});
-    const payments = pendingBackupValue(pending, STORAGE_KEYS.PAYMENTS, []);
-    host.textContent = (pending ? "Pending restored backup: " : "Local data currently loaded: ") +
-      entries.length.toLocaleString() + " entries · " + staff.length.toLocaleString() + " staff · " +
-      Object.keys(agents || {}).length.toLocaleString() + " associates · " + payments.length.toLocaleString() + " payments.";
-  }
-
-  async function importRestoredBackupToCloud() {
-    const currentUser = getCurrentStaff() || {};
-    if (String(currentUser.role || "").toUpperCase() !== "ADMIN") {
-      showToast("Only Admin can import a backup to Supabase.", "error");
-      return;
-    }
-    const button = document.getElementById("importRestoredBackupBtn");
-    const status = document.getElementById("cloudImportStatus");
-    if (button) { button.disabled = true; button.textContent = "Importing…"; }
-    if (status) status.textContent = "Preparing restored backup…";
-    try {
-      let pending = null;
-      try { pending = JSON.parse(localStorage.getItem("as_pending_cloud_import") || "null"); } catch (_) {}
-      const entries = pendingBackupValue(pending, STORAGE_KEYS.ENTRIES, []);
-      const staff = pendingBackupValue(pending, STORAGE_KEYS.STAFF, []);
-      const agents = pendingBackupValue(pending, STORAGE_KEYS.AGENTS, {});
-      const payments = pendingBackupValue(pending, STORAGE_KEYS.PAYMENTS, []);
-      const salaryPayments = pendingBackupValue(pending, STORAGE_KEYS.SALARY_PAYMENTS, []);
-      const attendance = pendingBackupValue(pending, STORAGE_KEYS.ATTENDANCE, []);
-      const investments = pendingBackupValue(pending, STORAGE_KEYS.INVESTMENTS, []);
-      const weeklyFundEvents = pendingBackupValue(pending, STORAGE_KEYS.WEEKLY_FUND_EVENTS, []);
-      const weeklyClosings = pendingBackupValue(pending, STORAGE_KEYS.WEEKLY_CLOSINGS, []);
-      if (!Array.isArray(entries) || !Array.isArray(staff) || !agents || typeof agents !== "object") {
-        throw new Error("Restored backup data is invalid. Restore the JSON again.");
-      }
-      const chunkSize = 500;
-      const total = Math.max(1, Math.ceil(entries.length / chunkSize));
-      const totals = [];
-      for (let offset = 0; offset < entries.length || (entries.length === 0 && offset === 0); offset += chunkSize) {
-        const chunk = entries.slice(offset, offset + chunkSize);
-        const payload = offset === 0
-          ? { version: 3, syncedAt: new Date().toISOString(), staff, entries: chunk, agents, payments, salaryPayments, attendance, investments, weeklyFundEvents, weeklyClosings }
-          : { version: 3, syncedAt: new Date().toISOString(), entries: chunk };
-        if (status) status.textContent = "Importing batch " + (Math.floor(offset / chunkSize) + 1) + " of " + total + "…";
-        let result;
-        let lastError;
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          try {
-            result = await callCloudApi("adminSync", payload);
-            lastError = null;
-            break;
-          } catch (error) {
-            lastError = error;
-            if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 700 * attempt));
-          }
-        }
-        if (lastError) throw lastError;
-        totals.push(result && result.totals ? result.totals : {});
-        if (entries.length === 0) break;
-      }
-      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map(entry => String(entry.id || "")).filter(Boolean));
-      localStorage.removeItem("as_pending_cloud_import");
-      if (status) status.textContent = "Supabase import complete: " + entries.length.toLocaleString() + " entries, " + staff.length.toLocaleString() + " staff, " + Object.keys(agents).length.toLocaleString() + " associates.";
-      showToast("Restored backup imported to Supabase successfully.");
-      await refreshAllViews();
-    } catch (error) {
-      console.error("Restored backup cloud import failed:", error);
-      if (status) status.textContent = "Import failed: " + String(error.message || error);
-      showToast("Supabase import failed: " + String(error.message || error), "error");
-    } finally {
-      if (button) { button.disabled = false; button.textContent = "Import Restored Backup to Supabase"; }
-    }
-  }
-
-  function exportLedgerCsv() {
-    if (document.getElementById("ledgerTypeSelect").value === "staff") {
-      const staffId = document.getElementById("ledgerStaffSelect").value;
-      const salary = getStaffSalaryStats().find((item) => normalizeKey(item.staff.id) === normalizeKey(staffId));
-      if (!salary) {
-        showToast("Select a staff member before exporting the ledger.", "error");
-        return;
-      }
-      const rows = [["Date", "Transaction", "Details", "Earned (INR)", "Paid (INR)", "Running balance (INR)"]];
-      const items = [
-        ...salary.workDays.map((day) => ({ date: day.dateKey || "", timestamp: day.timestamp, label: "Work day", details: "Daily salary earned", earned: salary.dailyRate, paid: 0 })),
-        ...readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
-          .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staffId))
-          .map((payment) => ({ date: payment.dateKey || "", timestamp: payment.timestamp, label: "Salary payment / advance", details: [payment.paymentMode, payment.note].filter(Boolean).join(" · "), earned: 0, paid: Number(payment.amount) || 0 }))
-      ].sort((a, b) => new Date(a.timestamp || a.date) - new Date(b.timestamp || b.date));
-      let balance = 0;
-      items.forEach((item) => {
-        balance += item.earned - item.paid;
-        rows.push([item.date, item.label, item.details, item.earned, item.paid, balance]);
-      });
-      downloadCsv(`AS_Staff_Ledger_${salary.staff.id.replace(/[^a-z0-9_-]+/gi, "_")}_${todayDateKey()}.csv`, rows);
-      return;
-    }
-    const key = document.getElementById("ledgerAgentSelect").value;
-    const stats = getAgentStatsMap()[key];
-    if (!stats) {
-      showToast("Select an associate before exporting the ledger.", "error");
-      return;
-    }
-    const rows = [["Date", "Transaction", "Details", "Debit (INR)", "Credit (INR)", "Running balance (INR)"]];
-    const items = [
-      ...stats.entries.map((entry) => ({
-        date: entry.dateKey || "",
-        timestamp: entry.timestamp,
-        label: entry.status === "Rejected" ? "Rejected work" : "Work entry",
-        details: `${entry.customerName || ""} ${(entry.workDetails || []).join(" ")}`.trim(),
-        debit: getEntryAmount(entry),
-        credit: 0
-      })),
-      ...readJSON(STORAGE_KEYS.PAYMENTS, [])
-        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === key)
-        .map((payment) => ({
-          date: payment.dateKey || "",
-          timestamp: payment.timestamp,
-          label: "Payment",
-          details: payment.note || "",
-          debit: 0,
-          credit: Number(payment.amount) || 0
-        }))
-    ].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-    let balance = 0;
-    items.forEach((item) => {
-      balance += item.debit - item.credit;
-      rows.push([item.date, item.label, item.details, item.debit, item.credit, balance]);
-    });
-    downloadCsv(`AS_Ledger_${stats.name.replace(/[^a-z0-9_-]+/gi, "_")}_${todayDateKey()}.csv`, rows);
-  }
-
-  function printAccountingView(view) {
-    document.body.dataset.printView = view;
-    window.print();
-    window.setTimeout(() => delete document.body.dataset.printView, 1000);
-  }
-
   let paymentSubmitLocked = false;
   let lastPaymentSubmitSignature = "";
   let lastPaymentSubmitAt = 0;
 
-  function isAdminPaymentManager() {
-    const current = getCurrentStaff();
-    return Boolean(current && current.role === "ADMIN" && cloudSessionStorage.getItem(CLOUD_SESSION_KEY));
-  }
 
-  function editPaymentRecord(paymentId) {
-    if (!isAdminPaymentManager()) { showToast("Only Admin can edit payment records.", "error"); return; }
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-    const payment = payments.find((item) => String(item.id) === String(paymentId));
-    if (!payment || payment.type === "waiver") { showToast("Payment record not found or cannot be edited.", "error"); return; }
 
-    const amountInput = window.prompt("Correct payment amount (₹). Enter 0 if no payment was made:", String(payment.amount ?? 0));
-    if (amountInput === null) return;
-    const amount = Number(amountInput);
-    if (String(amountInput).trim() === "" || !Number.isFinite(amount) || amount < 0) {
-      showToast("Enter a valid payment amount (0 or more).", "error"); return;
-    }
 
-    const current = getCurrentStaff();
-    const updated = payments.map((item) => String(item.id) === String(paymentId)
-      ? { ...item, amount, adminEditedAt: new Date().toISOString(), adminEditedBy: current.name }
-      : item);
-    writeJSON(STORAGE_KEYS.PAYMENTS, updated);
-    refreshAllViews();
-    showToast("Payment amount corrected by Admin.");
-  }
 
   function handlePaymentSubmit(e) {
     e.preventDefault();
@@ -4795,108 +4088,7 @@ function handleAgentEntrySubmit(e) {
     }, 2500);
   }
 
-  function handleAgentDueWaiver(agentKey) {
-    if (!isAdminPaymentManager()) {
-      showToast("Only the signed-in ADMIN can waive an associate due.", "error"); return;
-    }
-    const stats = getAgentStatsMap()[agentKey];
-    const due = stats ? Math.max(0, Number(stats.dueAmount) || 0) : 0;
-    if (!stats || due <= 0) { showToast("There is no outstanding due to waive.", "error"); return; }
 
-    const amountInput = document.getElementById("adminWaiveAmount");
-    const amountRaw = amountInput ? amountInput.value : "";
-    const waiveAmount = Number(amountRaw);
-    if (String(amountRaw).trim() === "" || !Number.isFinite(waiveAmount) || waiveAmount <= 0) {
-      showToast("Enter a valid waiver amount greater than ₹0.", "error"); if (amountInput) amountInput.focus(); return;
-    }
-    if (waiveAmount > due) {
-      showToast("Waiver cannot be greater than the outstanding due of " + formatMoney(due) + ".", "error"); if (amountInput) amountInput.focus(); return;
-    }
-
-    openConfirm("CONFIRM DUE WAIVER\nAssociate: " + stats.name + "\nWaive amount: " + formatMoney(waiveAmount) + "\nCurrent due: " + formatMoney(due) + "\nRemaining due: " + formatMoney(Math.max(0, due - waiveAmount)) + "\n\nAre you sure you want to continue? This will be permanently recorded in the ledger.", () => {
-      const current = getCurrentStaff();
-      if (!isAdminPaymentManager()) { showToast("Admin authorization is required.", "error"); return; }
-      const latestStats = getAgentStatsMap()[agentKey];
-      const latestDue = latestStats ? Math.max(0, Number(latestStats.dueAmount) || 0) : 0;
-      if (latestDue <= 0) { showToast("The due has already been cleared.", "error"); return; }
-      if (waiveAmount > latestDue) { showToast("The outstanding due changed. Please try again.", "error"); return; }
-      const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-      const agentName = agents[agentKey] ? agents[agentKey].name : latestStats.name;
-      const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-      payments.unshift({ id: uid(), type: "waiver", agentKey, agentName, amount: 0, waivedAmount: waiveAmount, note: "Due waived by Admin", timestamp: new Date().toISOString(), dateKey: todayDateKey(), staffId: current.id, staffName: current.name, bankName: current.bankName || current.bank || "", branchName: current.branchName || current.branch || "" });
-      writeJSON(STORAGE_KEYS.PAYMENTS, payments);
-      if (amountInput) amountInput.value = "";
-      refreshAllViews();
-      showToast("Admin waived " + formatMoney(waiveAmount) + " for " + agentName + ".");
-    });
-  }
-
-  // ---------- Admin Panel Logic ----------
-  let staffPhotoProcessing = false;
-  let staffPhotoSelectionToken = 0;
-
-  
-
-  
-
-  
-
-
-
-
-
-  
-
-
-
-
-
-
-
-  
-
-  
-
-
-
-
-
-  
-
-  
-
-  
-
-  
-
-  // Capture Associate management clicks before panel overlays or nested handlers.
-  if (!window.__asAssociateEditCaptureBound) {
-    window.__asAssociateEditCaptureBound = true;
-    document.addEventListener("click", (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      const editButton = target && target.closest("#adminEditAssociateBtn");
-      if (editButton) {
-        const box = document.getElementById("adminAgentRatesList");
-        const select = box?.querySelector("[data-associate-select]");
-        if (!select?.value) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        box.dataset.editingAssociate = "1";
-        
-        return;
-      }
-
-    }, true);
-  }
-
-  function switchStaffManagementView(view) {
-    const add = view === "add";
-    document.querySelector(".staff-management-switch")?.classList.add("hidden");
-    document.getElementById("staffAddPanel")?.classList.toggle("hidden", !add);
-    document.getElementById("staffManagePanel")?.classList.toggle("hidden", add);
-    if (!add) void 0;
-  }
 
   // ---------- Automatic Shared Cloud Refresh (all devices / roles) ----------
   let cloudSharedRefreshInFlight = false;
@@ -5012,11 +4204,8 @@ function handleAgentEntrySubmit(e) {
       }
     }
     if (visible("tabDue")) { renderDueTab(); navigationRenderedVersion.set("due", navigationDataVersion); }
-    if (visible("logsLedgerView")) renderLedgerTab();
-    if (visible("logsReportsView")) renderReportsTab();
-    if (visible("logsDailyView") && typeof renderDailyClosingTab === "function") {
-      try { renderDailyClosingTab(); } catch (error) { console.warn("Weekly management refresh skipped:", error); }
-    }
+
+
   }
 
   function staffSyncBatches(entries, payments, batchSize = 200) {
@@ -5174,12 +4363,6 @@ function handleAgentEntrySubmit(e) {
 
 
 
-  // Server-backed admin logs. Keep report results in memory; never overwrite the live business cache.
-  let adminReportLogs={loginActivity:[],auditHistory:[]};
-  
-  function renderLoginActivityTab(){}
-  function renderAuditHistoryTab(){}
-  
   async function downloadCrystalEntryReport(){
     try { await ensureReportLibraries(); } catch(error) { showToast(error.message,"error"); return; }
     const mode=document.getElementById("crystalReportPeriod").value, today=todayDateKey(), date=new Date(today+"T12:00:00");
@@ -5227,57 +4410,12 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("crystalLedgerDownload").addEventListener("click",async()=>{try{activeAssociateLedgerKey=document.getElementById("crystalLedgerAssociate").value;await printAssociateLedgerPdf();}catch(error){showToast(error.message,"error");}});
     document.getElementById("crystalReportPeriod").addEventListener("change",e=>document.getElementById("crystalReportDates").classList.toggle("hidden",e.target.value!=="custom"));
     document.getElementById("crystalReportDownload").addEventListener("click",()=>{try{downloadCrystalEntryReport();}catch(error){showToast(error.message,"error");}});
-    // Bind ledger controls before optional page initializers.
-    document.addEventListener("click", async (event) => {
-      const associateButton = event.target.closest("#ledgerAssociateModeBtn");
-      const staffButton = event.target.closest("#ledgerStaffModeBtn");
-      const pdfButton = event.target.closest("#printLedgerBtn");
-      if (associateButton) {
-        event.preventDefault();
-        document.getElementById("ledgerTypeSelect").value = "agent";
-        renderLedgerTab();
-      } else if (staffButton) {
-        event.preventDefault();
-        document.getElementById("ledgerTypeSelect").value = "staff";
-        renderLedgerTab();
-        try { await refreshCloudSharedData(true); renderLedgerTab(); }
-        catch (error) { console.error("Ledger staff refresh failed:", error); }
-      } else if (pdfButton) {
-        event.preventDefault();
-        printAccountingView("ledger");
-      }
-    }, true);
-    document.addEventListener("change", async (event) => {
-      if (event.target.matches("#ledgerTypeSelect")) {
-        renderLedgerTab();
-        if (event.target.value === "staff") {
-          try { await refreshCloudSharedData(true); renderLedgerTab(); }
-          catch (error) { console.error("Ledger staff refresh failed:", error); }
-        }
-      } else if (event.target.matches("#ledgerAgentSelect, #ledgerStaffSelect")) {
-        renderLedgerTab();
-      }
-    }, true);
     // Bind Payment submit first, before any optional page setup can interrupt initialization.
     const paymentForm = document.getElementById("paymentForm");
     if (paymentForm && paymentForm.dataset.submitBound !== "1") {
       paymentForm.dataset.submitBound = "1";
       paymentForm.addEventListener("submit", handlePaymentSubmit);
     }
-    const paymentHistory = document.getElementById("paymentHistoryList");
-    if (paymentHistory && paymentHistory.dataset.adminActionsBound !== "1") {
-      paymentHistory.dataset.adminActionsBound = "1";
-      paymentHistory.addEventListener("click", (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        if (!target) return;
-        const editButton = target.closest("[data-admin-edit-payment]");
-        if (editButton) {
-          event.preventDefault();
-          editPaymentRecord(editButton.getAttribute("data-admin-edit-payment"));
-        }
-      });
-    }
-
     // Bind primary navigation before optional page widgets initialize.
     document.querySelectorAll(".nav-item").forEach((btn) => {
       if (btn.dataset.navBound === "1") return;
@@ -5294,120 +4432,6 @@ function handleAgentEntrySubmit(e) {
       btn.dataset.entryBackBound = "1";
       btn.addEventListener("click", () => switchEntryMode(null));
     });
-    // Staff actions are bound first so an unrelated widget error cannot disable them.
-    const staffForm = document.getElementById("adminStaffForm");
-    if (staffForm) void 0;
-    document.getElementById("staffAddTabBtn")?.addEventListener("click", () => {switchStaffManagementView("add");});
-    document.getElementById("staffManageTabBtn")?.addEventListener("click", () => switchStaffManagementView("manage"));
-    document.getElementById("staffAddBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
-    document.getElementById("staffManageBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
-    const staffListContainer = document.getElementById("adminStaffList");
-    if (staffListContainer) {
-      document.getElementById("adminStaffList")?.addEventListener("click", async (e) => {
-        const target = e.target.closest("[data-edit-staff], [data-set-staff-pin], [data-toggle-staff], [data-del-staff], [data-restore-staff], [data-permanent-delete-staff]");
-        if (!target) return;
-        const editId = target.getAttribute("data-edit-staff");
-        const setPinId = target.getAttribute("data-set-staff-pin");
-        const toggleId = target.getAttribute("data-toggle-staff");
-        const delId = target.getAttribute("data-del-staff");
-        const restoreId = target.getAttribute("data-restore-staff");
-        const permanentDeleteId = target.getAttribute("data-permanent-delete-staff");
-  
-        if (setPinId) {
-          const pin = window.prompt("Set a new 4-digit PIN for this Staff member. Do not share it in chat.");
-          if (pin === null) return;
-          if (!/^[0-9]{4}$/.test(pin)) { showToast("PIN must contain exactly 4 digits.", "error"); return; }
-          try {
-            const result = await callCloudApi("setStaffPin", { staffId: setPinId, pin });
-            showToast(result.message || "Staff PIN updated successfully.");
-          } catch (error) { showToast(error.message || "Could not update Staff PIN.", "error"); }
-        } else if (editId) {
-          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-          const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
-          if (!s) return;
-          document.getElementById("editStaffOriginalId").value = s.id;
-          document.getElementById("staffCustomIdInput").value = s.customId || (String(s.name || "").replace(/[^a-zA-Z0-9]/g, "") + "67");
-          document.getElementById("staffNameInput").value = s.name;
-          document.getElementById("staffMobileNumberInput").value = s.mobileNumber || s.id;
-          document.getElementById("staffBankNameInput").value = s.bankName || s.bank || "";
-          document.getElementById("staffBranchNameInput").value = s.branchName || s.branch || "";
-          document.getElementById("staffSalaryRateInput").value = s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30);
-          document.getElementById("staffStatusSelect").value = s.status || "Active";
-          document.getElementById("staffRoleSelect").value = "STAFF";
-          document.getElementById("staffPhotoInput").value = "";
-          document.getElementById("staffPhotoData").value = s.photo || "";
-          const preview = document.getElementById("staffPhotoPreview");
-          preview.src = s.photo || "";
-          preview.classList.toggle("hidden", !s.photo);
-          document.getElementById("staffPhotoHint").textContent = s.photo
-            ? "Current photo is saved. Choose another image to replace it."
-            : "A compressed photo is saved with the staff profile.";
-          document.getElementById("staffBranchFields")?.classList.remove("hidden");
-          document.getElementById("staffPinFields")?.classList.remove("hidden");
-          document.getElementById("staffAppPin").value="";
-          document.getElementById("staffAppPin").placeholder="Leave blank to keep current PIN";
-          document.getElementById("staffAppPin").required=false;
-          document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
-          document.getElementById("saveStaffBtn").textContent = "Update Staff";
-          document.getElementById("cancelEditStaffBtn")?.classList.remove("hidden");
-          switchStaffManagementView("add");
-        } else if (toggleId) {
-          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-          const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(toggleId));
-          if (idx === -1) return;
-          const newStatus = (staffList[idx].status === "Blocked" || staffList[idx].status === "Inactive") ? "Active" : "Inactive";
-          staffList[idx].status = newStatus;
-          writeJSON(STORAGE_KEYS.STAFF, staffList);
-          updateAuthUI();
-          
-          showToast(`Staff ${staffList[idx].name} is now ${newStatus}.`);
-        } else if (delId) {
-          const staffToArchive = readJSON(STORAGE_KEYS.STAFF, []).find((x) => normalizeKey(x.id) === normalizeKey(delId));
-          if (!staffToArchive) return;
-          openConfirm(`Archive staff "${staffToArchive.name}"? Their login will be disabled, but all past entries, salary records and payment history will be preserved.`, () => {
-            const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-            const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(delId));
-            if (idx === -1) return;
-            staffList[idx].status = "Deleted";
-            staffList[idx].archivedAt = new Date().toISOString();
-            writeJSON(STORAGE_KEYS.STAFF, staffList);
-            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) void 0;
-            updateAuthUI();
-            
-            refreshAllViews();
-            queueCloudAutoSync(700);
-            showToast(`Staff "${staffToArchive.name}" deleted from active staff. Past entries and salary history are preserved.`);
-          });
-        } else if (restoreId) {
-          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-          const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(restoreId));
-          if (idx === -1) return;
-          staffList[idx].status = "Active";
-          delete staffList[idx].archivedAt;
-          writeJSON(STORAGE_KEYS.STAFF, staffList);
-          
-          refreshAllViews();
-          queueCloudAutoSync(700);
-          showToast(`Staff "${staffList[idx].name}" restored.`);
-        } else if (permanentDeleteId) {
-          const archivedStaff = readJSON(STORAGE_KEYS.STAFF, []).find((x) => normalizeKey(x.id) === normalizeKey(permanentDeleteId));
-          if (!archivedStaff || archivedStaff.status !== "Deleted") { showToast("Only archived staff can be permanently deleted.", "error"); return; }
-          openConfirm(`Permanently delete "${archivedStaff.name}"? This removes only the staff profile and login. Past entries, attendance and salary history will remain saved.`, async () => {
-            try { await callCloudApi("permanentDeleteStaff", { staffId: permanentDeleteId }); } catch (error) { showToast(error.message || "Could not permanently delete Staff.", "error"); return; }
-            const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-            const nextStaffList = staffList.filter((x) => normalizeKey(x.id) !== normalizeKey(permanentDeleteId));
-            if (nextStaffList.length === staffList.length) return;
-            writeJSON(STORAGE_KEYS.STAFF, nextStaffList);
-            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(permanentDeleteId)) void 0;
-            
-            
-            refreshAllViews();
-            queueCloudAutoSync(700);
-            showToast(`"${archivedStaff.name}" permanently deleted. Historical records were kept.`);
-          });
-        }
-      });
-    }
     // Custom report period dropdown and download.
     const reportPeriod = document.getElementById("customReportPeriod");
     const reportDateMode = document.getElementById("customReportDateMode");
@@ -5705,68 +4729,6 @@ function handleAgentEntrySubmit(e) {
       document.getElementById("paymentSectionPaid")?.classList.toggle("hidden", section !== "paid");
     });
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
-    document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-waive-agent-due]");
-      if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
-    });
-    document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-waive-agent-due]");
-      if (button && isAdminPaymentManager()) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
-    });
-
-    
-
-    document.getElementById("closeAssociateLedgerBtn")?.addEventListener("click", () => {
-      document.getElementById("associateLedgerPanel")?.classList.add("hidden");
-      activeAssociateLedgerKey = "";
-    });
-
-    document.getElementById("ledgerAgentSearch")?.addEventListener("input", () => {
-      renderLedgerAgentOptions();
-      renderLedgerTab();
-    });
-    document.getElementById("exportLedgerBtn")?.addEventListener("click", exportLedgerCsv);
-    document.getElementById("reportGroupBy")?.addEventListener("change", renderReportsTab);
-    document.getElementById("backupJsonBtn")?.addEventListener("click", exportJsonBackup);
-    document.getElementById("restoreJsonInput")?.addEventListener("change", restoreJsonBackup);
-    document.getElementById("importRestoredBackupBtn")?.addEventListener("click", importRestoredBackupToCloud);
-    renderLocalRestoreStatus();
-    document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
-    document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
-    document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => void 0);
-    document.getElementById("loginActivitySearch")?.addEventListener("input", renderLoginActivityTab);
-    document.getElementById("auditHistorySearch")?.addEventListener("input", renderAuditHistoryTab);
-    document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => void 0);
-    document.getElementById("refreshAuditHistoryBtn")?.addEventListener("click", () => void 0);
-
-    document.getElementById("staffNameInput")?.addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
-    
-    
-
-
-    
-    
-    
-    document.getElementById("ledgerAgentSelect")?.addEventListener("change", () => {
-      document.getElementById("ledgerTypeSelect").value = "agent";
-      renderLedgerTab();
-    });
-    document.getElementById("ledgerStaffSelect")?.addEventListener("change", () => {
-      document.getElementById("ledgerTypeSelect").value = "staff";
-      renderLedgerTab();
-    });
-    document.getElementById("salaryStaffSummaryList")?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-salary-staff]");
-      if (!button) return;
-      document.getElementById("salaryStaffSelect").value = button.dataset.salaryStaff;
-      
-    });
-    document.getElementById("salaryPaymentDate")?.addEventListener("change", (event) => {
-      if (event.target.value) void 0;
-    });
-    document.getElementById("cancelEditStaffBtn")?.addEventListener("click", () => {  switchStaffManagementView("add"); });
-
-
     document.getElementById("confirmYesBtn").addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -5804,108 +4766,6 @@ function handleAgentEntrySubmit(e) {
     });
   });
 
-  // Weekly Closing controls use document-level delegation so they remain active
-  // even if another optional Admin binding fails during initialization.
-  document.addEventListener("change", (event) => {
-    if (event.target?.id === "dailyClosingDate") renderDailyClosingTab();
-    if (event.target?.id === "weeklyBankSelect") {
-      const branch = document.getElementById("weeklyBranchSelect");
-      if (branch) branch.value = "";
-      renderDailyClosingTab();
-    }
-    if (event.target?.id === "weeklyBranchSelect") renderDailyClosingTab();
-  });
-  document.addEventListener("change", (event) => {
-    if (event.target?.id === "withdrawalBankFilter") {
-      const branch=document.getElementById("withdrawalBranchFilter");
-      if(branch) branch.value="ALL";
-      renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value||todayDateKey());
-    } else if (event.target?.id === "withdrawalBranchFilter") {
-      renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value||todayDateKey());
-    }
-  }, true);
-
-  document.addEventListener("click", async (event) => {
-    const button=event.target instanceof Element ? event.target.closest("#downloadWithdrawalPdfBtn") : null;
-    if(!button)return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    if(button.dataset.exporting==="1")return;
-    button.dataset.exporting="1";
-    button.disabled=true;
-    try {
-      await ensureReportLibraries();
-      const report=document.getElementById("weeklyWithdrawalReport");
-      if(!report||typeof window.html2canvas!=="function")throw new Error("PDF library or report is unavailable.");
-      const canvas=await window.html2canvas(report,{backgroundColor:"#ffffff",scale:Math.max(1,Math.min(2,30000/Math.max(report.scrollHeight||report.offsetHeight||1,report.scrollWidth||report.offsetWidth||1))),useCORS:false,allowTaint:false,logging:false});
-      const blob=createPdfBlob(canvas),url=URL.createObjectURL(blob),link=document.createElement("a");
-      link.href=url;
-      link.download="AS_Withdrawal_Ledger_"+(document.getElementById("dailyClosingDate")?.value||todayDateKey())+".pdf";
-      link.style.display="none";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(()=>URL.revokeObjectURL(url),5000);
-      showToast("Withdrawal Ledger PDF downloaded. Check your Downloads folder.");
-    } catch(error) {
-      showToast("Withdrawal PDF download failed. "+(error?.message||""),"error");
-    } finally {
-      button.disabled=false;
-      button.dataset.exporting="0";
-    }
-  }, true);
-
-  // Handle FINAL CLOSE in capture phase so nested panels cannot swallow its click.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target?.closest("#saveDailyClosingBtn");
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    saveDailyClosingRecord();
-  }, true);
-
-  document.addEventListener("click", (event) => {
-    const button = event.target?.closest?.("#addWeeklyOpeningBtn, #addWeeklyWithdrawalBtn, #downloadWeeklyClosingPdfBtn");
-    if (!button) return;
-    event.preventDefault();
-    if (button.id === "addWeeklyOpeningBtn") addWeeklyFundEvent("OPENING");
-    else if (button.id === "addWeeklyWithdrawalBtn") addWeeklyFundEvent("WITHDRAWAL");
-    else if (button.id === "downloadWeeklyClosingPdfBtn") {
-      const report = document.getElementById("weeklyClosingReport");
-      if (report) {
-        (async () => {
-          try {
-            await ensureReportLibraries();
-            if (typeof window.html2canvas !== "function") throw new Error("PDF library could not be loaded.");
-            const canvas = await window.html2canvas(report, {
-              backgroundColor: "#ffffff",
-              scale: Math.max(1, Math.min(2, 30000 / Math.max(report.scrollHeight || report.offsetHeight || 1, report.scrollWidth || report.offsetWidth || 1))),
-              useCORS: false,
-              allowTaint: false,
-              logging: false
-            });
-            const blob = createPdfBlob(canvas);
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "AS_Weekly_Closing_" + (document.getElementById("dailyClosingDate")?.value || todayDateKey()) + ".pdf";
-            link.style.display = "none";
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-            showToast("Weekly Closing PDF downloaded. Check your Downloads folder.");
-          } catch (error) {
-            const detail = error && error.message ? " " + error.message : "";
-            showToast("PDF download failed." + detail, "error");
-          }
-        })();
-      }
-    }
-  });
 })();
 
 document.addEventListener("input",event=>{const field=event.target;if(field?.matches?.("#agentCustomerName,#agentNameInput")&&field.value.trim()){field.classList.remove("entry-required-warning");field.removeAttribute("aria-invalid");}});

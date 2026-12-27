@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.16"), name + ": release not updated");
+  check(source.includes("V2.2.17"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -66,10 +66,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.16-final-cleanup") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.17-deep-cleanup") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : (asset === "script.js" || asset === "style.css") ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.17" : asset === "style.css" ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -398,6 +398,16 @@ if(colorBrowser){
     check(reportBrowser.status===0&&reportBrowser.stdout.includes('<pre id="result">PASS</pre>'),"Chromium report date navigation layout: "+(reportBrowser.stdout.match(/<pre id="result">[^<]*<\/pre>/)||[])[0]+" "+String(reportBrowser.error||""));
     console.log("Chromium report PREV/date/NEXT fit checked at widths 288,320,350,390.");
 
+// Exercise the *actual Staff login shell* with real local assets and no session.
+// This catches event-wiring ReferenceErrors left by removing old modules.
+    const startupHead='<base href="'+pathToFileURL(path.resolve("www")+path.sep).href+'"><script>window.__startupErrors=[];window.addEventListener("error",e=>{if(e.message)window.__startupErrors.push(e.message)});window.addEventListener("unhandledrejection",e=>window.__startupErrors.push(String(e.reason)));<\/script>';
+    const startupCheck='<script>window.addEventListener("load",()=>{const login=document.getElementById("loginSection"),main=document.getElementById("mainApp");document.body.setAttribute("data-cleanup-shell",login&&!login.classList.contains("hidden")&&main&&main.classList.contains("hidden")&&window.__startupErrors.length===0?"PASS":"FAIL:"+window.__startupErrors.join("|"));});<\/script>';
+    const startupFile=path.join(tmp,"staff-shell.html");fs.writeFileSync(startupFile,html.replace("<head>","<head>"+startupHead).replace("</body>",startupCheck+"</body>"));
+    const startupBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"startup-profile"),"--dump-dom",pathToFileURL(startupFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
+    check(startupBrowser.status===0&&startupBrowser.stdout.includes('data-cleanup-shell="PASS"'),"Staff startup after cleanup: "+(startupBrowser.stdout.match(/data-cleanup-shell="[^"]+"/)||[])[0]+" "+String(startupBrowser.error||""));
+    console.log("Chromium opened actual Staff login shell with no uncaught errors.");
+
+
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }else{console.log("Chromium unavailable; payment ink markup checked.");}
 
@@ -429,7 +439,17 @@ check(profileAt({...fixtureStaff,role:"OPERATOR"},true).role==="STAFF","Legacy S
 check(profileAt(fixtureStaff,false).bankName==="Fixture Bank"&&profileAt(fixtureStaff,false).branchName==="SURI","Offline cached profile branch fallback broken");
 check(profileAt({...fixtureStaff,role:"ADMIN"},true)===null,"Staff shell accepted cached Admin role");
 
+
+// The eliminated Admin-only modules must not leave dangling references.
+// Shared Staff Report PNG/PDF export and weekly payment helpers must remain.
+for(const name of ["countBankEntries","weeklyRead","weeklyCanonicalBranch","weeklyScope","weeklyMoney","weeklyTable","renderWeeklyWithdrawalLedger","renderDailyClosingTab","addWeeklyFundEvent","renderWeeklyClosingHistory","saveDailyClosingRecord","getStaffSalaryStats","renderAccountingCard","exportHtmlCanvas","renderLedgerAgentOptions","renderLedgerTab","getReportData","renderReportsTab","downloadCsv","exportJsonBackup","validateBackupData","restoreJsonBackup","pendingBackupValue","renderLocalRestoreStatus","importRestoredBackupToCloud","exportLedgerCsv","printAccountingView","isAdminPaymentManager","editPaymentRecord","handleAgentDueWaiver","switchStaffManagementView","renderLoginActivityTab","renderAuditHistoryTab"])check(!new RegExp("\\b"+name+"\\b").test(js),"Retired module left a reference: "+name);
+for(const name of ["exportCustomAssociateStylePng","printAssociateLedgerPdf","generateUnifiedLedgerPdf","downloadCrystalEntryReport","weeklyDateRange","getWeeklyAssociateHistoryRows","getAgentStatsMap","weeklyPaymentValueCell","handlePaymentSubmit","processBglUploadQueue","syncAppData","handleAgentEntrySubmit","saveEditedEntryRecord","ensureReportLibraries"]){
+ check(js.includes("function "+name+"("),"Staff shared feature lost: "+name);
+}
+check(html.includes('id="crystalLedgerDownload"')&&html.includes('id="customReportDownloadBtn"')&&html.includes('id="crystalReportDownload"'),"Staff Report share controls removed");
+check(js.includes('window.asEditEntryRecord = (entryId) => editEntryRecord(entryId)')&&html.includes("window.asEditEntryRecord"),"Staff report detail edit bridge removed");
+
 await import("./verify-staff-sync.mjs");
 
-console.log("V2.2.16 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.17 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
