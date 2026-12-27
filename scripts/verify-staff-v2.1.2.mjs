@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import {spawnSync} from "node:child_process";
+import os from "node:os";
+import path from "node:path";
+import {pathToFileURL} from "node:url";
 
 const read = file => fs.readFileSync(file, "utf8");
 const js = read("www/script.js");
@@ -35,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.11"), name + ": release not updated");
+  check(source.includes("V2.2.12"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -62,10 +66,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.11-payment-colors") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.12-payment-ink") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.11" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.12" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -349,9 +353,31 @@ check(html.includes('if(headers.length!==6||cells.length!==6)return;')&&html.inc
 
 const colorCell=vm.runInNewContext(extract("weeklyPaymentValueCell")+"\nweeklyPaymentValueCell;",{formatMoney:n=>"₹"+n});
 for(const [kind,ink] of [["previous","#ff1738"],["amount","#1672e8"],["paid","#159447"],["waived","#b88600"],["due","#ff1738"]]){
- check(colorCell(0,kind).includes("color:#000000!important"),"Zero "+kind+" not black");
- check(colorCell(100,kind).includes("color:"+ink+"!important"),"Positive "+kind+" wrong color");
+ check(colorCell(0,kind).includes("color:#000000!important")&&colorCell(0,kind).includes("-webkit-text-fill-color:#000000!important"),"Zero "+kind+" not black");
+ check(colorCell(100,kind).includes("color:"+ink+"!important")&&colorCell(100,kind).includes("-webkit-text-fill-color:"+ink+"!important"),"Positive "+kind+" wrong color");
  check(js.includes('weeklyPaymentValueCell(row.'+kind+',"'+kind+'")')&&js.includes('weeklyPaymentValueCell(weeklyTotals.'+kind+',"'+kind+'")'),"Body/footer color renderer differs for "+kind);
 }
-console.log("V2.2.11 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
+// Use an actual Chromium browser on CI if available. The fixture loads the
+// production light-theme styles (including the old !important WebKit ink)
+// and exactly the same HTML cell generator used by rows and the TOTAL footer.
+const colorBrowser=["google-chrome","google-chrome-stable","chromium","chromium-browser"].find(cmd=>spawnSync(cmd,["--version"],{encoding:"utf8",timeout:5000}).status===0);
+if(colorBrowser){
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"staff-payment-ink-"));
+  try{
+    const kinds=["previous","amount","paid","waived","due"];
+    const positive=["rgb(255, 23, 56)","rgb(22, 114, 232)","rgb(21, 148, 71)","rgb(184, 134, 0)","rgb(255, 23, 56)"];
+    const row=(value)=>"<tr><th>ROW</th>"+kinds.map(k=>colorCell(value,k)).join("")+"</tr>";
+    const links=["style.css","ui-refresh.css","crystal.css","deep-crystal.css","mobile-login-nav.css"].map(f=>'<link rel="stylesheet" href="'+pathToFileURL(path.resolve("www",f)).href+'">').join("");
+    const inline=[...html.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi)].map(m=>m[0]).join("");
+    const script='<script>window.addEventListener("load",()=>{const black="rgb(0, 0, 0)",positive='+JSON.stringify(positive)+';const expected=[...Array(5).fill(black),...positive,...Array(5).fill(black),...positive];const cells=[...document.querySelectorAll("#paymentHistoryList td")];const bad=cells.map((c,i)=>{const s=getComputedStyle(c);return s.color===expected[i]&&s.webkitTextFillColor===expected[i]?null:[i,s.color,s.webkitTextFillColor,expected[i]]}).filter(Boolean);document.querySelector("#result").textContent=cells.length===20&&!bad.length?"PASS":JSON.stringify(bad);});<\/script>';
+    const fixture='<!doctype html><html><head><meta charset="utf-8">'+links+inline+'</head><body data-as-app-mode="staff"><div id="mainApp"><div id="tabPayment"><div id="paymentHistoryList"><table class="payment-data-table"><tbody>'+row(0)+row(100)+'</tbody></table><div class="payment-weekly-total"><table class="payment-total-table"><tbody>'+row(0)+row(100)+'</tbody></table></div></div></div></div><pre id="result">PENDING</pre>'+script+'</body></html>';
+    const file=path.join(tmp,"ink.html");fs.writeFileSync(file,fixture);
+    const browser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"profile"),"--dump-dom",pathToFileURL(file).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
+    check(browser.status===0&&browser.stdout.includes('<pre id="result">PASS</pre>'),"Chromium real CSS payment ink: "+(browser.stdout.match(/<pre id="result">[^<]*<\/pre>/)||[])[0]+" "+String(browser.error||""));
+    console.log("Chromium computed color and text-fill-color verified across 20 payment cells.");
+  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+}else{console.log("Chromium unavailable; payment ink markup checked.");}
+
+console.log("V2.2.12 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 

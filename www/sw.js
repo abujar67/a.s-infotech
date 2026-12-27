@@ -1,5 +1,5 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.11-payment-colors";
-const VERSIONED = ["./style.css?v=2.2.7","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.7","./script.js?v=2.2.11","./entry-scroll-fit.js?v=2.2.4"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.12-payment-ink";
+const VERSIONED = ["./style.css?v=2.2.7","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.7","./script.js?v=2.2.12","./entry-scroll-fit.js?v=2.2.4"];
 const ASSETS = [
   ...VERSIONED,
   './',

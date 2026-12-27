@@ -3953,7 +3953,7 @@ function handleAgentEntrySubmit(e) {
     const palette={previous:"#ff1738",amount:"#1672e8",paid:"#159447",waived:"#b88600",due:"#ff1738"};
     const ink=numeric===0?"#000000":palette[kind]||"#000000";
     const cls=kind==="due"?"payment-due-value":kind==="previous"?"payment-prev-value":"";
-    return '<td class="'+cls+'" style="text-align:center;color:'+ink+'!important;font-weight:'+(kind==="due"?900:800)+'">'+formatMoney(numeric)+'</td>';
+    return '<td class="'+cls+'" style="text-align:center;color:'+ink+'!important;-webkit-text-fill-color:'+ink+'!important;font-weight:'+(kind==="due"?900:800)+'">'+formatMoney(numeric)+'</td>';
   }
 
   function renderPaymentTab() {
