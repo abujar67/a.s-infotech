@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {reportedMobileModel,failedLoginDetails} from "../supabase/functions/app-api/login-model.mjs";
+const headers=x=>({get:k=>x[k]??null});
+const android="Mozilla/5.0 (Linux; Android 13; SM-A146B Build/TP1A.220624.014; wv) AppleWebKit/537.36";
+assert.equal(reportedMobileModel(headers({"user-agent":android})),"SM-A146B");
+assert.equal(reportedMobileModel(headers({"user-agent":"Mozilla/5.0 (Linux; U; Android 4.4.2; en-US; GT-I9500 Build/KOT49H)"})),"GT-I9500");
+assert.equal(reportedMobileModel(headers({"user-agent":"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36","sec-ch-ua-mobile":"?1"})),"");
+assert.equal(reportedMobileModel(headers({"user-agent":"Mozilla/5.0 (Linux; Android 10; K)","sec-ch-ua-model":'"Pixel 8 Pro"'})),"Pixel 8 Pro");
+assert.equal(reportedMobileModel(headers({"user-agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"})),"");
+assert.equal(reportedMobileModel(headers({"user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64)","sec-ch-ua-model":'"PC MODEL"'})),"");
+assert.equal(reportedMobileModel(headers({"user-agent":"Mozilla/5.0 (Linux; Android 13; K)","sec-ch-ua-model":'"<script>alert(1)</script>"'})),"");
+assert.deepEqual(failedLoginDetails(headers({"user-agent":android,"x-forwarded-for":"192.0.2.1","authorization":"fixture"})),{reason:"Invalid PIN",mobileModel:"SM-A146B"});
+assert.deepEqual(failedLoginDetails(headers({})),{reason:"Invalid PIN"});
+const source=fs.readFileSync("supabase/functions/app-api/index.ts","utf8");
+assert.equal((source.match(/action:"LOGIN_FAILED",details_json:failedLoginDetails\(req.headers\)/g)||[]).length,2);
+assert.ok(source.includes('mobileModel:row.action==="LOGIN_FAILED"?String(details.mobileModel||""):""'));
+console.log("Failed Login: browser-reported mobile model only, reduced/iPhone/desktop unavailable, no new IP/UA capture or identity inference.");

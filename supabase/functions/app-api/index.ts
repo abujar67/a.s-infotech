@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
 import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
+import { failedLoginDetails } from "./login-model.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -165,12 +166,13 @@ async function main(req:Request){
       const {data:cred,error}=await db.from("app_auth_credentials").select("*").eq("lookup_digest",digest).eq("is_active",true).maybeSingle();
       if(error||!cred){
         await db.from("app_login_attempts").upsert({attempt_key:attemptKey,attempt_count:recent?Number(attempt.attempt_count)+1:1,window_started_at:recent?attempt.window_started_at:new Date().toISOString(),updated_at:new Date().toISOString()});
-        await db.from("app_audit_log").insert({actor_role:"UNKNOWN",action:"LOGIN_FAILED",details_json:{reason:"Invalid PIN"}});
+        await db.from("app_audit_log").insert({actor_role:"UNKNOWN",action:"LOGIN_FAILED",details_json:failedLoginDetails(req.headers)});
         return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
       }
       const candidate=await pinHash(pin,cred.pin_salt,Number(cred.kdf_iterations));
       if(candidate!==cred.pin_verifier){
         await db.from("app_login_attempts").upsert({attempt_key:attemptKey,attempt_count:recent?Number(attempt.attempt_count)+1:1,window_started_at:recent?attempt.window_started_at:new Date().toISOString(),updated_at:new Date().toISOString()});
+        await db.from("app_audit_log").insert({actor_role:"UNKNOWN",action:"LOGIN_FAILED",details_json:failedLoginDetails(req.headers)});
         return json({success:false,message:"PIN is incorrect or the account is inactive."},401);
       }
       await db.from("app_login_attempts").delete().eq("attempt_key",attemptKey);
@@ -792,7 +794,7 @@ async function main(req:Request){
       const loginActivity:any[]=[],auditHistory:any[]=[];
       for(const row of audit||[]){
         const details=row.details_json||{};
-        if(String(row.action).startsWith("LOGIN_"))loginActivity.push({timestamp:row.created_at,status:row.action==="LOGIN_SUCCESS"?"SUCCESS":"FAILED",staffId:details.staffId||row.actor_account_id||"",staffName:details.staffName||"",mobileNumber:details.mobileNumber||"",role:row.actor_role||"",device:details.userAgent||"",reason:details.reason||""});
+        if(String(row.action).startsWith("LOGIN_"))loginActivity.push({timestamp:row.created_at,status:row.action==="LOGIN_SUCCESS"?"SUCCESS":"FAILED",staffId:details.staffId||row.actor_account_id||"",staffName:details.staffName||"",mobileNumber:details.mobileNumber||"",role:row.actor_role||"",device:details.userAgent||"",mobileModel:row.action==="LOGIN_FAILED"?String(details.mobileModel||""):"",reason:details.reason||""});
         else auditHistory.push({timestamp:row.created_at,action:row.action,recordType:row.collection||"",recordId:row.record_id||"",staffName:row.actor_account_id||"",role:row.actor_role||"",summary:details.summary||""});
       }
       const daily=await loadCollection("dailyClosings"),fund=await loadCollection("weeklyFundEvents");
