@@ -3,7 +3,7 @@
 Production Staff app: https://a-s-infotech.pages.dev/  
 The direct Staff link `/staff.html` and the installed shortcut root both use the same Staff-only shell. Admin has a separate application and repository.
 
-## Current release (V2.2.17)
+## Current release (V2.2.18)
 - Staff-only mobile Desk, Report, Entry, Payment and Settings.
 - Four-digit PIN login; Staff can change their own PIN.
 - Supabase is the shared production data store. Staff access is authorized by account, bank and branch. Staff cannot delete records or edit existing payments.

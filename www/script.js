@@ -89,6 +89,111 @@
   let cloudAutoSyncInFlight = false;
   let applyingCloudData = false;
 
+  const STAFF_SYNC_ERROR_KEY="as_staff_sync_error_v1";
+  const STAFF_SYNC_LAST_KEY="as_staff_sync_last_v1";
+  const STAFF_PENDING_PAYMENT_KEY="as_staff_pending_payments_v1";
+  let activeSyncTask=null,logoutCheckInFlight=false,syncUiTimer=null,syncUiSeq=0;
+  function safeSyncReason(error) {
+    const raw=String(error?.message||error||"Sync could not complete").replace(/https?:\/\/\S+/gi,"[service]").replace(/Bearer\s+\S+/gi,"[credential]");
+    return raw.replace(/[\r\n]+/g," ").slice(0,180);
+  }
+  function syncOwnerScope(profile) {
+    return JSON.stringify([String(profile?.id||""),normalizeKey(profile?.bankName||profile?.bank||""),normalizeKey(profile?.branchName||profile?.branch||"").replace(/\s+branch$/i,"")]);
+  }
+  function writeSyncMeta(key,value) {
+    try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}
+  }
+  function scopedPendingPaymentIds(profile) {
+    if(!profile?.id)return [];
+    const scope=syncOwnerScope(profile);
+    const data=readJSON(STAFF_PENDING_PAYMENT_KEY,{});
+    return Array.isArray(data?.[scope])?data[scope].map(String):[];
+  }
+  function markPaymentPending(id,profile) {
+    const scope=syncOwnerScope(profile),data=readJSON(STAFF_PENDING_PAYMENT_KEY,{})||{};
+    data[scope]=[...new Set([...scopedPendingPaymentIds(profile),String(id)])];
+    writeSyncMeta(STAFF_PENDING_PAYMENT_KEY,data);
+    scheduleSyncIndicator();
+  }
+  function acknowledgePayments(ids,profile) {
+    const scope=syncOwnerScope(profile),data=readJSON(STAFF_PENDING_PAYMENT_KEY,{})||{},confirmed=new Set(ids.map(String));
+    const before=scopedPendingPaymentIds(profile),remaining=before.filter(id=>!confirmed.has(id));
+    if(remaining.length)data[scope]=remaining;else delete data[scope];
+    if(!writeSyncMeta(STAFF_PENDING_PAYMENT_KEY,data))return 0;
+    return before.length-remaining.length;
+  }
+  function scopedSyncFailure(profile) {
+    const item=readJSON(STAFF_SYNC_ERROR_KEY,null);
+    return item?.scope===syncOwnerScope(profile)?String(item.reason||""):"";
+  }
+  function clearScopedSyncFailure(profile) {
+    const item=readJSON(STAFF_SYNC_ERROR_KEY,null);
+    if(item?.scope===syncOwnerScope(profile))localStorage.removeItem(STAFF_SYNC_ERROR_KEY);
+  }
+  function scopedLastSync(profile) {
+    const item=readJSON(STAFF_SYNC_LAST_KEY,null);
+    if(item?.scope===syncOwnerScope(profile))return item.value||"";
+    const cached=readJSON(LOGIN_CACHE_PROFILE_KEY,null);
+    return !item&&cached&&syncOwnerScope(cached)===syncOwnerScope(profile)?(localStorage.getItem("as_last_confirmed_sync")||""):"";
+  }
+  function deriveStaffSyncState({online,active,hasWork,queueKnown,error,last}) {
+    if(active)return {state:"pending",label:"SYNCING"};
+    if(error)return {state:"failed",label:"FAILED"};
+    if(hasWork)return {state:"pending",label:"PENDING"};
+    if(!queueKnown)return {state:"pending",label:"NOT VERIFIED"};
+    if(!online)return {state:"pending",label:"OFFLINE"};
+    if(!last)return {state:"unknown",label:"NOT VERIFIED"};
+    return {state:"synced",label:"SYNCED"};
+  }
+  async function staffSyncSummary(profile=getCurrentStaff()) {
+    if(!profile?.id)return {state:"unknown",label:"NOT VERIFIED",entries:0,payments:0,bgl:0,known:false,hasWork:false,reason:"",details:[],last:""};
+    const rows=readJSON(STORAGE_KEYS.ENTRIES,[]),confirmed=readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]);
+    const ids=pendingStaffEntryIds(rows,confirmed,profile);
+    const pendingEntries=rows.filter(r=>ids.has(String(r.id)));
+    const paymentIds=scopedPendingPaymentIds(profile);
+    const payments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>paymentIds.includes(String(p.id))&&staffOwnsPendingRecord(p,profile));
+    const localPending=localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1";
+    // Earlier versions did not separately track Payment IDs. Never report a
+    // precise zero for old pending data until its entire sync is acknowledged.
+    const legacyUnknown=localPending&&!ids.size&&!paymentIds.length;
+    let queue=[],known=true,bglReason="";
+    try{queue=await getBglQueueItems();}
+    catch{known=false;bglReason="BGL offline queue could not be checked.";}
+    const firstFailed=queue.find(q=>q.lastError&&rows.some(e=>String(e.id)===String(q.id)&&staffOwnsPendingRecord(e,profile)));
+    if(firstFailed)bglReason=String(firstFailed.lastError);
+    const err=scopedSyncFailure(profile),reason=[err,bglReason].filter(Boolean).join(" · ");
+    const hasWork=localPending||ids.size>0||paymentIds.length>0||queue.length>0;
+    const active=Boolean(activeSyncTask||cloudAutoSyncInFlight||bglQueueWorkerRunning);
+    const last=scopedLastSync(profile);
+    const status=deriveStaffSyncState({online:navigator.onLine,active,hasWork,queueKnown:known,error:reason,last});
+    const details=[];
+    for(const e of pendingEntries.slice(0,2))details.push("Entry: "+String(e.type||"entry").toUpperCase()+" "+(e.dateKey||"")+(e.customerName?" · "+String(e.customerName).slice(0,25):""));
+    for(const p of payments.slice(0,2))details.push("Payment: "+String(p.agentName||p.agentKey||"Associate").slice(0,25)+" · "+formatMoney(Number(p.amount)||0));
+    for(const q of queue.slice(0,2)){
+      const entry=rows.find(e=>String(e.id)===String(q.id));
+      const owned=entry&&staffOwnsPendingRecord(entry,profile);
+      const waiting=owned&&!confirmed.map(String).includes(String(q.id));
+      details.push("BGL: "+(owned?String(q.name||"Slip").slice(0,35):"Saved slip awaiting its record")+(q.lastError?" · Upload failed":waiting?" · Entry pending":" · Upload pending"));
+    }
+    if(legacyUnknown)details.push("Earlier pending records will be verified on retry.");
+    return {...status,entries:ids.size,payments:paymentIds.length,bgl:known?queue.length:null,known,legacyUnknown,hasWork,active,reason,details:details.slice(0,5),last};
+  }
+  function scheduleSyncIndicator() {
+    if(syncUiTimer!==null)return;
+    syncUiTimer=setTimeout(async()=>{
+      syncUiTimer=null;const seq=++syncUiSeq,profile=getCurrentStaff();
+      try{
+        const status=await staffSyncSummary(profile);if(seq!==syncUiSeq||syncOwnerScope(profile)!==syncOwnerScope(getCurrentStaff()))return;
+        const button=document.getElementById("operatorLogoutAction");
+        if(button){
+          button.dataset.syncState=status.state;
+          const description="Refresh · Sync: "+status.label+" · Entry "+status.entries+" / Payment "+status.payments+" / BGL "+(status.bgl??"?");
+          button.title=description;button.setAttribute("aria-label",description);
+        }
+        window.dispatchEvent(new CustomEvent("as:sync-status",{detail:status}));
+      }catch{}
+    },45);
+  }
   function compactLocalEntries(value) {
     if (!Array.isArray(value)) return value;
     return value.map(item => {
@@ -125,7 +230,7 @@
   const CLOUD_RETRY_COUNT_KEY = "as_cloud_sync_retry_count";
   function cloudRetryDelay(error) {
     const message = String(error?.message || error || "").toLowerCase();
-    const quota = /quota|limit exceeded|too many requests|429|d1.*(read|write)/.test(message);
+    const quota = /quota|limit exceeded|too many requests|429/.test(message);
     const count = Math.min(8, Number(localStorage.getItem(CLOUD_RETRY_COUNT_KEY) || 0) + 1);
     localStorage.setItem(CLOUD_RETRY_COUNT_KEY, String(count));
     // Avoid hammering Supabase after a daily quota or service failure.
@@ -135,7 +240,7 @@
   function queueCloudAutoSync(delay = 1400) {
     if (!cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
-    
+    scheduleSyncIndicator();
     if (!navigator.onLine) return;
     const wait = Math.max(delay, Number(localStorage.getItem(CLOUD_RETRY_AT_KEY) || 0) - Date.now(), 0);
     if (cloudAutoSyncTimer) window.clearTimeout(cloudAutoSyncTimer);
@@ -164,6 +269,7 @@
       
     } finally {
       cloudAutoSyncInFlight = false;
+      scheduleSyncIndicator();
     }
     if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" && navigator.onLine &&
         cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) queueCloudAutoSync(1000);
@@ -396,9 +502,11 @@
     return result;
   }
 
-  function reportCloudSyncError(error) {
-    const message = String(error && error.message ? error.message : error || "Unknown cloud sync error").slice(0, 500);
-    console.warn("Supabase cloud sync error:", message);
+  function reportCloudSyncError(error,profile=getCurrentStaff()||readJSON(LOGIN_CACHE_PROFILE_KEY,null)) {
+    const message=safeSyncReason(error);
+    if(profile?.id)writeSyncMeta(STAFF_SYNC_ERROR_KEY,{scope:syncOwnerScope(profile),reason:message,at:Date.now()});
+    console.warn("Supabase cloud sync error:",message);
+    scheduleSyncIndicator();
   }
 
   function mergeCloudRecords(remoteRecords, localRecords, keyFor, preferLocal = false) {
@@ -1757,6 +1865,7 @@
       showToast(`Welcome, ${matched.name}! Workspace ready.`);
       switchMainTab("dashboard");
       updateAuthUI();
+      scheduleSyncIndicator();
       loginCompleted = true;
     } catch (error) {
       cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -1774,15 +1883,22 @@
   }
 
   async function handleLogout() {
-    try { await callCloudApi("logout"); } catch (error) { console.warn("Supabase logout request failed:", error); }
-    cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-    staffDataLoadedForSession = false;
-
-
-
-    updateAuthUI();
-    showToast("Logged out successfully.");
+    if(logoutCheckInFlight)return;
+    logoutCheckInFlight=true;
+    try{
+      const status=await staffSyncSummary();
+      if(status.hasWork||status.active||!status.known){
+        const message="Pending work may not have reached the cloud.\nEntry: "+status.entries+"  Payment: "+status.payments+"  BGL: "+(status.bgl??"Unknown")+"\nCancel to stay and sync first. OK to log out anyway (local data stays saved).";
+        if(!window.confirm(message))return;
+      }
+      try { await callCloudApi("logout"); } catch (error) { console.warn("Supabase logout request failed:", error); }
+      cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+      staffDataLoadedForSession = false;
+      updateAuthUI();
+      scheduleSyncIndicator();
+      showToast(status.hasWork?"Logged out. Pending work remains on this device.":"Logged out successfully.");
+    }finally{logoutCheckInFlight=false;}
   }
 
   // ---------- Navigation ----------
@@ -1954,6 +2070,7 @@
     const syncedCount = entries.filter((entry) => syncedIds.has(String(entry.id))).length;
     document.getElementById("syncedCount").textContent = String(syncedCount);
     document.getElementById("unuploadedCount").textContent = String(entries.length - syncedCount);
+    scheduleSyncIndicator();
   }
 
  function populateAgentDatalist() {
@@ -2237,14 +2354,19 @@ function handleAgentEntrySubmit(e) {
   let bglQueueWorkerRunning = false;
   async function processBglUploadQueue() {
     if (bglQueueWorkerRunning || !navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    const uploadToken=cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
+    const uploadProfile=getCurrentStaff();
     bglQueueWorkerRunning = true;
+    scheduleSyncIndicator();
     try {
       const queue = await getBglQueueItems();
       for (const item of queue) {
+        if(cloudSessionStorage.getItem(CLOUD_SESSION_KEY)!==uploadToken||syncOwnerScope(getCurrentStaff())!==syncOwnerScope(uploadProfile))break;
         try {
           const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
           const entry = entries.find(row => String(row.id) === String(item.id));
-          if (!entry || entry.type !== "bgl") continue;
+          if (!entry || entry.type !== "bgl" || !staffOwnsPendingRecord(entry,uploadProfile)) continue;
+          if(normalizeKey(entry.bankName||entry.bank)!==normalizeKey(uploadProfile.bankName||uploadProfile.bank)||normalizeKey(entry.branchName||entry.branch).replace(/\s+branch$/i,"")!==normalizeKey(uploadProfile.branchName||uploadProfile.branch).replace(/\s+branch$/i,""))continue;
           // Ensure the entry and its bank/branch scope have reached Supabase before photo upload.
           if (!readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String).includes(String(item.id))) continue;
           const form = new FormData();
@@ -2252,9 +2374,10 @@ function handleAgentEntrySubmit(e) {
           form.append("file", item.file, String(item.name || "BGL-slip"));
           const response = await fetch("/api/bgl-drive-upload", {
             method: "POST",
-            headers: { "Authorization": "Bearer " + cloudSessionStorage.getItem(CLOUD_SESSION_KEY) },
+            headers: { "Authorization": "Bearer " + uploadToken },
             body: form,
-            cache: "no-store"
+            cache: "no-store",
+            signal: AbortSignal.timeout(60000)
           });
           const result = await response.json();
           if (!response.ok || result.success !== true) throw new Error(result.message || "Drive upload failed.");
@@ -2262,18 +2385,20 @@ function handleAgentEntrySubmit(e) {
           const index = latest.findIndex(row => String(row.id) === String(item.id));
           if (index >= 0) {
             latest[index] = { ...latest[index], bglPhotoFileId: result.fileId, bglPhotoLink: result.url, bglSlipUrl: result.url, slipName: result.name || item.name };
-            writeJSON(STORAGE_KEYS.ENTRIES, latest);
+            const wasApplying=applyingCloudData;applyingCloudData=true;
+            try{writeJSON(STORAGE_KEYS.ENTRIES,latest);}finally{applyingCloudData=wasApplying;}
           }
           // Delete the local Blob only after the server confirms Drive + metadata commit.
           await deleteBglQueueItem(item.id);
           showToast("BGL slip uploaded securely to Google Drive.");
         } catch (error) {
           console.warn("BGL upload remains queued:", error);
+          try{await putBglQueueItem({...item,lastError:safeSyncReason(error),lastAttemptAt:new Date().toISOString()});}catch{}
         }
       }
     } catch (error) {
       console.warn("BGL offline queue is unavailable:", error);
-    } finally { bglQueueWorkerRunning = false; }
+    } finally { bglQueueWorkerRunning = false; scheduleSyncIndicator(); }
   }
 
   function updateBglDuePreview() {
@@ -4063,8 +4188,9 @@ function handleAgentEntrySubmit(e) {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agentName = agents[agentKey] ? agents[agentKey].name : agentKey;
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const paymentId=uid();
     payments.unshift({
-      id: uid(),
+      id: paymentId,
       agentKey,
       agentName,
       amount,
@@ -4077,11 +4203,18 @@ function handleAgentEntrySubmit(e) {
       bankName: staff.bankName || staff.bank || "",
       branchName: staff.branchName || staff.branchName || staff.branch || ""
     });
-    writeJSON(STORAGE_KEYS.PAYMENTS, payments);
+    try{writeJSON(STORAGE_KEYS.PAYMENTS,payments);}catch(error){
+      paymentSubmitLocked=false;
+      if(submitButton){submitButton.disabled=false;submitButton.textContent="Save Payment";}
+      showToast("Payment could not be saved on this device: "+safeSyncReason(error),"error");
+      return;
+    }
+    markPaymentPending(paymentId,staff);
 
     document.getElementById("payAmount").value = "";
     refreshAllViews();
-    showToast("Payment recorded!");
+    if(submitButton)submitButton.textContent="Pending Sync…";
+    showToast("Payment saved on this device · Pending Cloud Sync.");
     window.setTimeout(() => {
       paymentSubmitLocked = false;
       if (submitButton) { submitButton.disabled = false; submitButton.textContent = "Save Payment"; }
@@ -4236,11 +4369,11 @@ function handleAgentEntrySubmit(e) {
     const history=readPerformanceHistory();
     return {ms,db,cache,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note:note+" Local data excludes IndexedDB and image cache."};
   };
-  window.asSettingsHealth = async () => {
-    let cloud="Not verified", bgl="Unknown";
-    try { if(navigator.onLine){await callCloudApi("dataRevision", {});cloud="Reachable";}else cloud="Offline"; } catch {}
-    try { bgl=(await getBglQueueItems()).length; } catch {}
-    return {cloud,bgl,last:localStorage.getItem("as_last_confirmed_sync")};
+  window.asSyncSummary=()=>staffSyncSummary();
+  window.asSettingsHealth=async()=>{
+    let cloud="Not verified";
+    try{if(navigator.onLine){await callCloudApi("dataRevision",{});cloud="Reachable";}else cloud="Offline";}catch{}
+    return {...await staffSyncSummary(),cloud};
   };
   window.asChangeOwnPin = async (oldPin,newPin,confirmation) => {
     if (APP_MODE!=="staff" || String(getCurrentStaff()?.role||"").toUpperCase()!=="STAFF") throw Error("Sign in as Staff to change your PIN.");
@@ -4253,115 +4386,76 @@ function handleAgentEntrySubmit(e) {
     return result;
   };
   window.asSettingsSync = async () => {
-    if(!navigator.onLine)throw Error("Offline — sync before updating");
-    if(document.getElementById("syncNowBtn")?.disabled)throw Error("Sync in progress — try again");
+    if(!navigator.onLine)throw Error("Offline — connect and retry.");
     await syncAppData();
-    if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1")throw Error("Pending sync remains");
-    if((await getBglQueueItems()).length)throw Error("BGL photos remain queued — retry sync");
+    const status=await staffSyncSummary();
+    if(status.hasWork||!status.known)throw Error(status.reason||"Pending work remains. Retry sync before updating.");
   };
   async function syncAppData(options = {}) {
-    const silent = Boolean(options.silent);
-    const button = document.getElementById("syncNowBtn");
-    if (button && !silent) {
-      button.disabled = true;
-      button.textContent = "Syncing…";
-    }
+    if(activeSyncTask)return activeSyncTask;
+    activeSyncTask=Promise.resolve().then(()=>performStaffSync(options));
+    scheduleSyncIndicator();
+    try{return await activeSyncTask;}
+    finally{activeSyncTask=null;scheduleSyncIndicator();}
+  }
+  async function performStaffSync(options={}) {
+    const silent=Boolean(options.silent);
+    const button=document.getElementById("syncNowBtn");
+    const currentUser=getCurrentStaff()||{};
+    if(!navigator.onLine)throw Error("Offline — connect and retry.");
+    if(!currentUser.id||!cloudSessionStorage.getItem(CLOUD_SESSION_KEY))throw Error("Please log in again to sync.");
+    if(button&&!silent){button.disabled=true;button.textContent="Syncing…";}
     try {
-      const syncRevision = localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
-      const staff = readJSON(STORAGE_KEYS.STAFF, []).map((member) => ({
-          ...member,
-          mobileNumber: member.mobileNumber || member.id,
-          bankName: member.bankName || member.bank || "",
-          branchName: member.branchName || member.branch || "",
-          photo: member.photo || ""
-        }));
-      // Legacy Sheet rows are already imported into Supabase. Sending all of them
-      // again as one local sync collection exceeds the app-api limit.
-      const currentUser = getCurrentStaff() || {};
-      const adminSync = String(currentUser.role || "").toUpperCase() === "ADMIN";
-      const belongsToCurrentUser = (record) => {
-        if (adminSync) return true;
-        const recordId = String(record && record.staffId || "");
-        const userId = String(currentUser.id || "");
-        const recordMobile = normalizeMobileNumber(record && (record.staffMobileNumber || record.staffId) || "");
-        const userMobile = normalizeMobileNumber(currentUser.mobileNumber || currentUser.id || "");
-        return (!!recordId && !!userId && recordId === userId) ||
-          (!!recordMobile && !!userMobile && recordMobile === userMobile);
-      };
-      const syncedEntryIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String));
-      const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
-        entry && !entry.isLegacy && String(entry.staffId || "") !== "LEGACY" &&
-        belongsToCurrentUser(entry) && !syncedEntryIds.has(String(entry.id))
-      );
-      const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment =>
-        payment && belongsToCurrentUser(payment)
-      );
-      // Staff sync never needs to serialize Admin payroll, investments or staff master data.
-      const payload = adminSync ? {
-        version: 3, syncedAt: new Date().toISOString(), staff, entries,
-        agents: readJSON(STORAGE_KEYS.AGENTS, {}), payments,
-        salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
-        attendance: readJSON(STORAGE_KEYS.ATTENDANCE, []),
-        investments: readJSON(STORAGE_KEYS.INVESTMENTS, []),
-        weeklyFundEvents: readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []),
-        weeklyClosings: readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, [])
-      } : { version: 3, syncedAt: new Date().toISOString(), entries, payments };
-      if (adminSync) {
-        await callCloudApi("sync", payload);
-      } else {
-        // Each confirmed batch is idempotent on record ID. Keep the local queue
-        // pending until all batches succeed; on failure the next retry is safe.
-        for (const batch of staffSyncBatches(payload.entries, payload.payments)) {
-          await callCloudApi("sync", {
-            version: payload.version, syncedAt: payload.syncedAt,
-            entries: batch.entries, payments: batch.payments
-          });
-        }
+      const syncRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
+      const syncedEntryIds=new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]).map(String));
+      const entries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(entry=>entry&&!entry.isLegacy&&String(entry.staffId||"")!=="LEGACY"&&staffOwnsPendingRecord(entry,currentUser)&&!syncedEntryIds.has(String(entry.id)));
+      // Existing Staff payments are immutable server-side; resending their IDs
+      // remains backward compatible with old pending devices.
+      const payments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(payment=>payment&&staffOwnsPendingRecord(payment,currentUser));
+      const payload={version:3,syncedAt:new Date().toISOString(),entries,payments};
+      for (const batch of staffSyncBatches(payload.entries, payload.payments)) {
+        await callCloudApi("sync",{version:payload.version,syncedAt:payload.syncedAt,entries:batch.entries,payments:batch.payments});
       }
       const confirmedNow=confirmedUnchangedEntryIds(payload.entries,readJSON(STORAGE_KEYS.ENTRIES,[]));
-      const confirmedEntryIds = new Set([
-        ...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String),
-        ...confirmedNow
-      ]);
-      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, [...confirmedEntryIds]);
+      const confirmedEntryIds=new Set([...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]).map(String),...confirmedNow]);
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[...confirmedEntryIds]);
+      const paymentsConfirmed=acknowledgePayments(payload.payments.map(p=>p.id),currentUser);
       updateCounters();
-      if (localStorage.getItem(CLOUD_LOCAL_REVISION_KEY) === syncRevision && confirmedNow.length===payload.entries.length) {
+      if(localStorage.getItem(CLOUD_LOCAL_REVISION_KEY)===syncRevision&&confirmedNow.length===payload.entries.length&&!scopedPendingPaymentIds(currentUser).length){
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
-      } else {
-        localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+      }else{
+        localStorage.setItem(CLOUD_SYNC_PENDING_KEY,"1");
         queueCloudAutoSync();
       }
-      
-      // BGL Drive upload is an independent service. A Drive outage must not
-      // mark a successful Supabase save as failed or block the next app operation.
-      try { await processBglUploadQueue(); }
-      catch (uploadError) { console.warn("BGL upload remains queued:", uploadError?.message || uploadError); }
-      localStorage.setItem("as_last_confirmed_sync",new Date().toLocaleString("en-IN"));
-      if (!silent) showToast("Data saved to Supabase cloud.");
-    } catch (error) {
-      if (String(error.message || "").toLowerCase().includes("session has expired")) {
+      clearScopedSyncFailure(currentUser);
+      localStorage.removeItem(CLOUD_RETRY_AT_KEY);
+      localStorage.removeItem(CLOUD_RETRY_COUNT_KEY);
+      const last=new Date().toLocaleString("en-IN");
+      localStorage.setItem("as_last_confirmed_sync",last);
+      writeSyncMeta(STAFF_SYNC_LAST_KEY,{scope:syncOwnerScope(currentUser),value:last});
+      if(paymentsConfirmed&&syncOwnerScope(getCurrentStaff())===syncOwnerScope(currentUser)){
+        const paymentButton=document.getElementById("submitPaymentBtn");
+        if(paymentButton?.disabled&&!scopedPendingPaymentIds(currentUser).length)paymentButton.textContent="Synced ✓";
+        showToast(paymentsConfirmed===1?"Payment synced successfully.":paymentsConfirmed+" payments synced successfully.");
+      }
+      // An independent Drive failure cannot undo a confirmed Supabase record.
+      try{await processBglUploadQueue();}catch(error){console.warn("BGL upload remains queued:",safeSyncReason(error));}
+      if(!silent&&!paymentsConfirmed)showToast("Data saved to Supabase cloud.");
+    }catch(error){
+      if(String(error.message||"").toLowerCase().includes("session has expired")){
         cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
         updateAuthUI();
       }
-      localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
-      
-      reportCloudSyncError(error);
-      if (!silent) showToast(`Sync failed: ${error.message || String(error)}. It will retry automatically.`, "error");
+      localStorage.setItem(CLOUD_SYNC_PENDING_KEY,"1");
+      reportCloudSyncError(error,currentUser);
+      if(!silent)showToast("Sync failed: "+safeSyncReason(error)+". Work stays on this device.","error");
       throw error;
-    } finally {
-      if (button && !silent) {
-        button.disabled = false;
-        button.textContent = "Sync Now";
-      }
+    }finally{
+      if(button&&!silent){button.disabled=false;button.textContent="Sync Now";}
+      scheduleSyncIndicator();
     }
   }
-
-
-
-
-
-
 
   async function downloadCrystalEntryReport(){
     try { await ensureReportLibraries(); } catch(error) { showToast(error.message,"error"); return; }
@@ -4452,7 +4546,8 @@ function handleAgentEntrySubmit(e) {
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
-    // Restore the Admin-only workspace after a page refresh when the cloud session is still valid.
+    scheduleSyncIndicator();
+    // Restore the Staff workspace after a page refresh when the cloud session is still valid.
     const startupProfile = getCurrentStaff();
     if (APP_MODE === "staff" && startupProfile && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) switchMainTab("dashboard");
     if (startupProfile && startupProfile.role !== "ADMIN" &&
@@ -4462,20 +4557,24 @@ function handleAgentEntrySubmit(e) {
     }
     // Resume any offline changes as soon as the connection returns.
     window.addEventListener("online", () => {
-      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) queueCloudAutoSync(300);
+      scheduleSyncIndicator();
+      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)||scopedPendingPaymentIds(getCurrentStaff()).length) queueCloudAutoSync(300);
       processBglUploadQueue();
     });
+    window.addEventListener("offline",scheduleSyncIndicator);
     window.setInterval(() => {
       if (document.hidden || !navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
-      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") queueCloudAutoSync(300);
+      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1"||scopedPendingPaymentIds(getCurrentStaff()).length) queueCloudAutoSync(300);
       processBglUploadQueue();
     }, 20000);
 
     // Automatic two-way shared-data refresh for Admin and every Staff device.
     if (cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => {
+        if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
+        processBglUploadQueue();
+        scheduleSyncIndicator();
         refreshCloudSharedData(true);
-
       }, 500);
     }
 
@@ -4494,8 +4593,10 @@ function handleAgentEntrySubmit(e) {
       clearTimeout(resumeRefreshTimer);
       resumeRefreshTimer = setTimeout(() => {
         if (document.hidden) return;
+        if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
+        processBglUploadQueue();
+        scheduleSyncIndicator();
         refreshCloudSharedData();
-
       }, 250);
     }
     document.addEventListener("visibilitychange", scheduleResumeRefresh);
@@ -4619,35 +4720,6 @@ function handleAgentEntrySubmit(e) {
       }
     });
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
-    // Capture Cloud Sync dashboard clicks before nested admin-panel handlers can swallow them.
-    if (!window.__asAdminCloudSyncCaptureBound) {
-      window.__asAdminCloudSyncCaptureBound = true;
-      document.addEventListener("click", async (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        const button = target && target.closest("#adminSyncDashboardBtn");
-        if (!button) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        if (button.disabled) return;
-        const status = document.getElementById("adminSyncDashboardStatus");
-        button.disabled = true;
-        button.textContent = "Syncing…";
-        if (status) status.innerHTML = '<div class="cloud-sync-progress">Syncing data to cloud…</div>';
-        try {
-          await syncAppData();
-          
-        } catch (error) {
-          if (status) status.innerHTML = '<div class="cloud-sync-failed">✕ Sync Failed: ' + escapeHtml(error.message || "Please try again.") + '</div>';
-        } finally {
-          button.disabled = false;
-          button.textContent = "Sync Now";
-          
-        }
-      }, true);
-    }
-
-
     // Primary navigation and entry-mode handlers were bound at initialization start.
     ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
       document.getElementById(id).addEventListener("input", updateExpenseTotal);

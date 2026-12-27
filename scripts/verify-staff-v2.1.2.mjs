@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.17"), name + ": release not updated");
+  check(source.includes("V2.2.18"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -66,10 +66,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.17-deep-cleanup") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.18-sync-status") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.17" : asset === "style.css" ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.18" : asset === "style.css" ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -401,7 +401,7 @@ if(colorBrowser){
 // Exercise the *actual Staff login shell* with real local assets and no session.
 // This catches event-wiring ReferenceErrors left by removing old modules.
     const startupHead='<base href="'+pathToFileURL(path.resolve("www")+path.sep).href+'"><script>window.__startupErrors=[];window.addEventListener("error",e=>{if(e.message)window.__startupErrors.push(e.message)});window.addEventListener("unhandledrejection",e=>window.__startupErrors.push(String(e.reason)));<\/script>';
-    const startupCheck='<script>window.addEventListener("load",()=>{const login=document.getElementById("loginSection"),main=document.getElementById("mainApp");document.body.setAttribute("data-cleanup-shell",login&&!login.classList.contains("hidden")&&main&&main.classList.contains("hidden")&&window.__startupErrors.length===0?"PASS":"FAIL:"+window.__startupErrors.join("|"));});<\/script>';
+    const startupCheck='<script>window.addEventListener("load",()=>{const login=document.getElementById("loginSection"),main=document.getElementById("mainApp"),button=document.getElementById("operatorLogoutAction"),label=button.querySelector(".header-logout-label");const colors=[["synced","rgb(19, 148, 71)"],["pending","rgb(234, 179, 8)"],["failed","rgb(220, 38, 38)"]].every(([state,ink])=>{button.dataset.syncState=state;return getComputedStyle(label,"::after").backgroundColor===ink;});document.body.setAttribute("data-cleanup-shell",login&&!login.classList.contains("hidden")&&main&&main.classList.contains("hidden")&&window.__startupErrors.length===0&&colors?"PASS":"FAIL:"+window.__startupErrors.join("|"));});<\/script>';
     const startupFile=path.join(tmp,"staff-shell.html");fs.writeFileSync(startupFile,html.replace("<head>","<head>"+startupHead).replace("</body>",startupCheck+"</body>"));
     const startupBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"startup-profile"),"--dump-dom",pathToFileURL(startupFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
     check(startupBrowser.status===0&&startupBrowser.stdout.includes('data-cleanup-shell="PASS"'),"Staff startup after cleanup: "+(startupBrowser.stdout.match(/data-cleanup-shell="[^"]+"/)||[])[0]+" "+String(startupBrowser.error||""));
@@ -449,7 +449,44 @@ for(const name of ["exportCustomAssociateStylePng","printAssociateLedgerPdf","ge
 check(html.includes('id="crystalLedgerDownload"')&&html.includes('id="customReportDownloadBtn"')&&html.includes('id="crystalReportDownload"'),"Staff Report share controls removed");
 check(js.includes('window.asEditEntryRecord = (entryId) => editEntryRecord(entryId)')&&html.includes("window.asEditEntryRecord"),"Staff report detail edit bridge removed");
 
+
+// Staff sync indicator and correct distinction between local/payment and
+// durable cloud acknowledgements. No real records are used in this test.
+const derive=vm.runInNewContext(extract("deriveStaffSyncState")+"\nderiveStaffSyncState;");
+const healthy={online:true,active:false,hasWork:false,queueKnown:true,error:"",last:"now"};
+check(derive(healthy).state==="synced","Confirmed sync should be green");
+check(derive({...healthy,hasWork:true}).state==="pending","Pending sync should be yellow");
+check(derive({...healthy,hasWork:true,error:"test failure"}).state==="failed","Failed sync should be red");
+check(derive({...healthy,active:true}).label==="SYNCING","Sync in progress must not show green");
+check(derive({...healthy,online:false}).label==="OFFLINE","Offline status inaccurate");
+check(derive({...healthy,queueKnown:false}).state!=="synced","Unverified BGL queue incorrectly green");
+check(derive({...healthy,last:""}).state!=="synced","Never-confirmed sync incorrectly green");
+const paymentMeta=new Map(),scope={id:"A",bankName:"Fixture",branchName:"SURI"};
+const metaFns=vm.runInNewContext(extract("syncOwnerScope")+"\n"+extract("writeSyncMeta")+"\n"+extract("scopedPendingPaymentIds")+"\n"+extract("markPaymentPending")+"\n"+extract("acknowledgePayments")+"\n({scopedPendingPaymentIds,markPaymentPending,acknowledgePayments});",{
+ STAFF_PENDING_PAYMENT_KEY:"payment",normalizeKey:v=>String(v||"").toLowerCase(),readJSON:(key,fallback)=>paymentMeta.get(key)??fallback,localStorage:{setItem:(key,val)=>paymentMeta.set(key,JSON.parse(val))},scheduleSyncIndicator:()=>{}
+});
+metaFns.markPaymentPending("first",scope);metaFns.markPaymentPending("later",scope);
+check(metaFns.scopedPendingPaymentIds(scope).length===2,"Local saved payment not tracked");
+check(metaFns.acknowledgePayments(["first"],scope)===1&&metaFns.scopedPendingPaymentIds(scope).join(",")==="later","Payment acknowledged before its own cloud confirmation");
+check(metaFns.scopedPendingPaymentIds({...scope,id:"B"}).length===0,"Pending payment status leaked across Staff accounts");
+check(js.includes("Pending work may not have reached the cloud")&&js.includes("if(!window.confirm(message))return;")&&js.includes("local data stays saved"),"Logout pending warning missing");
+check(js.includes("Payment saved on this device · Pending Cloud Sync.")&&js.includes("Payment synced successfully."),"Payment confirmation labels missing");
+check(html.includes("staff-sync-indicator-v2218")&&html.includes("RETRY SYNC")&&html.includes("Pending BGL"),"Sync status/Retry or BGL details missing");
+
+// Cancellation must preserve the local session and every pending record.
+let logoutCalls=0,removedKeys=[],confirmMessage="";
+const logoutFixture={hasWork:true,known:true,entries:2,payments:1,bgl:1,active:false};
+const logoutEnv={logoutCheckInFlight:false,staffSyncSummary:async()=>logoutFixture,window:{confirm:m=>{confirmMessage=m;return false;}},callCloudApi:async()=>{logoutCalls++},cloudSessionStorage:{removeItem:k=>removedKeys.push(k)},localStorage:{removeItem:k=>removedKeys.push(k)},CLOUD_SESSION_KEY:"session",STORAGE_KEYS:{CURRENT_STAFF:"profile"},staffDataLoadedForSession:true,updateAuthUI:()=>{},scheduleSyncIndicator:()=>{},showToast:()=>{}};
+const logoutFn=vm.runInNewContext(extract("handleLogout")+"\nhandleLogout;",logoutEnv);
+await logoutFn();
+check(logoutCalls===0&&removedKeys.length===0&&confirmMessage.includes("Entry: 2")&&confirmMessage.includes("Payment: 1"),"Cancel pending logout erased or signed out");
+logoutEnv.window.confirm=()=>true;
+await logoutFn();
+check(logoutCalls===1&&removedKeys.join(",")==="session,profile","Confirmed logout cleared more than sign-in state");
+
+check(!js.includes("__asAdminCloudSyncCaptureBound")&&!js.includes("adminSyncDashboardBtn"),"Old Admin sync listener remains");
+
 await import("./verify-staff-sync.mjs");
 
-console.log("V2.2.17 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.18 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 

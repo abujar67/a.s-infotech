@@ -8,6 +8,15 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
+<style id="staff-sync-indicator-v2218">
+html body #operatorLogoutAction .header-logout-label::after{
+ content:"";display:inline-block!important;flex:0 0 6px!important;width:6px!important;height:6px!important;border-radius:50%!important;margin-left:1px!important;background:#94a3b8!important;box-shadow:0 0 0 1px #fff!important;
+}
+html body #operatorLogoutAction[data-sync-state="synced"] .header-logout-label::after{background:#139447!important}
+html body #operatorLogoutAction[data-sync-state="pending"] .header-logout-label::after{background:#eab308!important}
+html body #operatorLogoutAction[data-sync-state="failed"] .header-logout-label::after{background:#dc2626!important}
+#staffSettingsDetail .ci-note{white-space:pre-line}
+</style>
   <link rel="stylesheet" href="style.css?v=2.2.16" />
   <link rel="stylesheet" href="ui-refresh.css?v=2.2.7" />
   <link rel="stylesheet" href="crystal.css?v=2.2.7" />
@@ -437,7 +446,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.17";
+ const version="V2.2.18";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -1102,11 +1111,11 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 </script>
 
 
-<script src="script.js?v=2.2.17"></script>
+<script src="script.js?v=2.2.18"></script>
 <script src="entry-scroll-fit.js?v=2.2.4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.17-deep-cleanup').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.18-sync-status').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1350,23 +1359,41 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.17";let mode="",token=0;
+  const current="2.2.18";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
     detail.dataset.theme=theme;panel.querySelectorAll("[data-staff-setting]").forEach(b=>{const active=b.dataset.staffSetting===mode;b.classList.toggle("ci-selected",active);b.setAttribute("aria-pressed",String(active));});const heading=document.createElement("h3");heading.className="ci-title";heading.textContent=title;
     const grid=document.createElement("div");grid.className="ci-grid";
-    for(const [label,value,wide] of rows){const cell=document.createElement("div");cell.className="ci-cell"+(wide?" ci-wide":"");const a=document.createElement("small"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value??"—");if(["Internet","Supabase","Sync status"].includes(label)){const v=String(value).toUpperCase();b.dataset.live=["ONLINE","REACHABLE","UP TO DATE"].includes(v)?"good":["OFFLINE","SYNC FAILED"].includes(v)?"bad":"wait";b.textContent="● "+b.textContent;}cell.append(a,b);if(label==="Last confirmed sync"){const age=document.createElement("small");age.className="ci-age";cell.append(age);}grid.append(cell);}
+    for(const [label,value,wide] of rows){const cell=document.createElement("div");cell.className="ci-cell"+(wide?" ci-wide":"");const a=document.createElement("small"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value??"—");if(["Internet","Supabase","Sync status"].includes(label)){const v=String(value).toUpperCase();b.dataset.live=["ONLINE","REACHABLE","UP TO DATE","SYNCED"].includes(v)?"good":["OFFLINE","SYNC FAILED","FAILED"].includes(v)?"bad":"wait";b.textContent="● "+b.textContent;}cell.append(a,b);if(label==="Last confirmed sync"){const age=document.createElement("small");age.className="ci-age";cell.append(age);}grid.append(cell);}
     detail.replaceChildren(heading,grid);
     if(note){const p=document.createElement("p");p.className="ci-note";p.textContent=note;detail.append(p);}
     if(action){const b=document.createElement("button");b.type="button";b.className="ci-action";b.textContent=action[0];b.onclick=action[1];detail.append(b);}
     detail.classList.remove("hidden");updateAge();requestAnimationFrame(fit);
   }
   function profile(){let p={};try{p=JSON.parse(localStorage.getItem("as_current_staff")||"{}")||{}}catch{}draw("profile","◆ STAFF IDENTITY",[["Name",p.name],["Role",p.role],["Bank",p.bankName||p.bank,true],["Branch",p.branchName||p.branch],["Mobile",p.mobileNumber],["Staff ID",p.customId||p.id,true]]);}
-  function updateAge(){const el=detail.querySelector(".ci-age");if(!el)return;const raw=localStorage.getItem("as_last_confirmed_sync");const m=raw?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);if(!m){el.textContent="";return}const date=new Date(+m[3],+m[2]-1,+m[1],(+m[4]%12)+(m[7].toUpperCase()==="PM"?12:0),+m[5],+m[6]);const n=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));el.textContent=n<1?"Just now":n<60?n+" min ago":Math.floor(n/60)+" hr ago";}
-  function syncLabel(){return document.getElementById("syncNowBtn")?.disabled?"SYNCING":pending()?"PENDING":localStorage.getItem("as_last_confirmed_sync")?"UP TO DATE":"NOT VERIFIED";}
+  function updateAge(){const el=detail.querySelector(".ci-age");if(!el)return;const raw=el.closest(".ci-cell")?.querySelector("strong")?.textContent;const m=raw?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);if(!m){el.textContent="";return}const date=new Date(+m[3],+m[2]-1,+m[1],(+m[4]%12)+(m[7].toUpperCase()==="PM"?12:0),+m[5],+m[6]);const n=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));el.textContent=n<1?"Just now":n<60?n+" min ago":Math.floor(n/60)+" hr ago";}
+  let healthBusy=false,healthCloud="Not verified";
+  function renderSyncHealth(s){
+    const note=[s.reason,s.legacyUnknown?"Earlier pending work will be verified on retry.":"",...(s.details||[])].filter(Boolean).join("\n");
+    draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase",s.cloud||healthCloud],["Sync status",s.label],["Pending entry",s.entries],["Pending payment",s.legacyUnknown?"Check pending":s.payments],["Pending BGL",s.bgl??"Unknown"],["Last confirmed sync",s.last||"Not recorded",true]],note||"Pending records remain saved on this device.",[s.hasWork||s.reason?"RETRY SYNC":"SYNC NOW",retrySyncHealth]);
+  }
+  async function retrySyncHealth(){
+    if(healthBusy)return;healthBusy=true;
+    draw("health","◆ CLOUD CONNECTIVITY",[["Sync status","SYNCING"]],"Checking Entry, Payment and BGL photo queue…");
+    try{await window.asSettingsSync();const s=await window.asSyncSummary();if(mode==="health")renderSyncHealth(s);}
+    catch(e){if(mode==="health"){const s=await window.asSyncSummary();renderSyncHealth({...s,reason:s.reason||String(e.message||"Sync could not complete")});}}
+    finally{healthBusy=false;}
+  }
   setInterval(()=>{if(mode==="health"&&!panel.classList.contains("hidden"))updateAge()},30000);
-  async function health(){const t=++token;draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Cloud sync",pending()?"PENDING":"No pending flag"],["Supabase","Checking…"],["Sync status",syncLabel()]]);try{const s=await window.asSettingsHealth();if(t!==token||mode!=="health")return;draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase",s.cloud],["Pending sync",pending()?"YES":"NO"],["Sync status",syncLabel()],["Last confirmed sync",s.last||"Not recorded",true]],"Pending status is device-local.",["SYNC NOW",async()=>{try{await window.asSettingsSync();if(mode==="health")health()}catch(e){if(mode==="health")draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Sync status","SYNC FAILED"]],String(e.message||"Sync failed"),["RETRY",health]);}}]);}catch{if(t===token)draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Cloud sync",pending()?"PENDING":"Unknown"]],"Unable to verify cloud status.");}}
+  window.addEventListener("as:sync-status",e=>{if(mode==="health"&&!healthBusy&&!panel.classList.contains("hidden"))renderSyncHealth(e.detail);});
+  async function health(){
+    const t=++token;healthBusy=true;
+    draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase","Checking…"],["Sync status","Checking…"]]);
+    try{const s=await window.asSettingsHealth();healthCloud=s.cloud;if(t===token&&mode==="health")renderSyncHealth(s);}
+    catch{if(t===token&&mode==="health")draw("health","◆ CLOUD CONNECTIVITY",[["Sync status","NOT VERIFIED"]],"Unable to verify cloud status.",["RETRY",retrySyncHealth]);}
+    finally{healthBusy=false;}
+  }
   async function apphealth(){const t=++token;draw("apphealth","◆ APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["API response",s.ms],["Database",s.db],["Local data",s.cache],["App status",s.status],["Page load",s.load],["API errors (last 20)",s.errors]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
   const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]}return false};
   async function applyStaffUpdate(v){
