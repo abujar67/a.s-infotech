@@ -3912,6 +3912,25 @@ function handleAgentEntrySubmit(e) {
     }
   }
 
+  function getWeeklyAssociateHistoryRows(sorted, statsMap, allPayments, week, carryState) {
+    // The settlement cutoff is for outstanding Due only, never historical activity.
+    const weekPayments = allPayments.filter(p => {
+      const day=recordDateKey(p);
+      return p.testOnly!==true && day && dateInRange(day,week.start,week.end) &&
+        (day<ASSOCIATE_DUE_START_DATE || !carryState.before || day>=carryState.before);
+    });
+    return sorted.filter(a=>a.testOnly!==true).map(a => {
+      const currentEntries = a.entries.filter(e => recordDateKey(e) && dateInRange(recordDateKey(e),week.start,week.end));
+      const older = (a.carry||[]).filter(r=>dateInRange(r.dateKey,week.start,week.end));
+      const work = currentEntries.reduce((sum,e)=>sum+getEntryAmount(e,statsMap),0) + older.reduce((sum,r)=>sum+(Number(r.executed)||0)*a.rate,0);
+      const payments = weekPayments.filter(p=>normalizeKey(p.agentName||p.associateName||p.agentKey)===normalizeKey(a.name));
+      const paid = payments.filter(p=>normalizeKey(p.type)!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.paid)||0),0);
+      const waived = payments.filter(p=>normalizeKey(p.type)==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount??p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.waived)||0),0);
+      // Display weekly activity, but the Due column and inclusion are Lifetime Due.
+      return {name:a.name,amount:work,paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:currentEntries.length>0||payments.length>0||older.length>0||a.dueAmount>0};
+    }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
+  }
+
   function renderPaymentTab() {
     const statsMap = getAgentStatsMap();
     // Payment UI must list only currently registered Associates. Historical
@@ -3997,17 +4016,7 @@ function handleAgentEntrySubmit(e) {
     // Weekly display only; lifetime balances and payment validation remain unchanged.
     const week = weeklyDateRange(todayDateKey());
     const carryState=currentAssociateCarry();
-    const weekPayments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => !isPaymentBeforeDueStart(p) && p.dateKey && dateInRange(p.dateKey,week.start,week.end) && (!carryState.before||p.dateKey>=carryState.before));
-    const combinedRows = sorted.map(a => {
-      const currentEntries = a.entries.filter(e => e.dateKey && dateInRange(e.dateKey,week.start,week.end));
-      const older = (a.carry||[]).filter(r=>dateInRange(r.dateKey,week.start,week.end));
-      const work = currentEntries.reduce((sum,e)=>sum+getEntryAmount(e,statsMap),0) + older.reduce((sum,r)=>sum+(Number(r.executed)||0)*a.rate,0);
-      const payments = weekPayments.filter(p=>normalizeKey(p.agentName||p.associateName||p.agentKey)===normalizeKey(a.name));
-      const paid = payments.filter(p=>normalizeKey(p.type)!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.paid)||0),0);
-      const waived = payments.filter(p=>normalizeKey(p.type)==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount??p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.waived)||0),0);
-      // Display weekly activity, but the Due column and inclusion are Lifetime Due.
-      return {name:a.name,amount:work,paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:currentEntries.length>0||payments.length>0||older.length>0||a.dueAmount>0};
-    }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
+    const combinedRows = getWeeklyAssociateHistoryRows(sorted,statsMap,readJSON(STORAGE_KEYS.PAYMENTS,[]),week,carryState);
     document.getElementById("paymentCombinedPager")?.remove();
     const visibleRows = combinedRows;
     const weeklyTotals = visibleRows.reduce((sum,row)=>({
