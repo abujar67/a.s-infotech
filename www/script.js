@@ -9,22 +9,11 @@
   function upperRecordText(record){for(const k of ["customerName","agentName","staffName","bankName","branchName","remarks","note"])if(typeof record[k]==="string")record[k]=record[k].toUpperCase();return record;}
 
 
-  const APP_MODE = String(window.__AS_APP_MODE__ || "combined").toLowerCase();
+  const APP_MODE = "staff";
 
   function applySeparatedAppMode() {
-    if (APP_MODE !== "staff" && APP_MODE !== "admin") return;
-    document.body.dataset.asAppMode = APP_MODE;
-    const hide = (selector) => document.querySelectorAll(selector).forEach((node) => {
-      node.classList.add("as-mode-hidden");
-      node.setAttribute("aria-hidden", "true");
-    });
-    if (APP_MODE === "staff") {
-      hide("#tabSalary, #tabLogs, #adminPanelModal, #adminStartChoiceModal, #adminWaiveCard");
-      document.title = "A.S. Aadhaar Desk — Staff";
-    } else {
-      hide("#bottomNav, #mainApp");
-      document.title = "A.S. Aadhaar Desk — Admin";
-    }
+    document.body.dataset.asAppMode = "staff";
+    document.title = "A.S. Aadhaar Desk — Staff";
   }
 
   // Render all canvas-exported text in uppercase without changing stored data.
@@ -833,8 +822,8 @@
 
   // ---------- Toast & Confirm Modal ----------
   let toastTimer = null;
-  let adminUnlocked = false;
-  let adminSessionPin = "";
+
+
   function showToast(msg, type = "success") {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -902,53 +891,6 @@
 
 
   
-  // Reliable capture-phase handlers for Ledger and Reports export controls.
-  // These run before nested admin/report containers can swallow the click.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
-    const button = target.closest("#printLedgerBtn, #exportLedgerBtn, #printReportBtn, #exportReportBtn, #downloadReportJpgBtn, #downloadReportPdfBtn, #backupJsonBtn, label[for='restoreJsonInput']");
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    try {
-      switch (button.id || button.getAttribute("for")) {
-        case "printLedgerBtn": downloadAdminLedgerPdf(); break;
-        case "exportLedgerBtn": exportLedgerCsv(); break;
-        case "printReportBtn": printAccountingView("reports"); break;
-        case "exportReportBtn": exportReportCsv(); break;
-        case "downloadReportJpgBtn":
-          exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "jpg");
-          break;
-        case "downloadReportPdfBtn":
-          downloadReportPdfDirect().catch((error) => {
-            console.error("Entry Report PDF download failed:", error);
-            showToast("PDF download failed. " + (error && error.message ? error.message : "Please try again."), "error");
-          });
-          break;
-        case "backupJsonBtn": exportJsonBackup(); break;
-        case "restoreJsonInput": {
-          const input = document.getElementById("restoreJsonInput");
-          if (input) input.click();
-          else showToast("Restore JSON input is unavailable.", "error");
-          break;
-        }
-      }
-    } catch (error) {
-      console.error("Report action failed:", error);
-      showToast("Could not complete this action: " + (error && error.message ? error.message : "Please try again."), "error");
-    }
-  }, true);
-
-  document.addEventListener("change", (event) => {
-    const target = event.target instanceof HTMLInputElement ? event.target : null;
-    if (!target || target.id !== "restoreJsonInput") return;
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    restoreJsonBackup(event);
-  }, true);
-
   // Direct PDF download; async work stays in the current app tab.
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -1752,7 +1694,9 @@
     // A successful cloud login has already been verified by the server.
     // Do not block the UI because the locally cached staff list is stale or not yet synced.
     if (cloudSessionStorage.getItem(CLOUD_SESSION_KEY) && session.name) {
-      const verifiedRole = String(session.role || "OPERATOR").toUpperCase();
+      const cachedRole = String(session.role || "STAFF").toUpperCase();
+      if (!["STAFF","OPERATOR","SUPERVISOR"].includes(cachedRole)) return null;
+      const verifiedRole = "STAFF";
       return {
         ...session,
         mobileNumber: session.mobileNumber || session.id || "",
@@ -1770,6 +1714,7 @@
     const staffRoles = ["STAFF", "OPERATOR", "SUPERVISOR"];
     const sameRole = staffRole === sessionRole || (staffRoles.includes(staffRole) && staffRoles.includes(sessionRole));
     const activeStatus = String(staff && staff.status || "Active").trim().toLowerCase() === "active";
+    if (!staffRoles.includes(staffRole) || !staffRoles.includes(sessionRole)) return null;
     if (!staff || !activeStatus || !sameRole) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       return null;
@@ -1779,12 +1724,12 @@
       id: staff.id,
       name: staff.name,
       mobileNumber: staff.mobileNumber || staff.id,
-      bankName: paymentBank,
-      branchName: paymentBranch,
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch || "",
       bank: staff.bankName || staff.bank || "",
       branch: staff.branchName || staff.branch || "",
       photo: staff.photo || "",
-      role: sessionRole
+      role: ["STAFF","OPERATOR","SUPERVISOR"].includes(sessionRole) ? "STAFF" : sessionRole
     };
     if (JSON.stringify(current) !== JSON.stringify(session)) {
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, current);
@@ -1952,7 +1897,7 @@
             const fresh = await loadCloudPages(role === "STAFF" ? { staffOnly: true, fromDate: staffIncrementalFromDate() } : {});
             const refreshed = applyCloudData(fresh, profile);
             cloudSharedLastRefreshAt = Date.now();
-            cloudAgentLastRefreshAt = Date.now();
+
             refreshAllViews();
             rememberVerifiedSnapshot(profile, null, fresh, refreshed);
           } catch (error) {
@@ -2005,7 +1950,7 @@
       if (role === "STAFF") staffDataLoadedForSession = true;
       rememberVerifiedSnapshot(profile, null, data, merged);
       cloudSharedLastRefreshAt = Date.now();
-      cloudAgentLastRefreshAt = Date.now();
+
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         String(staff.id || "") === String(profile.id || "") ||
@@ -2025,27 +1970,10 @@
       };
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, verifiedWorkspaceProfile);
       try { localStorage.setItem(LOGIN_CACHE_PROFILE_KEY, JSON.stringify(verifiedWorkspaceProfile)); } catch (_) {}
-      adminUnlocked = role === "ADMIN";
-      adminSessionPin = role === "ADMIN" ? "SESSION" : "";
       document.getElementById("loginForm").reset();
-      showToast(`Welcome, ${role === "ADMIN" ? "Dulcis Puer Rex" : matched.name}! Workspace ready.`);
-      const staffWelcomeName = document.getElementById("staffWelcomeName");
-      if (staffWelcomeName && role === "ADMIN") staffWelcomeName.textContent = "Dulcis Puer Rex";
-      const adminWelcomeName = document.getElementById("adminWelcomeName");
-      if (adminWelcomeName) adminWelcomeName.textContent = "Dulcis Puer Rex";
-      if (role === "ADMIN") {
-        updateAuthUI();
-        document.getElementById("staffWelcomeScreen")?.classList.add("hidden");
-        document.querySelectorAll("#mainApp .tab-panel").forEach(panel => panel.classList.add("hidden"));
-        document.getElementById("tabDashboard")?.classList.add("hidden");
-        document.getElementById("bottomNav")?.classList.add("hidden");
-        document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
-        document.getElementById("adminPanelModal")?.classList.remove("hidden");
-        switchAdminTab("viewdesk");
-      } else {
-        switchMainTab("dashboard");
-        updateAuthUI();
-      }
+      showToast(`Welcome, ${matched.name}! Workspace ready.`);
+      switchMainTab("dashboard");
+      updateAuthUI();
       loginCompleted = true;
     } catch (error) {
       cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -2067,9 +1995,9 @@
     cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     staffDataLoadedForSession = false;
-    adminUnlocked = false;
-    adminSessionPin = "";
-    document.getElementById("adminPanelModal")?.classList.add("hidden");
+
+
+
     updateAuthUI();
     showToast("Logged out successfully.");
   }
@@ -2175,52 +2103,9 @@
     });
   }
 
-  function switchLogsView(view) {
-    const allowed = ["daily", "ledger", "reports", "withdrawal"];
-    if (!allowed.includes(view)) view = "daily";
-    document.querySelectorAll("#adminSubNav [data-admin-subtab]").forEach((button) => {
-      const active = button.dataset.adminSubtab === view;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-selected", String(active));
-    });
-    const views = { daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView", withdrawal:"logsWithdrawalView" };
-    Object.entries(views).forEach(([key,id]) => {
-      const panel = document.getElementById(id);
-      if (!panel) return;
-      const active = key === view;
-      panel.classList.toggle("hidden", !active);
-      panel.style.setProperty("display", active ? "block" : "none", "important");
-    });
-    const logsRoot = document.getElementById("tabLogs");
-    if (logsRoot) {
-      logsRoot.classList.remove("hidden");
-      logsRoot.style.setProperty("display", "block", "important");
-    }
-    if (view === "daily") { renderDailyClosingTab();  }
-    else if (view === "ledger") renderLedgerTab();
-    else if (view === "reports") renderReportsTab();
-    else if (view === "withdrawal") renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value || todayDateKey());
-  }
 
-  function switchSettingsHistory(view) {
-    if (!["login","audit"].includes(view)) view = "login";
-    const settings = document.getElementById("adminTabSettings");
-    if (!settings) return;
-    settings.querySelectorAll("[data-settings-history]").forEach(button => {
-      const active = button.dataset.settingsHistory === view;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-selected", String(active));
-    });
-    const panels = {login:"logsLoginView", audit:"logsAuditView"};
-    Object.entries(panels).forEach(([key,id]) => {
-      const panel = document.getElementById(id);
-      if (!panel) return;
-      const active = key === view;
-      panel.classList.toggle("hidden", !active);
-      panel.style.setProperty("display", active ? "block" : "none", "important");
-    });
-    
-  }
+
+
 
   function switchEntryMode(mode) {
     const picker = document.getElementById("entryTypePicker");
@@ -3143,7 +3028,7 @@ function handleAgentEntrySubmit(e) {
       writeJSON(STORAGE_KEYS.ENTRIES, next);
       updateCounters();
       refreshAllViews();
-      showToast(result.sheetSync?.pending||result.sheetSync?.busy?"Entry deleted from D1. Sheet sync pending.":"Entry deleted from D1. Check Sheet1.");
+      showToast(result.sheetSync?.pending||result.sheetSync?.busy?"Entry deleted from Supabase. Sheet sync pending.":"Entry deleted from Supabase.");
     });
   }
 
@@ -3434,46 +3319,7 @@ function handleAgentEntrySubmit(e) {
     }
   }
 
-  async function downloadReportPdfDirect() {
-    await ensureReportLibraries();
-    const button = document.getElementById("downloadReportPdfBtn");
-    const report = document.getElementById("tabReports");
-    if (!report || typeof window.html2canvas !== "function") {
-      throw new Error("PDF library or Entry Report is unavailable.");
-    }
-    if (button && button.dataset.exporting === "1") return;
-    if (button) {
-      button.dataset.exporting = "1";
-      button.disabled = true;
-      button.textContent = "Preparing PDF...";
-    }
-    try {
-      const canvas = await window.html2canvas(report, {
-        backgroundColor: "#ffffff",
-        scale: Math.max(1, Math.min(2, 30000 / Math.max(report.scrollHeight || report.offsetHeight || 1, report.scrollWidth || report.offsetWidth || 1))),
-        useCORS: false,
-        allowTaint: false,
-        logging: false
-      });
-      const blob = createPdfBlob(canvas);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "AS_Entry_Report_" + todayDateKey() + ".pdf";
-      link.style.display = "none";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-      showToast("Entry Report PDF downloaded. Check your Downloads folder.");
-    } finally {
-      if (button) {
-        button.disabled = false;
-        button.textContent = "Download PDF";
-        delete button.dataset.exporting;
-      }
-    }
-  }
+
 
   async function exportHtmlCanvas(element, filename, format, requestedScale = 2) {
     try {
@@ -3495,18 +3341,7 @@ function handleAgentEntrySubmit(e) {
     }
   }
 
-  function drawReportHeader(ctx, width, title, subtitle) {
-    ctx.fillStyle = "#003366";
-    ctx.fillRect(0, 0, width, 95);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 26px sans-serif";
-    ctx.fillText("AS INFOTECH - AADHAAR DESK", 24, 38);
-    ctx.font = "bold 18px sans-serif";
-    ctx.fillText(title, 24, 65);
-    ctx.font = "13px sans-serif";
-    ctx.fillStyle = "#dbeafe";
-    ctx.fillText(subtitle, 24, 85);
-  }
+
 
   async function exportCustomAssociateStylePng(options = {}) {
     const today = options.date || todayDateKey();
@@ -4571,52 +4406,7 @@ function handleAgentEntrySubmit(e) {
 
   
 
-  async function downloadAdminLedgerPdf() {
-    const button=document.getElementById("printLedgerBtn");
-    if(button&&button.dataset.exporting==="1")return;
-    if(button){button.dataset.exporting="1";button.disabled=true;button.textContent="Preparing PDF…";}
-    try{
-      const type=document.getElementById("ledgerTypeSelect")?.value||"agent";
-      if(type==="agent"){
-        const key=document.getElementById("ledgerAgentSelect")?.value||"";
-        if(!key)throw new Error("Please select a ledger name first.");
-        if(!getAgentStatsMap()[key])throw new Error("Ledger details are unavailable.");
-        activeAssociateLedgerKey=key;
-        await printAssociateLedgerPdf();
-        return;
-      }
-      const staffId=document.getElementById("ledgerStaffSelect")?.value||"";
-      if(!staffId)throw new Error("Please select a staff member first.");
-      const salary=getStaffSalaryStats().find(item=>normalizeKey(item.staff.id)===normalizeKey(staffId));
-      if(!salary)throw new Error("Staff ledger details are unavailable.");
-      const payments=readJSON(STORAGE_KEYS.SALARY_PAYMENTS,[]).filter(p=>normalizeKey(p.staffId)===normalizeKey(staffId));
-      const rows=[
-        ...salary.workDays.map(day=>({
-          dateKey:day.dateKey||"—",customerName:"—",
-          bankName:day.bankName||salary.staff.bankName||salary.staff.bank||"",branchName:day.branchName||salary.staff.branchName||salary.staff.branch||"",
-          bankBranch:[day.bankName||salary.staff.bankName||salary.staff.bank||"",day.branchName||salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / "),
-          work:"WORKDAY",status:"EXE",totalPayment:salary.dailyRate,paid:0,waived:0,sort:day.timestamp||day.dateKey||""
-        })),
-        ...payments.map(p=>({
-          dateKey:p.dateKey||"—",customerName:"—",
-          bankName:salary.staff.bankName||salary.staff.bank||"",branchName:salary.staff.branchName||salary.staff.branch||"",
-          bankBranch:[salary.staff.bankName||salary.staff.bank||"",salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / "),
-          work:"PAYMENT",status:"—",totalPayment:0,paid:Number(p.amount)||0,waived:0,sort:p.timestamp||p.dateKey||""
-        }))
-      ].sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
-      const staffBank=salary.staff.bankName||salary.staff.bank||"";
-      const branchLabel=[/union bank of india/i.test(staffBank)?"UBI":staffBank,salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" - ")||"Staff";
-      await generateUnifiedLedgerPdf({
-        name:salary.staff.name,rows,totalPayment:salary.earned||0,paid:salary.paid||0,waived:0,due:Math.max(0,salary.due||0),
-        branchSummary:[{label:branchLabel,count:salary.workDays.length}]
-      });
-    }catch(error){
-      console.error("Ledger PDF export error:",error);
-      showToast("PDF export failed: "+(error&&error.message?error.message:"Please try again."),"error");
-    }finally{
-      if(button){button.disabled=false;button.textContent="Download PDF";delete button.dataset.exporting;}
-    }
-  }
+
 
   function getReportData() {
     const records=accountingRecords();
@@ -4665,16 +4455,7 @@ function handleAgentEntrySubmit(e) {
     showToast("Excel-compatible CSV downloaded.");
   }
 
-  function exportReportCsv() {
-    const data = getReportData();
-    if (!data) return;
-    const rows = [
-      ["Group", "Entries", "Work amount (INR)", "Payments recorded (INR)", "Period net (INR)", "Staff work days", "Staff salary earned (INR)", "Staff salary paid (INR)"],
-      ...data.groups.map((group) => [group.label, group.entries, group.amount, group.paid, group.amount - group.paid, group.workDays, group.salaryEarned, group.salaryPaid]),
-      ["TOTAL", data.entries.length, data.amount, data.paid, data.amount - data.paid, data.attendance.length, data.salaryEarned, data.salaryPaid]
-    ];
-    downloadCsv(`AS_Accounting_Report_${data.start || "all"}_${data.end || "all"}.csv`, rows);
-  }
+
 
   function exportJsonBackup() {
     const keys = Object.values(STORAGE_KEYS);
@@ -4988,13 +4769,6 @@ function handleAgentEntrySubmit(e) {
 
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agentName = agents[agentKey] ? agents[agentKey].name : agentKey;
-    const associateWork = readJSON(STORAGE_KEYS.ENTRIES, []).find(entry =>
-      entry && entry.type === "agent" &&
-      normalizeKey(entry.agentName || entry.associateName) === normalizeKey(agentName) &&
-      (entry.bankName || entry.bank) && (entry.branchName || entry.branch)
-    );
-    const paymentBank = staff.bankName || staff.bank || associateWork?.bankName || associateWork?.bank || "";
-    const paymentBranch = staff.branchName || staff.branch || associateWork?.branchName || associateWork?.branch || "";
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     payments.unshift({
       id: uid(),
@@ -5124,265 +4898,6 @@ function handleAgentEntrySubmit(e) {
     if (!add) void 0;
   }
 
-  const adminViewDeskOrigins = {};
-  function mountAdminViewDesk() {
-    const id = "tabView", node = document.getElementById(id), host = document.getElementById("adminViewDeskHost");
-    if (!node || !host) return;
-    if (!adminViewDeskOrigins[id]) adminViewDeskOrigins[id] = { parent: node.parentNode, next: node.nextSibling };
-
-    // Admin View has its own delegated action listener on the actual mount host.
-    // This is intentionally independent of the Staff View's original containers.
-    if (host.dataset.adminEntryActionsBound !== "1") {
-      host.dataset.adminEntryActionsBound = "1";
-      host.addEventListener("click", (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        const button = target && target.closest("button[data-edit-entry], button[data-delete-entry], button[data-download-slip]");
-        if (!button || !host.contains(button)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        const entryId = button.getAttribute("data-edit-entry") || button.getAttribute("data-delete-entry") || button.getAttribute("data-download-slip");
-        if (!entryId) {
-          showToast("Entry action could not identify this record. Refresh View and try again.", "error");
-          return;
-        }
-        try {
-          if (button.hasAttribute("data-edit-entry")) editEntryRecord(entryId);
-          else if (button.hasAttribute("data-delete-entry")) deleteEntryRecord(entryId);
-          else downloadBglSlip(entryId);
-        } catch (error) {
-          console.error("Admin View entry action failed:", error);
-          showToast("Admin View action failed: " + (error && error.message ? error.message : "Please try again."), "error");
-        }
-      }, true);
-    }
-
-    host.appendChild(node);
-    node.classList.remove("hidden");
-    renderViewTab();
-  }
-  function mountAdminFinancePayment() {
-    const id = "tabPayment", node = document.getElementById(id), host = document.getElementById("adminFinancePaymentHost");
-    if (!node || !host) return;
-    if (!adminViewDeskOrigins[id]) adminViewDeskOrigins[id] = { parent: node.parentNode, next: node.nextSibling };
-    host.appendChild(node); node.classList.remove("hidden"); renderPaymentTab();
-  }
-  function restoreAdminViewDesk() {
-    ["tabView","tabPayment"].forEach(id => {
-      const node = document.getElementById(id), origin = adminViewDeskOrigins[id];
-      if (!node || !origin || !origin.parent) return;
-      if (origin.next && origin.next.parentNode === origin.parent) origin.parent.insertBefore(node, origin.next);
-      else origin.parent.appendChild(node);
-      node.classList.add("hidden");
-    });
-  }
-  // Admin-only fixed viewport pagination; preserve form nodes and their event handlers.
-  let adminPageIndex = 0;
-  let adminPageGroups = [];
-  
-  function scheduleAdminPages() { requestAnimationFrame(() => requestAnimationFrame(() => void 0)); }
-  document.getElementById("adminPagePrev")?.addEventListener("click", () => { adminPageIndex--;  });
-  document.getElementById("adminPageNext")?.addEventListener("click", () => { adminPageIndex++;  });
-  function keepAdminSubnavBelowHeading() {
-    const root = document.getElementById("adminPanelModal");
-    const nav = document.getElementById("adminSubNav");
-    const heading = document.getElementById("adminSectionTop");
-    if (root && nav && heading && heading.parentNode) heading.after(nav);
-  }
-  
-
-  function switchAdminSubTab(tabName) {
-    const nav = document.getElementById("adminSubNav");
-    if (!nav) return;
-    const group = nav.dataset.group || "";
-    const allowed = {
-      management:["staff","associate"],
-      finance:["payment","salary","investment"],
-      reports:["daily","ledger","reports","withdrawal"]
-    };
-    if (!allowed[group] || !allowed[group].includes(tabName)) return;
-    nav.style.setProperty("display", "flex", "important");
-    nav.classList.remove("hidden");
-    nav.querySelectorAll("[data-admin-subtab]").forEach(button => {
-      const active = button.dataset.adminSubtab === tabName;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-selected", String(active));
-    });
-    if (group === "management") {
-      const staff = document.getElementById("adminTabStaff");
-      const associate = document.getElementById("adminTabRates");
-      const activePanel = tabName === "associate" ? associate : staff;
-      keepAdminSubnavBelowHeading();
-      [staff, associate].forEach(panel => {
-        if (!panel) return;
-        const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
-        panel.classList.toggle("hidden", !active);
-        panel.style.setProperty("display", active ? "block" : "none", "important");
-      });
-      if (tabName === "staff") void 0;
-      if (tabName === "associate") {  refreshCloudAgents(true); }
-    } else if (group === "finance") {
-      const paymentHost = document.getElementById("adminFinancePaymentHost");
-      const salary = document.getElementById("adminTabSalary");
-      const salaryContent = document.getElementById("adminSalaryContent");
-      const investment = document.getElementById("adminTabInvestment");
-      const showSalaryShell = tabName === "payment" || tabName === "salary";
-      const activeFinancePanel = showSalaryShell ? salary : investment;
-      keepAdminSubnavBelowHeading();
-      if (salary) { salary.classList.toggle("hidden", !showSalaryShell); salary.style.setProperty("display", showSalaryShell ? "block" : "none", "important"); }
-      if (paymentHost) { paymentHost.classList.toggle("hidden", tabName !== "payment"); paymentHost.style.setProperty("display", tabName === "payment" ? "block" : "none", "important"); }
-      if (salaryContent) salaryContent.classList.toggle("hidden", tabName !== "salary");
-      if (investment) { investment.classList.toggle("hidden", tabName !== "investment"); investment.style.setProperty("display", tabName === "investment" ? "block" : "none", "important"); }
-      if (tabName === "payment") { mountAdminFinancePayment(); renderPaymentTab(); }
-      if (tabName === "salary") void 0;
-
-    } else if (group === "reports") {
-      const reportsPanel = document.getElementById("adminTabReports");
-      const logPanel = document.getElementById("tabLogs");
-      // Keep the shared tab row directly above the active page content.
-      keepAdminSubnavBelowHeading();
-      // Force the complete Reports workspace and its active page visible.
-      // The admin shell applies inline display:none while changing sections;
-      // clearing only the hidden class on a child is not enough in every path.
-      if (reportsPanel) {
-        reportsPanel.classList.remove("hidden");
-        reportsPanel.style.setProperty("display", "block", "important");
-        reportsPanel.style.setProperty("visibility", "visible", "important");
-      }
-      if (logPanel) {
-        logPanel.classList.remove("hidden");
-        logPanel.style.setProperty("display", "block", "important");
-        logPanel.style.setProperty("visibility", "visible", "important");
-      }
-      switchLogsView(tabName);
-      const activeReportView = document.getElementById(
-        ({daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView", withdrawal:"logsWithdrawalView"})[tabName]
-      );
-      if (activeReportView) {
-        activeReportView.classList.remove("hidden");
-        activeReportView.style.setProperty("display", "block", "important");
-        activeReportView.style.setProperty("visibility", "visible", "important");
-      }
-    }
-    const card = document.querySelector("#adminPanelModal>.modal-card");
-    if (card) card.scrollTop = 0;
-    scheduleAdminPages();
-  }
-
-  function switchAdminGroup(groupName) { switchAdminTab(groupName); }
-  function switchAdminTab(tabName) {
-    const titles = {viewdesk:"VIEW",management:"CONTROL",finance:"PAYMENT",reports:"REPORT",logs:"LOGS",settings:"SETTING"};
-    const allowed = ["viewdesk","management","finance","reports","settings"];
-    if (!allowed.includes(tabName)) tabName = "viewdesk";
-    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === tabName));
-    document.getElementById("adminHomeWelcome")?.classList.add("hidden");
-    document.getElementById("adminNewBackBtn")?.classList.add("hidden");
-    document.getElementById("managementChoiceScreen")?.classList.add("hidden");
-    const adminSubNav = document.getElementById("adminSubNav");
-    if (adminSubNav) {
-      adminSubNav.classList.add("hidden");
-      adminSubNav.style.setProperty("display", "none", "important");
-      adminSubNav.dataset.group = "";
-      adminSubNav.innerHTML = "";
-    }
-    restoreAdminViewDesk();
-    ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => {
-      const panel = document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1));
-      if (panel) {
-        panel.classList.add("hidden");
-        panel.style.setProperty("display", "none", "important");
-      }
-    });
-    const logPanel = document.getElementById("tabLogs");
-    logPanel?.classList.add("hidden");
-    const title = document.getElementById("adminSectionTitle");
-    if (title) title.textContent = titles[tabName];
-    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => {
-      btn.setAttribute("aria-current", btn.dataset.admingroup === tabName ? "page" : "false");
-    });
-    const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
-    if (adminScrollCard) adminScrollCard.scrollTop = 0;
-    keepAdminSubnavBelowHeading();
-    if (tabName === "viewdesk") {
-      document.getElementById("adminTabViewDesk")?.classList.remove("hidden"); document.getElementById("adminTabViewDesk")?.style.removeProperty("display"); mountAdminViewDesk();
-    } else if (tabName === "management") {
-      document.getElementById("adminTabStaff")?.classList.remove("hidden");
-      
-    } else if (tabName === "finance") {
-      document.getElementById("adminTabSalary")?.classList.remove("hidden"); document.getElementById("adminTabSalary")?.style.removeProperty("display");
-      
-    } else if (tabName === "reports") {
-      const reportsPanel = document.getElementById("adminTabReports");
-      if (reportsPanel) {
-        reportsPanel.classList.remove("hidden");
-        reportsPanel.style.setProperty("display", "block", "important");
-        reportsPanel.style.setProperty("visibility", "visible", "important");
-      }
-      if (logPanel) {
-        logPanel.classList.remove("hidden");
-        logPanel.style.setProperty("display", "block", "important");
-        logPanel.style.setProperty("visibility", "visible", "important");
-      }
-      
-    } else if (tabName === "settings") {
-      const settingsPanel = document.getElementById("adminTabSettings");
-      if (settingsPanel) {
-        settingsPanel.classList.remove("hidden");
-        settingsPanel.style.setProperty("display", "block", "important");
-        settingsPanel.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.add("hidden"));
-        settingsPanel.querySelector(".settings-launch-grid")?.classList.remove("hidden");
-        settingsPanel.querySelectorAll("[data-settings-open]").forEach(button => button.classList.remove("hidden"));
-      }
-      
-    }
-    scheduleAdminPages();
-  }
-  function showAdminHome() { switchAdminTab("viewdesk"); }
-    document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>{
-    btn.addEventListener("click",()=>switchAdminTab(btn.dataset.managementChoice));
-  });
-
-  // Bind the back button directly; keep delegated handling only for dashboard cards.
-  const adminBackHomeButton = document.getElementById("adminBackHome");
-  if (adminBackHomeButton) {
-    adminBackHomeButton.addEventListener("click", (event) => {
-      event.preventDefault();
-      showAdminHome();
-    });
-  }
-  // Reports & Logs tabs use a capture-phase delegated handler so they remain clickable
-  // even if another page-level listener fails to initialize.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target?.closest("#adminTabReports .logs-tab-btn");
-    if (!button) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    switchLogsView(button.dataset.logs);
-  }, true);
-
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
-    const modal = document.getElementById("adminPanelModal");
-    if (!modal || modal.classList.contains("hidden")) return;
-    const closeButton = target.closest("#adminPanelModal #closeAdminPanelBtn");
-    if (closeButton) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      restoreAdminViewDesk();
-      // Closing Admin Panel ends the Admin session instead of exposing the Staff dashboard.
-      handleLogout();
-      return;
-    }
-    const tabButton = target.closest("#adminPanelModal .admin-tab-btn");
-    if (tabButton) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      switchAdminTab(tabButton.dataset.admintab);
-    }
-  }, true);
-
   // ---------- Automatic Shared Cloud Refresh (all devices / roles) ----------
   let cloudSharedRefreshInFlight = false;
   let cloudSharedLastRefreshAt = 0;
@@ -5475,127 +4990,6 @@ function handleAgentEntrySubmit(e) {
   }
   bindStaffScreenCloudRefresh("tabDashboard", "Staff Desk");
   bindStaffScreenCloudRefresh("tabDue", "Staff Report");
-
-  // ---------- Automatic Cloud Associate Refresh ----------
-  let cloudAgentRefreshInFlight = false;
-  let cloudAgentLastRefreshAt = 0;
-
-  async function refreshCloudAgents(force = false) {
-    if (cloudAgentRefreshInFlight) return;
-    if (!adminUnlocked || !adminSessionPin || getCurrentStaff()?.role !== "ADMIN") return;
-
-    const now = Date.now();
-    if (!force && now - cloudAgentLastRefreshAt < 60000) return;
-
-    cloudAgentRefreshInFlight = true;
-    cloudAgentLastRefreshAt = now;
-
-    try {
-      // Associate directory is already cached. Avoid full pagination when unchanged.
-      const revision = await getSnapshotRevision();
-      const cachedRevision = localStorage.getItem("as_agent_directory_revision_v1");
-      if (revision && revision === cachedRevision &&
-          localStorage.getItem(CLOUD_SYNC_PENDING_KEY) !== "1" &&
-          !!readJSON(STORAGE_KEYS.AGENTS, null)) return;
-      const agents = {};
-      let after = "";
-      do {
-        const page = await callCloudApi("loadPage", { collection: "agents", after });
-        if (!Array.isArray(page.rows)) throw new Error("Invalid Associate page.");
-        for (const row of page.rows) {
-          const value = { ...row.value };
-          const key = String(value.id || row.id);
-          delete value.id;
-          agents[key] = value;
-        }
-        if (page.next && page.next === after) throw new Error("Associate pagination did not advance.");
-        after = page.next || "";
-      } while (after);
-      if (revision && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) !== "1") {
-        localStorage.setItem("as_agent_directory_revision_v1", revision);
-      }
-      const cloudData = { agents, entries: readJSON(STORAGE_KEYS.ENTRIES, []), payments: readJSON(STORAGE_KEYS.PAYMENTS, []) };
-      removeRetiredPlaceholderAssociates();
-      const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []));
-      const remoteAgentsRaw = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
-        ? cloudData.agents
-        : {};
-      const remoteAgents = Object.fromEntries(Object.entries(remoteAgentsRaw).filter(([key, value]) =>
-        !deletedAssociateKeys.has(normalizeKey(key)) &&
-        !["xxx", "yyy", "zzz"].includes(normalizeKey(key)) &&
-        !["xxx", "yyy", "zzz"].includes(normalizeKey(value && (value.name || value.agentName)))
-      ));
-      const cloudEntries = (Array.isArray(cloudData.entries) ? cloudData.entries : []).filter(entry =>
-        !(entry && entry.type === "agent" && (deletedAssociateKeys.has(normalizeKey(entry.agentName || entry.associateName)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(entry.agentName || entry.associateName))))
-      );
-      const cloudPayments = (Array.isArray(cloudData.payments) ? cloudData.payments : []).filter(payment =>
-        !(deletedAssociateKeys.has(normalizeKey(payment && (payment.agentKey || payment.agentName))) || ["xxx", "yyy", "zzz"].includes(normalizeKey(payment && (payment.agentKey || payment.agentName))))
-      );
-
-      // Restore shared cloud history locally as well, deduplicating by record ID.
-      const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
-      const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-      const mergedEntries = mergeCloudRecords(cloudEntries, localEntries, (item) => String(item.id || ""));
-      const mergedPayments = mergeCloudRecords(cloudPayments, localPayments, (item) => String(item.id || ""));
-      if (mergedEntries.length !== localEntries.length) writeJSON(STORAGE_KEYS.ENTRIES, mergedEntries);
-      if (mergedPayments.length !== localPayments.length) writeJSON(STORAGE_KEYS.PAYMENTS, mergedPayments);
-
-      const currentAgents = readJSON(STORAGE_KEYS.AGENTS, {});
-      // Recover associate names from cloud agent registry AND old agent-entry history.
-      // Merge only; never erase local records or entries.
-      const recoveredFromEntries = {};
-      cloudEntries.forEach((entry) => {
-        if (!entry || entry.type !== "agent") return;
-        const name = String(entry.agentName || "").trim();
-        const key = normalizeKey(name);
-        if (!name || !key || remoteAgents[key] || currentAgents[key]) return;
-        recoveredFromEntries[key] = { name, rate: 0 };
-      });
-      // While local edits are waiting to sync, never let an older cloud snapshot
-      // overwrite them (for example, an Associate rename just saved by Admin).
-      const hasPendingLocalChanges = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
-      const mergedAgents = hasPendingLocalChanges
-        ? {
-            ...(remoteAgents && typeof remoteAgents === "object" && !Array.isArray(remoteAgents) ? remoteAgents : {}),
-            ...recoveredFromEntries,
-            ...(currentAgents && typeof currentAgents === "object" && !Array.isArray(currentAgents) ? currentAgents : {})
-          }
-        : {
-            ...(currentAgents && typeof currentAgents === "object" && !Array.isArray(currentAgents) ? currentAgents : {}),
-            ...recoveredFromEntries,
-            ...remoteAgents
-          };
-
-      if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents) || mergedEntries.length !== localEntries.length || mergedPayments.length !== localPayments.length) {
-        localStorage.removeItem(LOGIN_SNAPSHOT_KEY);
-        localStorage.setItem(STORAGE_KEYS.AGENTS, JSON.stringify(mergedAgents));
-        populateAgentDatalist();
-        refreshAllViews();
-
-        const ratesTab = document.getElementById("adminTabRates");
-        if (ratesTab && !ratesTab.classList.contains("hidden")) {
-          
-        }
-      }
-    } catch (error) {
-      console.warn("Admin Cloud Associate refresh failed:", error);
-      const ratesList = document.getElementById("adminAgentRatesList");
-      if (ratesList && !ratesList.classList.contains("hidden")) {
-        ratesList.insertAdjacentHTML("afterbegin", `<p class="helper-note error-msg">Cloud Associate history could not load: ${escapeHtml(error.message || "Check server Admin PIN configuration and deployment.")}</p>`);
-      }
-    } finally {
-      cloudAgentRefreshInFlight = false;
-    }
-  }
-  let adminSheetStatusLoadedAt=0;
-  let adminSheetStatusInFlight=false;
-  
-
-
-
-  
-
-  
 
   function refreshAllViews() {
     navigationDataVersion++;
@@ -6042,17 +5436,6 @@ function handleAgentEntrySubmit(e) {
       sessionStorage.removeItem("as_refresh_to_first_page");
       switchMainTab("dashboard");
     }
-    if (APP_MODE !== "staff" && startupProfile && startupProfile.role === "ADMIN" && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
-      adminUnlocked = true;
-      adminSessionPin = "SESSION";
-      document.getElementById("staffWelcomeScreen")?.classList.add("hidden");
-      document.querySelectorAll("#mainApp .tab-panel").forEach(panel => panel.classList.add("hidden"));
-      document.getElementById("tabDashboard")?.classList.add("hidden");
-      document.getElementById("bottomNav")?.classList.add("hidden");
-      document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
-      document.getElementById("adminPanelModal")?.classList.remove("hidden");
-      showAdminHome();
-    }
     // Resume any offline changes as soon as the connection returns.
     window.addEventListener("online", () => {
       if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) queueCloudAutoSync(300);
@@ -6068,7 +5451,7 @@ function handleAgentEntrySubmit(e) {
     if (cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => {
         refreshCloudSharedData(true);
-        refreshCloudAgents(true);
+
       }, 500);
     }
 
@@ -6088,7 +5471,7 @@ function handleAgentEntrySubmit(e) {
       resumeRefreshTimer = setTimeout(() => {
         if (document.hidden) return;
         refreshCloudSharedData();
-        if (getCurrentStaff()?.role === "ADMIN") refreshCloudAgents();
+
       }, 250);
     }
     document.addEventListener("visibilitychange", scheduleResumeRefresh);
@@ -6097,7 +5480,7 @@ function handleAgentEntrySubmit(e) {
     const agentNameInput = document.getElementById("agentNameInput");
     const agentSuggestionBox = document.getElementById("agentNameSuggestions");
     if (agentNameInput) {
-      agentNameInput.addEventListener("focus", () => { if (getCurrentStaff()?.role === "ADMIN") refreshCloudAgents(); });
+
       agentNameInput.addEventListener("input", () => populateAgentDatalist());
       agentNameInput.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && agentSuggestionBox) agentSuggestionBox.classList.add("hidden");
@@ -6163,18 +5546,6 @@ function handleAgentEntrySubmit(e) {
       }
     });
     pinLoginForm.addEventListener("submit", handleLogin);
-    const adminPrimaryNav = document.getElementById("adminPrimaryNav");
-    const adminPanelOverlay = document.getElementById("adminPanelModal");
-    if (adminPrimaryNav && adminPanelOverlay && adminPrimaryNav.parentElement !== adminPanelOverlay) {
-      adminPanelOverlay.appendChild(adminPrimaryNav);
-    }
-    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach((button) => {
-      button.addEventListener("click", () => switchAdminGroup(button.dataset.admingroup));
-    });
-    document.getElementById("adminSubNav")?.addEventListener("click", event => {
-      const button = event.target.closest("[data-admin-subtab]");
-      if (button) switchAdminSubTab(button.dataset.adminSubtab);
-    });
     if (!window.__asPerfMonBound) {
       window.__asPerfMonBound = true;
       window.addEventListener("error", event => recordPerfError(event.message, event.filename));
@@ -6193,20 +5564,6 @@ function handleAgentEntrySubmit(e) {
       showToast("Local performance history cleared.");
     });
 
-    document.getElementById("adminStartPanelBtn")?.addEventListener("click", () => {
-      document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
-      document.getElementById("adminPanelModal")?.classList.remove("hidden");
-      showAdminHome();
-    });
-    document.getElementById("brandAction").addEventListener("click", () => {
-      const current = getCurrentStaff();
-      if (current && current.role === "ADMIN" && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
-        adminUnlocked = true;
-        adminSessionPin = "SESSION";
-        document.getElementById("adminPanelModal")?.classList.remove("hidden");
-        showAdminHome();
-      }
-    });
     document.getElementById("staffProfile").addEventListener("click", (event) => {
       if (event.target.closest("#accountMenu")) return;
       if (event.target.closest("#operatorLogoutAction")) return;
@@ -6374,9 +5731,6 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("restoreJsonInput")?.addEventListener("change", restoreJsonBackup);
     document.getElementById("importRestoredBackupBtn")?.addEventListener("click", importRestoredBackupToCloud);
     renderLocalRestoreStatus();
-    document.querySelectorAll(".logs-tab-btn").forEach((button) => {
-      button.addEventListener("click", () => switchLogsView(button.dataset.logs));
-    });
     document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => void 0);
@@ -6384,14 +5738,6 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("auditHistorySearch")?.addEventListener("input", renderAuditHistoryTab);
     document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => void 0);
     document.getElementById("refreshAuditHistoryBtn")?.addEventListener("click", () => void 0);
-
-    document.getElementById("closeAdminPanelBtn")?.addEventListener("click", () => {
-      document.getElementById("adminPanelModal")?.classList.add("hidden");
-      adminUnlocked = false;
-      adminSessionPin = "";
-      refreshAllViews();
-    });
-
 
     document.getElementById("staffNameInput")?.addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
     

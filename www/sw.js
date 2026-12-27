@@ -1,5 +1,5 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.15-staff-safe-sync";
-const VERSIONED = ["./style.css?v=2.2.7","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.7","./script.js?v=2.2.15","./entry-scroll-fit.js?v=2.2.4"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.16-final-cleanup";
+const VERSIONED = ["./style.css?v=2.2.16","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.7","./script.js?v=2.2.16","./entry-scroll-fit.js?v=2.2.4"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -37,15 +37,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.pathname.endsWith('/app-version.json')) { event.respondWith(fetch(event.request,{cache:'no-store'})); return; }
   if (url.pathname.includes('/api/')) { event.respondWith(fetch(event.request)); return; }
-  if (
-    url.hostname === 'script.google.com' ||
-    url.hostname.endsWith('.script.google.com') ||
-    url.hostname === 'script.googleusercontent.com' ||
-    url.hostname.endsWith('.script.googleusercontent.com')
-  ) {
-    event.respondWith(fetch(event.request));
-    return;
-  }
 
   // Versioned immutable assets are safe to serve from the current cache.
   if (url.origin === self.location.origin && VERSIONED.some(path => new URL(path,self.registration.scope).href === url.href)) {

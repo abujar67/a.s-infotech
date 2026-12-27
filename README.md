@@ -1,26 +1,23 @@
-# A.S. Aadhaar Desk
+# A.S. INFOTECH — Staff App
 
-A separate rebuild of the A.S. Aadhaar Desk application using GitHub Pages and Supabase.
+Production Staff app: https://a-s-infotech.pages.dev/  
+The direct Staff link `/staff.html` and the installed shortcut root both use the same Staff-only shell. Admin has a separate application and repository.
 
-## Separation
-- This repository and its Supabase project are independent from the existing production app.
-- The new database starts empty. No old staff, associate, entry, payment, or other records are imported.
-- The existing production repository and Cloudflare deployment are reference-only and remain untouched.
+## Current release (V2.2.16)
+- Staff-only mobile Desk, Report, Entry, Payment and Settings.
+- Four-digit PIN login; Staff can change their own PIN.
+- Supabase is the shared production data store. Staff access is authorized by account, bank and branch. Staff cannot delete records or edit existing payments.
+- Staff Entry edits are verified on the server; pending offline work remains queued until confirmed. BGL metadata is preserved during allowed edits.
+- Weekly payment history separates opening due, new amount, paid, waiver and total due. All zero rows are hidden. The agreed new due ledger starts 28 Dec 2026; previous work is settled for due purposes, not erased from reports.
+- Staff does not export data to Google Sheets. That workflow belongs to Admin. BGL slip files use the configured Drive upload endpoint and device queue.
+- Staff login/entry notifications use the Supabase background task; actual Telegram delivery is a separate best-effort operation.
 
-## Repository layout
-- `www/` — original UI baseline and static app assets.
-- `supabase/migrations/` — fresh empty database schema with RLS enabled.
-- `supabase/functions/app-api/` — server-side API adapter for PIN authentication and core app data.
-- `.github/workflows/deploy-pages.yml` — GitHub Pages deployment.
-- `.github/workflows/deploy-supabase.yml` — manual Supabase migration and Edge Function deployment.
-- `www/setup-admin.html` — one-time Admin account bootstrap page.
+## Layout and deployment
+- `www/index.html`, `www/staff.html`: identical Staff shells.
+- `www/script.js`, CSS and `www/sw.js`: Staff logic, themes and offline assets.
+- `supabase/functions/app-api/`: shared server API plus Staff sync authorization.
+- `scripts/verify-staff-v2.1.2.mjs` and `scripts/verify-staff-sync.mjs`: regression tests (historic script name retained for workflow compatibility).
+- GitHub Actions deploy Pages and the existing Supabase Edge Function. Cloudflare Pages serves the production Staff app.
+- The original logo source is retained for the shortcut icon workflow; the app loads the optimized WebP logo.
 
-## Current status
-The UI is connected in source to the new Supabase Edge Function URL. The backend source and deployment workflows are committed, but they still need to be deployed to the Supabase project and tested. Google Sheets delivery and Telegram notifications are not connected yet. Payment/Due behavior must be validated with test records before production use.
-
-## Security
-- Never commit Supabase secret/service-role keys, database passwords, Telegram tokens, or Google credentials.
-- The publishable key is intended for browser use. RLS remains enabled and direct browser writes are not allowed.
-- PINs are stored as salted PBKDF2 verifiers, never as plaintext.
-- Privileged data access and PIN authentication run through the server-side Edge Function.
-- Keep the existing production app running independently.
+Do not run initial migrations or bootstrap against an existing production database just to update the frontend. Do not delete the live records, offline storage or deployed secrets. Never commit credentials or PINs.

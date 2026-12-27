@@ -2502,9 +2502,6 @@ input[type="file"]::file-selector-button {
 }
 
 @media (max-width: 390px) {
-  .nav-item {
-    font-size: 0.56rem;
-  }
 
   .activity-chart {
     gap: 4px;
@@ -3140,7 +3137,6 @@ body.keyboard-open .desk-sync-footer {
 .badge-expense { background: #e0f2fe; color: #075985; }
 @media (max-width: 520px) {
   .entry-type-picker { padding: 15px; border-radius: 18px; }
-  .entry-type-grid { gap: 10px; }
   .entry-type-card { min-height: 132px; padding: 14px 12px; border-radius: 14px; }
   .entry-type-icon { width: 39px; height: 39px; }
   .entry-type-name { font-size: .87rem; }
@@ -4002,7 +3998,6 @@ body * {
   #loginSection .admin-support-card { margin-top: 5px; padding: 6px 9px; }
 }
 @media (max-height: 700px) {
-  #loginSection { padding-top: 5px; padding-bottom: 5px; }
   #loginSection .login-brand { margin-bottom: 5px; }
   #loginSection .login-brand-logo { width: 38px; height: 38px; }
   #loginSection .login-role-picker-heading { margin-bottom: 5px; }
@@ -5301,10 +5296,6 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   
   
 }
-
-
-#adminTabReports .subtab-switcher{margin:0 0 14px}
-#adminTabReports #tabLedger,#adminTabReports #tabReports{padding:0}
 
 @media(max-width:380px){}
 
@@ -7454,7 +7445,6 @@ svg text{fill:currentColor}
 #adminPrimaryNav .admin-primary-item strong{font-size:clamp(10px,2.8vw,12px);letter-spacing:.02em}
 #adminTabViewDesk .admin-view-desk-host>.tab-panel{display:block;width:100%;margin:0 0 14px}
 #adminTabViewDesk .admin-view-desk-host>.tab-panel.hidden{display:none!important}
-#adminTabReports .logs-tab-btn.hidden{display:none!important}
 @media(max-width:420px){#adminPrimaryNav{gap:6px}#adminPrimaryNav .admin-primary-item{padding:9px 4px}}
 #adminHomeWelcome{display:flex!important;min-height:calc(100dvh - 190px)!important;align-items:center!important;justify-content:center!important;padding:22px 18px 34px!important;background:radial-gradient(ellipse at 50% 28%,rgba(181,139,62,.14),transparent 58%),#090a0d!important}
 #adminHomeWelcome.hidden{display:none!important}
@@ -7815,7 +7805,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   outline:2px solid rgba(238,204,132,.72)!important;outline-offset:2px!important;
 }
 @media(max-width:700px){
-  .app-container{width:100%!important}
   .main-app{padding-left:14px!important;padding-right:14px!important}
   .card,.counter-box,.summary-card,.entry-item,.agent-card,.admin-item,
   .admin-form-box,.settings-detail-panel,.modal-card{
@@ -9084,12 +9073,6 @@ html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
 #logsWithdrawalView .withdrawal-download-wrap{grid-column:1/-1!important}
 #logsWithdrawalView .withdrawal-download-btn{width:100%!important;min-height:46px!important}
 
-#logsLedgerView .ledger-picker-top-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;align-items:end!important}
-#logsLedgerView .ledger-picker-top-row>.form-group{min-width:0!important;width:100%!important}
-#logsLedgerView .ledger-picker-top-row select{width:100%!important;min-width:0!important}
-#logsLedgerView .ledger-picker-download-row{display:flex!important;margin-top:10px!important}
-#logsLedgerView .ledger-download-btn{width:100%!important;min-height:46px!important}
-
 :root {
   --as-select-gold: #d6ad52;
   --as-select-gold-bright: #f5d98b;
@@ -9813,7 +9796,6 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
 #tabDashboard .desk-chart-bars i.assoc{background:linear-gradient(#54c58b,#14804c)}
 #tabDashboard .desk-chart-bars i.bank{background:linear-gradient(#83b9f0,#176ac1)}
 #tabDashboard .desk-chart-day small{padding-bottom:5px;font-size:.58rem;font-weight:900;color:#425a75}
-#tabDashboard #legacyDashboardData{display:none!important}
 @media(min-width:700px){#tabDashboard{max-width:760px;margin:0 auto!important}#tabDashboard .desk-daily-grid{gap:9px}#tabDashboard .desk-metric-card{min-height:88px;padding:11px}#tabDashboard .desk-metric-card span{font-size:.68rem}#tabDashboard .desk-metric-card strong{font-size:.95rem}}
 
 .view-entry-counts {

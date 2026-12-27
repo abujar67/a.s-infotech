@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.15"), name + ": release not updated");
+  check(source.includes("V2.2.16"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -66,10 +66,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.15-staff-safe-sync") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.16-final-cleanup") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.15" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : (asset === "script.js" || asset === "style.css") ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -410,7 +410,26 @@ const unchangedFn=vm.runInNewContext(extract("confirmedUnchangedEntryIds")+"\nco
 check(unchangedFn([{id:"one",amount:10},{id:"two",amount:20}],[{id:"one",amount:10},{id:"two",amount:30}]).join(",")==="one","Edit made during sync incorrectly confirmed");
 check(js.includes("entries.filter(entry=>!pendingIds.has(String(entry.id)))")&&js.includes("keepRecent(r)||pendingIds.has(String(r.id))"),"Pending edit pruned or confirmed during refresh");
 check(!extract("writeJSON").includes("localStorage.removeItem(key)"),"Quota failure erases existing local work");
+
+// Staff shell must not retain the retired Admin modal navigation or legacy
+// unbound controls, and the legacy Staff cache fallback must still work.
+for(const name of ["switchSettingsHistory","drawReportHeader","switchLogsView","mountAdminViewDesk","mountAdminFinancePayment","switchAdminTab","showAdminHome","refreshCloudAgents","downloadAdminLedgerPdf","downloadReportPdfDirect","exportReportCsv"]){
+ check(!new RegExp("\\b"+name+"\\b").test(js),"Retired Staff frontend function remains: "+name);
+}
+check(js.includes('const APP_MODE = "staff";')&&!js.includes("adminPanelModal")&&!js.includes("Entry deleted from D1"),"Old Admin/D1 frontend remains");
+const fixtureStaff={id:"A",name:"Fixture",mobileNumber:"9000000001",bankName:"Fixture Bank",branchName:"SURI",role:"STAFF",status:"Active"};
+function profileAt(session,hasToken){
+ return vm.runInNewContext(extract("getCurrentStaff")+"\ngetCurrentStaff();",{
+  APP_MODE:"staff",STORAGE_KEYS:{CURRENT_STAFF:"session",STAFF:"staff"},CLOUD_SESSION_KEY:"token",cloudSessionStorage:{getItem:()=>hasToken?"token":null},
+  readJSON:(key,fallback)=>key==="session"?session:key==="staff"?[fixtureStaff]:fallback,
+  localStorage:{removeItem:()=>{}},normalizeKey:v=>String(v||"").trim().toLowerCase(),writeJSON:()=>{}
+ });
+}
+check(profileAt({...fixtureStaff,role:"OPERATOR"},true).role==="STAFF","Legacy Staff token migration broken");
+check(profileAt(fixtureStaff,false).bankName==="Fixture Bank"&&profileAt(fixtureStaff,false).branchName==="SURI","Offline cached profile branch fallback broken");
+check(profileAt({...fixtureStaff,role:"ADMIN"},true)===null,"Staff shell accepted cached Admin role");
+
 await import("./verify-staff-sync.mjs");
 
-console.log("V2.2.15 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.16 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
