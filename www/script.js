@@ -53,7 +53,8 @@
     WEEKLY_FUND_EVENTS: "as_weekly_fund_events",
     WEEKLY_CLOSINGS: "as_weekly_closings",
     SYNCED_ENTRY_IDS: "as_synced_entry_ids",
-    STAFF_MONTHLY_SUMMARY: "as_staff_monthly_summary"
+    STAFF_MONTHLY_SUMMARY: "as_staff_monthly_summary",
+    ASSOCIATE_DUE_CARRY: "as_associate_due_carry_v1"
   };
 
   const D1_API_URL = "https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
@@ -399,7 +400,13 @@
         } else data[name] = list.map(row => row.value);
       }
     }
-    await Promise.all(Array.from({ length: Math.min(options.staffOnly ? 4 : 5, names.length) }, () => worker()));
+    const carryTask = options.staffOnly && APP_MODE === "staff"
+      ? callCloudApi("associateDueCarry", {}).then(result => {
+          if (!result.success || !Array.isArray(result.rows) || !/^\d{4}-\d{2}-\d{2}$/.test(result.before)) throw Error("Invalid Associate carry response.");
+          data.dueCarry = { before: result.before, rows: result.rows };
+        }).catch(err => { data.dueCarryUnavailable = true; console.warn("Associate due carry refresh pending:", err.message); })
+      : Promise.resolve();
+    await Promise.all([...Array.from({ length: Math.min(options.staffOnly ? 4 : 5, names.length) }, () => worker()), carryTask]);
     return data;
   }
 
@@ -660,8 +667,31 @@
         const date = recordDateKey(item);
         return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= cutoffKey && date <= today;
       };
-      entries = entries.filter(keepRecent);
-      payments = payments.filter(keepRecent);
+      // A separate compact, branch-scoped financial ledger preserves older
+      // unpaid work without storing historical customer records on the phone.
+      if (remoteData.dueCarry && Array.isArray(remoteData.dueCarry.rows)) {
+        writeJSON(STORAGE_KEYS.ASSOCIATE_DUE_CARRY, {
+          scope: snapshotScope(profile), before: remoteData.dueCarry.before,
+          rows: remoteData.dueCarry.rows, verifiedAt: today, unavailable: false
+        });
+      } else if (remoteData.dueCarryUnavailable) {
+        const saved = readJSON(STORAGE_KEYS.ASSOCIATE_DUE_CARRY, null);
+        if (saved?.scope === snapshotScope(profile)) writeJSON(STORAGE_KEYS.ASSOCIATE_DUE_CARRY, {...saved, unavailable: true});
+        else writeJSON(STORAGE_KEYS.ASSOCIATE_DUE_CARRY, {scope:snapshotScope(profile),before:"",rows:[],unavailable:true});
+      }
+      if (remoteData.dueCarryUnavailable) {
+        // Keep the last known financial rows until the authoritative carry
+        // refresh succeeds, especially across a calendar-month boundary.
+        const cachedProfile=readJSON(LOGIN_CACHE_PROFILE_KEY,null);
+        if(cachedProfile && snapshotScope(cachedProfile)===snapshotScope(profile)){
+          const oldDueEntry=r=>r.type==="agent"&&recordDateKey(r)>=ASSOCIATE_DUE_START_DATE;
+          const oldDuePayment=r=>recordDateKey(r)>=ASSOCIATE_DUE_START_DATE;
+          entries=mergeCloudRecords(entries,localEntries.filter(oldDueEntry),r=>String(r.id||""));
+          payments=mergeCloudRecords(payments,localPayments.filter(oldDuePayment),r=>String(r.id||""));
+          entries=entries.filter(r=>keepRecent(r)||oldDueEntry(r));
+          payments=payments.filter(r=>keepRecent(r)||oldDuePayment(r));
+        }else{entries=entries.filter(keepRecent);payments=payments.filter(keepRecent);}
+      }else{entries=entries.filter(keepRecent);payments=payments.filter(keepRecent);}
     }
 
     const agents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
@@ -1240,7 +1270,7 @@ function ensureAgentRegistered(agentName) {
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => (p.agentKey || normalizeKey(p.agentName)) === selectedKey && inPeriod(String(p.dateKey || "")));
     const paid = payments.filter(p => p.type !== "waiver").reduce((sum,p) => sum + (Number(p.amount) || 0), 0);
     const waived = payments.filter(p => p.type === "waiver").reduce((sum,p) => sum + (Number(p.waivedAmount) || 0), 0);
-    const due = Math.max(0, earned - paid - waived);
+    const due = APP_MODE==="staff" ? Math.max(0,Number(getAgentStatsMap()[selectedKey]?.dueAmount)||0) : Math.max(0, earned - paid - waived);
     const periodLabel = period === "today" ? "TODAY" : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL TIME";
     const cells = [["Total Entry",entries.length],["Rejected",rejected],["Entry Amount",formatMoney(earned)],["Paid",formatMoney(paid)],["Waived",formatMoney(waived)],["Due",formatMoney(due)]];
     host.classList.remove("hidden");
@@ -1251,7 +1281,22 @@ function ensureAgentRegistered(agentName) {
       }).join("") + '</div>';
   }
 
-  const ASSOCIATE_DUE_START_DATE = "2026-12-21";
+  const ASSOCIATE_DUE_START_DATE = "2026-12-28";
+  const REPORT_LEGACY_START_DATE = "2026-12-21";
+  function currentAssociateCarry() {
+    if (APP_MODE !== "staff") return {before:"",rows:[],unavailable:false};
+    const profile = getCurrentStaff() || readJSON(LOGIN_CACHE_PROFILE_KEY, null);
+    const saved = readJSON(STORAGE_KEYS.ASSOCIATE_DUE_CARRY, null);
+    const today = todayDateKey();
+    const day = new Date(today + "T12:00:00");
+    day.setDate(day.getDate()-6);
+    const recent = dateKeyForDate(day), month = today.slice(0,7)+"-01";
+    const expected = recent > month ? recent : month;
+    if (expected <= ASSOCIATE_DUE_START_DATE) return {before:expected,rows:[],unavailable:false};
+    return saved?.scope === snapshotScope(profile) && Array.isArray(saved.rows)
+      ? {...saved, unavailable: saved.unavailable || saved.before !== expected || saved.verifiedAt!==today}
+      : {before:"",rows:[],unavailable:true};
+  }
   const ASSOCIATE_RATE_POLICY_VERSION = "flat-250-2026-12-21";
 
   function recordDateKey(record) {
@@ -1267,9 +1312,8 @@ function ensureAgentRegistered(agentName) {
   function isLegacyAssociateEntry(entry) {
     if (!entry) return false;
     const dateKey = recordDateKey(entry);
-    // A real business date is authoritative: through 20 Dec is settled,
-    // while every executed entry from 21 Dec onward is payable.
-    if (dateKey) return dateKey < ASSOCIATE_DUE_START_DATE;
+    // Historical revenue/report policy is separate from the new Due cutoff.
+    if (dateKey) return dateKey < REPORT_LEGACY_START_DATE;
     return Boolean(
       entry.isLegacy ||
       String(entry.status || "").trim().toUpperCase() === "PAID" ||
@@ -1304,6 +1348,7 @@ function ensureAgentRegistered(agentName) {
     );
 
     const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
+    const carry = currentAssociateCarry();
     const stats = {};
     const fallbackAssociateRate = () => 250;
     Object.keys(agents).forEach((key) => {
@@ -1323,14 +1368,17 @@ function ensureAgentRegistered(agentName) {
         paidAmount: 0,
         waivedAmount: 0,
         dueAmount: 0,
-        entries: []
+        entries: [], carry: []
       };
     });
 
     entries.forEach((entry) => {
-      if (entry.type !== "agent") return;
+      if (entry.type !== "agent" || entry.testOnly === true) return;
       const key = normalizeKey(entry.agentName);
-      if (!key || deletedAssociateKeys.has(key)) return;
+      if (!key || deletedAssociateKeys.has(key) || stats[key]?.testOnly === true) return;
+      const day = recordDateKey(entry);
+      // Older dates covered by the compact ledger must not count twice.
+      if (day >= ASSOCIATE_DUE_START_DATE && carry.before && day < carry.before) return;
       if (!stats[key]) {
         stats[key] = {
           key,
@@ -1344,21 +1392,40 @@ function ensureAgentRegistered(agentName) {
           paidAmount: 0,
           waivedAmount: 0,
           dueAmount: 0,
-          entries: []
+          entries: [], carry: []
         };
       }
       stats[key].totalEntries += 1;
-      if (entry.status === "Rejected") {
-        stats[key].rejectedCount += 1; } else if (isLegacyAssociateEntry(entry)) { stats[key].legacyCount += 1;
+      const status = normalizeKey(entry.status);
+      if (status === "rejected") {
+        stats[key].rejectedCount += 1;
+      } else if (!day || day < ASSOCIATE_DUE_START_DATE || status !== "executed") {
+        stats[key].legacyCount += 1;
       }
       stats[key].entries.push(entry);
     });
 
+    // Older financial activity is summarized by Associate and day. It stays
+    // in Lifetime Due even when the seven-day device detail cache is pruned.
+    for (const item of carry.rows) {
+      const name=String(item.agentName||"").trim(),key=normalizeKey(name),day=recordDateKey(item);
+      if(!key || deletedAssociateKeys.has(key) || ["xxx","yyy","zzz"].includes(key) ||
+        stats[key]?.testOnly===true || day<ASSOCIATE_DUE_START_DATE || day>=carry.before) continue;
+      if(!stats[key]) stats[key]={key,name,testOnly:false,rate:fallbackAssociateRate(name),totalEntries:0,rejectedCount:0,legacyCount:0,validCount:0,totalAmount:0,paidAmount:0,waivedAmount:0,dueAmount:0,entries:[],carry:[]};
+      const g=stats[key],ex=Math.max(0,Number(item.executed)||0),rej=Math.max(0,Number(item.rejected)||0);
+      g.totalEntries+=ex+rej;g.rejectedCount+=rej;
+      g.paidAmount+=Math.max(0,Number(item.paid)||0);g.waivedAmount+=Math.max(0,Number(item.waived)||0);
+      g.carry.push(item);
+    }
     payments.forEach((p) => {
-      const key = p.agentKey || normalizeKey(p.agentName);
-      if (!stats[key] || isPaymentBeforeDueStart(p)) return;
-      if (p.type === "waiver") stats[key].waivedAmount += Number(p.waivedAmount) || 0;
-      else stats[key].paidAmount += Number(p.amount) || 0;
+      const key = normalizeKey(p.agentName || p.associateName || p.agentKey);
+      const day = recordDateKey(p);
+      if (!stats[key] || stats[key].testOnly || p.testOnly===true || isPaymentBeforeDueStart(p) || (carry.before&&day<carry.before)) return;
+      // A new settlement without bank/branch is ambiguous; don't net it
+      // against multiple branches' outstanding balances.
+      if(APP_MODE==="staff" && (!(p.bankName||p.bank)||!(p.branchName||p.branch))) return;
+      if (normalizeKey(p.type) === "waiver") stats[key].waivedAmount += Math.max(0,Number(p.waivedAmount??p.amount)||0);
+      else stats[key].paidAmount += Math.max(0,Number(p.amount)||0);
     });
 
     Object.keys(stats).forEach((key) => {
@@ -1656,7 +1723,7 @@ function ensureAgentRegistered(agentName) {
       const associatePayments = records.payments.filter(p=>p.type!=="waiver" && (p.agentKey || p.agentName));
       const associatePaid = associatePayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
       const associateWaived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
-      const associateDue = Math.max(0,associateOutstandingBase-associatePaid-associateWaived);
+      const associateDue = APP_MODE==="staff" ? getCurrentDueTotal(stats) : Math.max(0,associateOutstandingBase-associatePaid-associateWaived);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
       const bankTotalCount = bankEntries.reduce((sum,e)=>sum+(Number(e.count||e.qty||e.pcs)>0?Number(e.count||e.qty||e.pcs):1),0);
       const money=n=>"₹ "+(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -1677,7 +1744,7 @@ function ensureAgentRegistered(agentName) {
         ["TOTAL ENTRY", Number(staffSummary.associateEntries || 0) + Number(staffSummary.bankEntries || 0), "indigo", "grid"],
         ["TOTAL AMT", "₹ " + Number((staffSummary.associateAmount || 0) + (staffSummary.bankAmount || 0)).toLocaleString("en-IN"), "indigo", "money"],
         ["COLLECTED", "₹ " + Number(staffSummary.collected || 0).toLocaleString("en-IN"), "teal", "check"],
-        ["DUES", "₹ " + Number(staffSummary.due || 0).toLocaleString("en-IN"), "red", "clock"],
+        ["DUES", "₹ " + getCurrentDueTotal(stats).toLocaleString("en-IN"), "red", "clock"],
         ["BGL AMT", "₹ " + Number(staffSummary.bglAmount || 0).toLocaleString("en-IN"), "blue", "receipt"],
         ["BGL DEP", "₹ " + Number(staffSummary.bglDeposit || 0).toLocaleString("en-IN"), "green", "down"],
         ["BGL DUES", "₹ " + Number(staffSummary.bglDue || 0).toLocaleString("en-IN"), "red", "clock"],
@@ -4363,6 +4430,7 @@ function handleAgentEntrySubmit(e) {
     const prev = select.value;
     const dueAssociates = sorted.filter((a) => Number(a.dueAmount) > 0);
     const totals=document.getElementById("crystalPaymentTotals");
+    if (currentAssociateCarry().unavailable && !document.getElementById("dueCarryWarning")) { const warning=document.createElement("small"); warning.id="dueCarryWarning"; warning.textContent="Due verification pending — refresh online before settlement."; warning.style.color="#b42318"; select.parentElement?.append(warning); } else if(!currentAssociateCarry().unavailable) document.getElementById("dueCarryWarning")?.remove();
     if(totals) totals.innerHTML='<article><span>Collected</span><strong>'+formatMoney(sorted.reduce((n,a)=>n+(Number(a.paidAmount)||0),0))+'</strong></article>';
     select.innerHTML = `<option value="">Select</option>` +
       dueAssociates.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)} — Due: ${formatMoney(a.dueAmount)}</option>`).join("");
@@ -4430,14 +4498,17 @@ function handleAgentEntrySubmit(e) {
 
     // Weekly display only; lifetime balances and payment validation remain unchanged.
     const week = weeklyDateRange(todayDateKey());
-    const weekPayments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => !isPaymentBeforeDueStart(p) && p.dateKey && dateInRange(p.dateKey,week.start,week.end));
+    const carryState=currentAssociateCarry();
+    const weekPayments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => !isPaymentBeforeDueStart(p) && p.dateKey && dateInRange(p.dateKey,week.start,week.end) && (!carryState.before||p.dateKey>=carryState.before));
     const combinedRows = sorted.map(a => {
       const currentEntries = a.entries.filter(e => e.dateKey && dateInRange(e.dateKey,week.start,week.end));
-      const work = currentEntries.reduce((sum,e)=>sum+getEntryAmount(e,statsMap),0);
-      const payments = weekPayments.filter(p=>normalizeKey(p.agentKey||p.agentName)===normalizeKey(a.key));
-      const paid = payments.filter(p=>p.type!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0);
-      const waived = payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
-      return {name:a.name,amount:work,paid,waived,due:Math.max(0,work-paid-waived),include:currentEntries.length>0||payments.length>0};
+      const older = (a.carry||[]).filter(r=>dateInRange(r.dateKey,week.start,week.end));
+      const work = currentEntries.reduce((sum,e)=>sum+getEntryAmount(e,statsMap),0) + older.reduce((sum,r)=>sum+(Number(r.executed)||0)*a.rate,0);
+      const payments = weekPayments.filter(p=>normalizeKey(p.agentName||p.associateName||p.agentKey)===normalizeKey(a.name));
+      const paid = payments.filter(p=>normalizeKey(p.type)!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.paid)||0),0);
+      const waived = payments.filter(p=>normalizeKey(p.type)==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount??p.amount)||0),0)+older.reduce((sum,r)=>sum+(Number(r.waived)||0),0);
+      // Display weekly activity, but the Due column and inclusion are Lifetime Due.
+      return {name:a.name,amount:work,paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:currentEntries.length>0||payments.length>0||older.length>0||a.dueAmount>0};
     }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
     document.getElementById("paymentCombinedPager")?.remove();
     const visibleRows = combinedRows;

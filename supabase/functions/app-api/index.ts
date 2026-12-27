@@ -280,6 +280,59 @@ async function main(req:Request){
         return {id:row.record_id,value:name==="staff"?safeProfile(value):value};
       });
     };
+    // Read-only carry-forward ledger. Keep historical customer/slip data out of Staff devices.
+    // Business rule: all Associate balances through 27 Dec 2026 are settled.
+    if(action==="associateDueCarry"){
+      if(admin)return json({success:false,message:"Staff scope required."},403);
+      const dueStart="2026-12-28";
+      const day=new Date(indiaToday+"T12:00:00Z");
+      day.setUTCDate(day.getUTCDate()-6);
+      const recentStart=day.toISOString().slice(0,10);
+      const before=recentStart>currentMonthStart?recentStart:currentMonthStart;
+      const bank=String(user.bankName||user.bank||"").trim(),branch=String(user.branchName||user.branch||"").trim();
+      if(!bank||!branch)return json({success:false,message:"Staff Bank and Branch are not assigned."},403);
+      if(before<=dueStart)return json({success:true,before,rows:[]});
+      const staffRows=await getStaffRows(db);
+      const grouped=new Map<string,any>();
+      const excluded=new Set(["xxx","yyy","zzz"]);
+      for(const collection of ["entries","payments"]){
+        let cursor="",finished=false;
+        for(let page=0;page<200;page++){
+          let query=db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name")
+            .eq("collection",collection).gte("payload_json->>dateKey",dueStart).lt("payload_json->>dateKey",before)
+            .order("record_id").limit(500);
+          if(collection==="entries")query=query.in("payload_json->>type",["agent","associate"]);
+          if(cursor)query=query.gt("record_id",cursor);
+          const {data:chunk,error}=await query;
+          if(error)throw error;
+          for(const row of chunk||[]){
+            const v={...(row.payload_json||{})};
+            if(!v.staffId&&row.staff_id)v.staffId=row.staff_id;
+            if(!v.bankName&&row.bank_name)v.bankName=row.bank_name;
+            if(!v.branchName&&row.branch_name)v.branchName=row.branch_name;
+            if(!sameBranch(v,user,staffRows))continue;
+            const date=String(v.dateKey||"").slice(0,10);
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<dueStart||date>=before)continue;
+            const name=String(v.agentName||v.associateName||v.agentKey||"").trim(),key=norm(name);
+            if(!key||excluded.has(key)||v.testOnly===true)continue;
+            const id=key+"|"+date;
+            if(!grouped.has(id))grouped.set(id,{agentName:name,dateKey:date,executed:0,rejected:0,paid:0,waived:0});
+            const g=grouped.get(id);
+            if(collection==="entries"){
+              if(norm(v.type)!=="agent"&&norm(v.type)!=="associate")continue;
+              if(norm(v.status)==="rejected")g.rejected++;else if(norm(v.status)==="executed")g.executed++;
+            }else if(norm(v.type)==="waiver")g.waived+=Math.max(0,Number(v.waivedAmount??v.amount)||0);
+            else g.paid+=Math.max(0,Number(v.amount)||0);
+          }
+          if(!chunk||chunk.length<500){finished=true;break;}
+          const next=String(chunk[chunk.length-1].record_id);
+          if(next===cursor)throw new Error("Associate carry pagination stalled.");
+          cursor=next;
+        }
+        if(!finished)throw new Error("Associate carry pagination incomplete.");
+      }
+      return json({success:true,before,rows:[...grouped.values()]});
+    }
     if(action==="me")return json({success:true,profile:user});
     if(action==="dataRevision"){
       const {data}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
