@@ -537,6 +537,7 @@ check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login 
 check(js.includes("window.asUpdateSafety=async")&&js.includes('window.dispatchEvent(new Event("as:staff-auth-ready"))'),"Pending data safety and sign-in recovery missing");
 
 await import("./verify-staff-sync.mjs");
+await import("./verify-admin-security.mjs");
 
 console.log("V2.2.19 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 

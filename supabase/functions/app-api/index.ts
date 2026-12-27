@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
+import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -657,11 +658,29 @@ async function main(req:Request){
       await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:user.role,action:"STAFF_PERMANENTLY_DELETED",collection:"staff",record_id:id,details_json:{name:staffValue.name||"",mobileNumber:staffValue.mobileNumber||"",historyPreserved:true}});
       return json({success:true,message:"Staff profile permanently deleted. Historical records were preserved."});
     }
+    if(["adminActiveSessions","adminForceStaffLogout","adminStaffEntryLocks","adminSetStaffEntryLock"].includes(action)){
+      if(!admin)return requireAdmin();
+      try{
+        if(action==="adminActiveSessions")return json({success:true,...await listValidSessions(db,user)});
+        if(action==="adminStaffEntryLocks")return json({success:true,rows:await listStaffEntryLocks(db)});
+        if(action==="adminForceStaffLogout")return json({success:true,...await forceStaffLogout(db,user,body.data?.staffId)});
+        return json({success:true,...await setStaffEntryLock(db,user,body.data||{})});
+      }catch(e){
+        if(e instanceof SecurityActionError)return json({success:false,message:e.message},e.status);
+        throw e;
+      }
+    }
     if(action==="sync"||action==="adminSync"){
       const incoming=body.data||{};
       if(!admin){
         try{
           const groups=await prepareStaffSync(db,incoming,user,indiaToday,MAX_BATCH);
+          // Staff frontend remains unchanged. Server enforcement rejects
+          // actual new/edited entry writes while retaining its pending queue.
+          if(groups.some(g=>g.name==="entries"&&g.plans.some(p=>p.kind==="insert"||p.kind==="edit"))){
+            const locks=await readStaffEntryLock(db,session.account_id);
+            enforceEntryLocks(groups,locks);
+          }
           const totals=await commitStaffSync(db,groups,user,async rows=>{
             await backgroundNotification(async()=>{
               for(const row of rows)await sendEntryNotification(row.payload_json||{},user);
@@ -671,7 +690,7 @@ async function main(req:Request){
           if(auditError)throw auditError;
           return json({success:true,totals});
         }catch(error){
-          if(error instanceof StaffSyncError)return json({success:false,message:error.message,pendingRetained:true},error.status);
+          if(error instanceof StaffSyncError||error instanceof SecurityActionError)return json({success:false,message:error.message,pendingRetained:true},error.status);
           throw error;
         }
       }
