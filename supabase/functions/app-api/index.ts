@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -69,6 +70,14 @@ async function telegramSendPhoto(dataUrl:string,caption:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
  if(!bot||!chat||!/^data:image\/[^;]+;base64,/i.test(dataUrl))return false;
  try{const m=dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/i);if(!m)return false;const bytes=fromB64(m[2]);const form=new FormData();form.append("chat_id",chat);form.append("caption",caption);form.append("photo",new Blob([bytes],{type:m[1]}),"BGL_Slip");const r=await fetch("https://api.telegram.org/bot"+bot+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});return r.ok;}catch{return false;}
+}
+async function sendEntryNotification(value:any,user:any){
+  const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
+  const msg=(kind==="agent"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Associate\n":kind==="bank"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Bank\n":kind==="bgl"?"🧾 A.S. INFOTECH\nBGL SLIP UPLOADED\n":"💰 A.S. INFOTECH\nEXPENSE ENTRY\n")+("Date: "+(value.dateKey||"—")+"\nCustomer: "+(value.customerName||"—")+"\nWork: "+(value.workDetail||value.workDetails||"—")+"\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\nStatus: "+(value.status||"—")+"\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0)+"\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\n":"Category: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\n")+"Bank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||"");
+
+  const photo=kind==="bgl"?String(value.slipData||value.slipImage||value.slipBase64||""):"";
+  const sent=photo?await telegramSendPhoto(photo,msg.slice(0,1024)):false;
+  if(!sent)await telegramNotify(msg);
 }
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
@@ -184,7 +193,9 @@ async function main(req:Request){
         db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
       ]);
       if(sessionResult.error)throw sessionResult.error;
-      await telegramNotify("🔐 A.S. INFOTECH\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—"));
+      const loginNotice=()=>telegramNotify("🔐 A.S. INFOTECH\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—"));
+      if(cred.role==="STAFF")await backgroundNotification(loginNotice);
+      else await loginNotice();
       return json({success:true,sessionToken:token,profile,expiresAt});
     }
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
@@ -648,6 +659,23 @@ async function main(req:Request){
     }
     if(action==="sync"||action==="adminSync"){
       const incoming=body.data||{};
+      if(!admin){
+        try{
+          const groups=await prepareStaffSync(db,incoming,user,indiaToday,MAX_BATCH);
+          const totals=await commitStaffSync(db,groups,user,async rows=>{
+            await backgroundNotification(async()=>{
+              for(const row of rows)await sendEntryNotification(row.payload_json||{},user);
+            });
+          });
+          const {error:auditError}=await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"STAFF",action:"STAFF_DATA_SYNC",details_json:totals});
+          if(auditError)throw auditError;
+          return json({success:true,totals});
+        }catch(error){
+          if(error instanceof StaffSyncError)return json({success:false,message:error.message,pendingRetained:true},error.status);
+          throw error;
+        }
+      }
+      // Admin imports continue through the original bulk sync path.
       const names=admin?COLLECTIONS:["entries","payments"];
       const totals:any={};
       for(const name of names){
@@ -711,15 +739,7 @@ async function main(req:Request){
           if(error)throw error;
         }
         if(editEvents.length){const {error}=await db.from("app_audit_log").insert(editEvents);if(error)throw error;}
-        for(const row of newEntries){
-          const value=row.payload_json||{};
-            const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
-            const msg=(kind==="agent"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Associate\n":kind==="bank"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Bank\n":kind==="bgl"?"🧾 A.S. INFOTECH\nBGL SLIP UPLOADED\n":"💰 A.S. INFOTECH\nEXPENSE ENTRY\n")+("Date: "+(value.dateKey||"—")+"\nCustomer: "+(value.customerName||"—")+"\nWork: "+(value.workDetail||value.workDetails||"—")+"\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\nStatus: "+(value.status||"—")+"\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0)+"\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\n":"Category: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\n")+"Bank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||"");
-
-          const photo=kind==="bgl"?String(value.slipData||value.slipImage||value.slipBase64||""):"";
-          const sent=photo?await telegramSendPhoto(photo,msg.slice(0,1024)):false;
-          if(!sent)await telegramNotify(msg);
-        }
+        for(const row of newEntries)await sendEntryNotification(row.payload_json||{},user);
         // Imported Staff rows also need an app profile so Admin can set/reset
         // their PIN without violating app_auth_credentials' foreign key.
         if(name==="staff"){

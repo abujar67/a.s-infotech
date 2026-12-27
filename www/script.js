@@ -118,21 +118,9 @@
     if (CLOUD_SYNC_DATA_KEYS.has(key)) localStorage.removeItem(LOGIN_SNAPSHOT_KEY);
     const prepared = key === STORAGE_KEYS.ENTRIES ? compactLocalEntries(value) : value;
     const serialized = JSON.stringify(prepared);
-    try {
-      localStorage.setItem(key, serialized);
-    } catch (error) {
-      if (key !== STORAGE_KEYS.ENTRIES) throw error;
-      // Replace the old oversized cache before retrying with compact data.
-      localStorage.removeItem(key);
-      try {
-        localStorage.setItem(key, serialized);
-      } catch (_) {
-        // Keep the app usable even on very small browser quotas. Supabase remains
-        // the source of truth and can repopulate the cache on the next refresh.
-        localStorage.removeItem(key);
-        console.warn("Entry cache exceeded browser quota; using Supabase on next refresh.");
-      }
-    }
+    // setItem is atomic on failure. Never clear the previous cache to
+    // make room: it can contain unsent edits or entries not yet in Supabase.
+    localStorage.setItem(key, serialized);
     if (CLOUD_SYNC_DATA_KEYS.has(key)) navigationDataVersion++;
     if (key === STORAGE_KEYS.ENTRIES || key === STORAGE_KEYS.PAYMENTS || key === STORAGE_KEYS.AGENTS) {
       // Report cards refresh only when their underlying records change.
@@ -438,6 +426,21 @@
     return Array.from(merged.values());
   }
 
+  function staffOwnsPendingRecord(record,profile) {
+    const entryId=String(record?.staffId||"");
+    const ownId=String(profile?.id||"");
+    const recordMobile=normalizeMobileNumber(record?.staffMobileNumber||record?.staffId||"");
+    const ownMobile=normalizeMobileNumber(profile?.mobileNumber||profile?.id||"");
+    return (!!entryId&&!!ownId&&entryId===ownId)||(!!recordMobile&&!!ownMobile&&recordMobile===ownMobile);
+  }
+  function pendingStaffEntryIds(rows,confirmed,profile) {
+    const synced=new Set(confirmed.map(String));
+    return new Set(rows.filter(r=>r&&!r.isLegacy&&r.staffId!=="LEGACY"&&staffOwnsPendingRecord(r,profile)&&!synced.has(String(r.id))).map(r=>String(r.id)));
+  }
+  function confirmedUnchangedEntryIds(sent,currentRows) {
+    const current=new Map(currentRows.map(r=>[String(r.id),r]));
+    return sent.filter(r=>JSON.stringify(current.get(String(r.id)))===JSON.stringify(r)).map(r=>String(r.id));
+  }
   function applyCloudData(remoteData, profile) {
     const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
@@ -459,10 +462,22 @@
     // existing row while still accepting new rows from the shared cloud.
     // Once the pending upload succeeds, the cloud version becomes authoritative.
     const preserveLocalPending = pendingLocal && profile?.role !== "ADMIN";
+    const cachedPendingProfile=readJSON(LOGIN_CACHE_PROFILE_KEY,null);
+    if(preserveLocalPending&&cachedPendingProfile){
+      const bank=p=>normalizeKey(p?.bankName||p?.bank||"").replace(/[^a-z0-9]+/g,"");
+      const branch=p=>normalizeKey(p?.branchName||p?.branch||"").replace(/\s+branch$/i,"").trim();
+      if(String(cachedPendingProfile.id||"")!==String(profile?.id||"")||bank(cachedPendingProfile)!==bank(profile)||branch(cachedPendingProfile)!==branch(profile))
+        throw Error("Offline work for another account or branch is still pending. Contact Admin before switching; nothing was erased.");
+    }
+    const pendingIds=preserveLocalPending?pendingStaffEntryIds(localEntries,readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]),profile):new Set();
+    const pendingPaymentIds=preserveLocalPending?new Set(localPayments.filter(p=>p&&staffOwnsPendingRecord(p,profile)).map(p=>String(p.id))):new Set();
+    const retainedLocalEntries=preserveLocalPending&&Array.isArray(remoteData.entries)?localEntries.filter(r=>pendingIds.has(String(r.id))):localEntries;
     let entries = Array.isArray(remoteData.entries) && !pendingLocal
       ? remoteData.entries
-      : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""), preserveLocalPending);
-    let payments = Array.isArray(remoteData.payments) && !pendingLocal ? remoteData.payments : mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""), preserveLocalPending);
+      : mergeCloudRecords(remoteData.entries, retainedLocalEntries, (item) => String(item.id || ""), preserveLocalPending);
+    // Existing cloud payments may have been corrected by Admin. Never replace
+    // a remote payment with an older cached copy; locally unsent IDs still merge.
+    let payments = Array.isArray(remoteData.payments) && !pendingLocal ? remoteData.payments : mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""), false);
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
     // Financial/admin-only collections are merged only on Admin devices.
@@ -645,10 +660,10 @@
           const oldDuePayment=r=>recordDateKey(r)>=ASSOCIATE_DUE_START_DATE;
           entries=mergeCloudRecords(entries,localEntries.filter(oldDueEntry),r=>String(r.id||""));
           payments=mergeCloudRecords(payments,localPayments.filter(oldDuePayment),r=>String(r.id||""));
-          entries=entries.filter(r=>keepRecent(r)||oldDueEntry(r));
-          payments=payments.filter(r=>keepRecent(r)||oldDuePayment(r));
-        }else{entries=entries.filter(keepRecent);payments=payments.filter(keepRecent);}
-      }else{entries=entries.filter(keepRecent);payments=payments.filter(keepRecent);}
+          entries=entries.filter(r=>keepRecent(r)||oldDueEntry(r)||pendingIds.has(String(r.id)));
+          payments=payments.filter(r=>keepRecent(r)||oldDuePayment(r)||pendingPaymentIds.has(String(r.id)));
+        }else{entries=entries.filter(r=>keepRecent(r)||pendingIds.has(String(r.id)));payments=payments.filter(r=>keepRecent(r)||pendingPaymentIds.has(String(r.id)));}
+      }else{entries=entries.filter(r=>keepRecent(r)||pendingIds.has(String(r.id)));payments=payments.filter(r=>keepRecent(r)||pendingPaymentIds.has(String(r.id)));}
     }
 
     const agents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
@@ -668,7 +683,7 @@
         writeJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, weeklyFundEvents);
         writeJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, weeklyClosings);
       }
-      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map((entry) => entry.id));
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.filter(entry=>!pendingIds.has(String(entry.id))).map(entry=>entry.id));
     } finally {
       applyingCloudData = false;
     }
@@ -5720,13 +5735,14 @@ function handleAgentEntrySubmit(e) {
           });
         }
       }
+      const confirmedNow=confirmedUnchangedEntryIds(payload.entries,readJSON(STORAGE_KEYS.ENTRIES,[]));
       const confirmedEntryIds = new Set([
         ...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String),
-        ...payload.entries.map((entry) => String(entry.id))
+        ...confirmedNow
       ]);
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, [...confirmedEntryIds]);
       updateCounters();
-      if (localStorage.getItem(CLOUD_LOCAL_REVISION_KEY) === syncRevision) {
+      if (localStorage.getItem(CLOUD_LOCAL_REVISION_KEY) === syncRevision && confirmedNow.length===payload.entries.length) {
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
       } else {
         localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");

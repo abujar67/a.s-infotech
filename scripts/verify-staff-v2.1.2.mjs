@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.14"), name + ": release not updated");
+  check(source.includes("V2.2.15"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -66,10 +66,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.14-report-date") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.15-staff-safe-sync") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.13" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" ? "2.2.4" : asset === "script.js" ? "2.2.15" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -401,5 +401,16 @@ if(colorBrowser){
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }else{console.log("Chromium unavailable; payment ink markup checked.");}
 
-console.log("V2.2.14 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
+// Refresh must not re-confirm local edits that haven't reached Supabase.
+const pendingIdsFn=vm.runInNewContext(extract("staffOwnsPendingRecord")+"\n"+extract("pendingStaffEntryIds")+"\npendingStaffEntryIds;",{normalizeMobileNumber:v=>String(v||"").replace(/\D/g,"").slice(-10)});
+const pendingFixture=[{id:"saved",staffId:"A"},{id:"edit",staffId:"A"},{id:"other",staffId:"B"},{id:"legacy",staffId:"A",isLegacy:true}];
+check([...pendingIdsFn(pendingFixture,["saved"],{id:"A"})].join(",")==="edit","Pending Staff edit lost or foreign record included");
+const unchangedFn=vm.runInNewContext(extract("confirmedUnchangedEntryIds")+"\nconfirmedUnchangedEntryIds;");
+check(unchangedFn([{id:"one",amount:10},{id:"two",amount:20}],[{id:"one",amount:10},{id:"two",amount:30}]).join(",")==="one","Edit made during sync incorrectly confirmed");
+check(js.includes("entries.filter(entry=>!pendingIds.has(String(entry.id)))")&&js.includes("keepRecent(r)||pendingIds.has(String(r.id))"),"Pending edit pruned or confirmed during refresh");
+check(!extract("writeJSON").includes("localStorage.removeItem(key)"),"Quota failure erases existing local work");
+await import("./verify-staff-sync.mjs");
+
+console.log("V2.2.15 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
