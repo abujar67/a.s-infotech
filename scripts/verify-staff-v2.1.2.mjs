@@ -35,7 +35,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.5"), name + ": release not updated");
+  check(source.includes("V2.2.6"), name + ": release not updated");
 }
 const elementIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]));
 for (const m of js.matchAll(/document\.getElementById\(["']([^"']+)["']\)\.addEventListener\(/g)) {
@@ -62,10 +62,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.5-due") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.6-pin") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "script.js" ? "2.2.5" : "2.2.4")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "script.js" ? "2.2.6" : "2.2.4")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -248,4 +248,47 @@ check(dueAt("2027-01-01",[],[],prior,"2027-01-01")===100,"Due dropped at month r
 check(dueAt("2027-01-08",[],[],prior,"2027-01-02")===100,"Due dropped at week rollover");
 check(dueAt("2027-01-08",[],[settlement("2027-01-07",100)],prior,"2027-01-02")===0,"Carry settlement not applied");
 
-console.log("V2.2.5 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+
+// Test the exact new Staff PIN action with fictional credentials and an
+// isolated database stub; no production API, PINs, or records are used.
+const pinBlock=backend.slice(backend.indexOf('    if(action==="changeOwnPin"){'),backend.indexOf('    if(action==="setStaffPin"){'));
+check(pinBlock.length>1000,"Staff own PIN change endpoint missing");
+for(const source of [html,staff]){
+  check(source.includes('"CHANGE PIN",changePin')&&source.includes('field.type="password"')&&source.includes('CONFIRM PIN'),"Staff secure Change PIN UI missing");
+}
+check(js.includes('callCloudApi("changeOwnPin",{oldPin,newPin})'),"Secure PIN API wrapper missing");
+const pinAction=vm.runInNewContext("(async function(action,session,user,body,db,json,norm,sha,hmac,pinHash,authSecret,b64,crypto,console){"+pinBlock+"})");
+function fixturePinDb(){
+ const tables={app_login_attempts:[],app_auth_credentials:[
+  {credential_id:"fixture-own",account_id:"A",role:"STAFF",is_active:true,lookup_digest:"digest:1234",pin_salt:"salt",pin_verifier:"hash:1234:salt",kdf_iterations:100000},
+  {credential_id:"fixture-other",account_id:"B",role:"ADMIN",is_active:true,lookup_digest:"digest:9999",pin_salt:"salt",pin_verifier:"hash:9999:salt",kdf_iterations:100000}],
+  app_sessions:[{account_id:"A",token_hash:"keep"},{account_id:"A",token_hash:"old"},{account_id:"B",token_hash:"other"}],app_audit_log:[]};
+ const from=name=>{
+  let op="select",payload,filters=[],ret=false;
+  const q={select(){ret=true;return q},eq(k,v){filters.push(x=>x[k]===v);return q},neq(k,v){filters.push(x=>x[k]!==v);return q},insert(v){op="insert";payload=v;return q},update(v){op="update";payload=v;return q},delete(){op="delete";return q},maybeSingle(){const r=execute();return Promise.resolve({...r,data:r.data?.[0]??null})},then(resolve){resolve(execute())}};
+  function execute(){const tab=tables[name],rows=tab.filter(x=>filters.every(f=>f(x)));if(op==="select")return {data:rows,error:null};
+   if(op==="insert"){if(name==="app_login_attempts"&&tab.some(x=>x.attempt_key===payload.attempt_key))return {error:{code:"23505"}};tab.push({...payload});return {data:ret?[payload]:null,error:null};}
+   if(op==="update"){if(name==="app_auth_credentials"&&tab.some(x=>!rows.includes(x)&&x.lookup_digest===payload.lookup_digest))return {error:{code:"23505"}};rows.forEach(x=>Object.assign(x,payload));return {data:ret?rows:null,error:null};}
+   tables[name]=tab.filter(x=>!rows.includes(x));return {error:null};
+  }
+  return q;
+ };
+ return {tables,from};
+}
+async function pinFixtureCall(db,oldPin,newPin,role="STAFF",extra={}){
+ return pinAction("changeOwnPin",{account_id:"A",role,token_hash:"keep"},{role,status:"Active",name:"Fixture Staff"},{data:{oldPin,newPin,...extra}},db,(x,status=200)=>({status,...x}),x=>String(x||"").toLowerCase(),async x=>"key:"+x,async(_,x)=>"digest:"+x.split(":").pop(),async(pin,salt)=>"hash:"+pin+":"+salt,()=>"fixture-secret",()=>"new-salt",{getRandomValues:x=>x},{warn:()=>{}});
+}
+const pinDb=fixturePinDb();
+check((await pinFixtureCall(pinDb,"8765","2345")).status===400,"Incorrect current PIN accepted");
+check((await pinFixtureCall(pinDb,"1234","9999")).status===409,"Existing Admin PIN accepted");
+check((await pinFixtureCall(pinDb,"1234","2345","STAFF",{staffId:"B"})).success===true,"Own PIN change failed");
+check(pinDb.tables.app_auth_credentials[0].lookup_digest==="digest:2345"&&pinDb.tables.app_auth_credentials[1].lookup_digest==="digest:9999","PIN change touched another account");
+check(pinDb.tables.app_sessions.map(x=>x.token_hash).join(",")==="keep,other","Session revocation touched wrong account or current device");
+check((await pinFixtureCall(pinDb,"1234","3456")).status===400,"Previous PIN still accepted");
+check((await pinFixtureCall(pinDb,"2345","3456","ADMIN")).status===403,"Non-Staff self change accepted");
+check(!JSON.stringify(pinDb.tables.app_audit_log).includes("2345"),"PIN visible in audit history");
+const lockedPinDb=fixturePinDb(),pinAttempts=[];
+for(let i=0;i<6;i++)pinAttempts.push((await pinFixtureCall(lockedPinDb,"8765","2345")).status);
+check(pinAttempts.join(",")==="400,400,400,400,400,429","PIN attempt limit ineffective");
+
+console.log("V2.2.6 Staff static and isolated behavior checks passed (" + verified + " assertions).");

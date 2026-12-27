@@ -545,6 +545,64 @@ async function main(req:Request){
       if(e3)throw e3;
       return json({success:true,staff});
     }
+    if(action==="changeOwnPin"){
+      // The authenticated account, never a caller-supplied Staff ID, owns this operation.
+      if(session.role!=="STAFF"||user.role!=="STAFF"||norm(user.status||"Active")!=="active"||user.archivedAt)
+        return json({success:false,message:"Active Staff session required."},403);
+      const oldPin=String(body.data?.oldPin??""),newPin=String(body.data?.newPin??"");
+      if(!/^\d{4}$/.test(oldPin)||!/^\d{4}$/.test(newPin))
+        return json({success:false,message:"Enter the current and new 4-digit PINs."},400);
+      if(oldPin===newPin)return json({success:false,message:"Choose a different new PIN."},400);
+      const id=String(session.account_id),limitKey=await sha("AS-DESK-CHANGE-PIN:"+id);
+      // Claim an attempt before checking either PIN. Compare-and-swap prevents
+      // concurrent requests from bypassing the per-account five-attempt limit.
+      let reserved=false;
+      for(let i=0;i<4;i++){
+        const {data:attempt,error:attemptError}=await db.from("app_login_attempts").select("attempt_count,window_started_at").eq("attempt_key",limitKey).maybeSingle();
+        if(attemptError)return json({success:false,message:"PIN change temporarily unavailable. Try later."},503);
+        const now=new Date().toISOString();
+        const recent=attempt&&Date.now()-new Date(attempt.window_started_at).getTime()<15*60*1000;
+        if(recent&&Number(attempt.attempt_count)>=5)
+          return json({success:false,message:"Too many PIN change attempts. Try again in 15 minutes."},429);
+        if(!attempt){
+          const {error}=await db.from("app_login_attempts").insert({attempt_key:limitKey,attempt_count:1,window_started_at:now,updated_at:now});
+          if(!error){reserved=true;break;}
+          if(error.code!=="23505")return json({success:false,message:"PIN change temporarily unavailable. Try later."},503);
+        }else{
+          const {data:claimed,error}=await db.from("app_login_attempts").update({attempt_count:recent?Number(attempt.attempt_count)+1:1,window_started_at:recent?attempt.window_started_at:now,updated_at:now})
+            .eq("attempt_key",limitKey).eq("attempt_count",attempt.attempt_count).eq("window_started_at",attempt.window_started_at).select("attempt_key").maybeSingle();
+          if(error)return json({success:false,message:"PIN change temporarily unavailable. Try later."},503);
+          if(claimed){reserved=true;break;}
+        }
+      }
+      if(!reserved)return json({success:false,message:"PIN change busy. Try again shortly."},429);
+      const {data:cred,error:credError}=await db.from("app_auth_credentials").select("credential_id,lookup_digest,pin_salt,pin_verifier,kdf_iterations")
+        .eq("account_id",id).eq("role","STAFF").eq("is_active",true).maybeSingle();
+      if(credError)return json({success:false,message:"PIN change temporarily unavailable. Try later."},503);
+      if(!cred)return json({success:false,message:"Staff credential unavailable. Contact Admin."},403);
+      const secret=authSecret(),oldDigest=await hmac(secret,"AS-DESK-PIN:"+oldPin);
+      const oldVerifier=await pinHash(oldPin,cred.pin_salt,Number(cred.kdf_iterations));
+      if(oldDigest!==cred.lookup_digest||oldVerifier!==cred.pin_verifier)
+        return json({success:false,message:"Current PIN is incorrect."},400);
+      const digest=await hmac(secret,"AS-DESK-PIN:"+newPin);
+      const {data:duplicate,error:duplicateError}=await db.from("app_auth_credentials").select("credential_id").eq("lookup_digest",digest).maybeSingle();
+      if(duplicateError)return json({success:false,message:"PIN change temporarily unavailable. Try later."},503);
+      if(duplicate)return json({success:false,message:"New PIN is unavailable. Choose another PIN."},409);
+      const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iterations=100000;
+      const verifier=await pinHash(newPin,salt,iterations);
+      const {data:updated,error:updateError}=await db.from("app_auth_credentials").update({lookup_digest:digest,pin_salt:salt,pin_verifier:verifier,kdf_iterations:iterations,updated_at:new Date().toISOString()})
+        .eq("credential_id",cred.credential_id).eq("account_id",id).eq("role","STAFF").eq("is_active",true)
+        .eq("lookup_digest",cred.lookup_digest).eq("pin_verifier",cred.pin_verifier).select("credential_id").maybeSingle();
+      if(updateError?.code==="23505")return json({success:false,message:"New PIN is unavailable. Choose another PIN."},409);
+      if(updateError)return json({success:false,message:"PIN change could not be confirmed. Contact Admin before retrying."},503);
+      if(!updated)return json({success:false,message:"PIN was changed in another session. Sign in again or contact Admin."},409);
+      // Keep this device's session so pending offline work is not interrupted.
+      // Other sessions of this Staff account are revoked; no unrelated accounts are touched.
+      let revoked=false;
+      try{const {error}=await db.from("app_sessions").delete().eq("account_id",id).neq("token_hash",session.token_hash);revoked=!error;}catch{revoked=false;}
+      try{const {error}=await db.from("app_audit_log").insert({actor_account_id:id,actor_role:"STAFF",action:"STAFF_PIN_CHANGED",collection:"staff",record_id:id,details_json:{staffName:user.name||"",otherSessionsRevoked:revoked}});if(error)console.warn("PIN change audit unavailable");}catch{console.warn("PIN change audit unavailable");}
+      return json({success:true,otherSessionsRevoked:revoked,message:revoked?"PIN changed successfully. Other sessions signed out.":"PIN changed successfully. Other sessions could not be verified; contact Admin."});
+    }
     if(action==="setStaffPin"){
       if(!admin)return requireAdmin();
       const id=String(body.data?.staffId||""),pin=String(body.data?.pin||"");

@@ -523,7 +523,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const target=Math.min(w,Math.max(25,ctx.measureText(n.textContent.toUpperCase()).width));let g=12;ctx.font="900 "+g+"px Arial";while(ctx.measureText("REFRESH").width>target&&g>5){g-=.25;ctx.font="900 "+g+"px Arial"}r.style.setProperty("font-size",g+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.5";
+ const version="V2.2.6";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -1090,11 +1090,11 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
 </script>
 
 
-<script src="script.js?v=2.2.5"></script>
+<script src="script.js?v=2.2.6"></script>
 <script src="entry-scroll-fit.js?v=2.2.4"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.5-staff-due').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.6-staff-pin').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1335,7 +1335,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.5";let mode="",token=0;
+  const current="2.2.6";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
@@ -1355,7 +1355,40 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   async function apphealth(){const t=++token;draw("apphealth","◆ APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["API response",s.ms],["Database",s.db],["Local data",s.cache],["App status",s.status],["Page load",s.load],["API errors (last 20)",s.errors]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
   const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]}return false};
   async function version(){const t=++token;draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Checking…"]]);try{const r=await fetch("./app-version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Version unavailable");const v=(await r.json()).version;if(!/^\d+\.\d+\.\d+$/.test(v))throw Error("Invalid version");if(t!==token||mode!=="update")return;const available=newer(v,current);draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],available?"New update available":newer(current,v)?"Server release is older than this app.":"You are up to date",available?["UPDATE NOW",async()=>{try{if(!navigator.onLine)throw Error("Connect to the internet first");draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],"Checking pending data…");await window.asSettingsSync();if(pending())throw Error("Pending sync remains");const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.update();location.reload()}catch(e){draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],e.message,["RETRY",version])}}]:["CHECK AGAIN",version]);}catch{if(t===token&&mode==="update")draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Unavailable"]],"Could not verify latest version.",["RETRY",version]);}}
-  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="update")version();else if(mode==="security")draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Admin managed"]]);else if(mode==="apphealth")apphealth();else if(mode==="logout"){document.getElementById("accountMenuLogout")?.click();}});
+  function security(note=""){draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Personal · 4 digits"]],note||"Change your own PIN securely. Admin can still reset it if forgotten.",["CHANGE PIN",changePin]);}
+  function changePin(){
+    draw("security","◆ CHANGE PIN",[],"Current PIN is required. Keep your new PIN private.");
+    detail.querySelector(".ci-grid")?.remove();
+    const form=document.createElement("form");form.autocomplete="off";form.style.cssText="display:grid;gap:7px;margin-top:7px;";
+    const input=(label,autocomplete)=>{
+      const row=document.createElement("label");row.style.cssText="display:grid;grid-template-columns:minmax(88px,1fr) minmax(0,1fr);align-items:center;gap:6px;font-size:11px;font-weight:800;color:#334155;";
+      const title=document.createElement("span");title.textContent=label;
+      const field=document.createElement("input");
+      field.type="password";field.inputMode="numeric";field.autocomplete=autocomplete;field.maxLength=4;field.minLength=4;field.pattern="[0-9]{4}";field.required=true;field.setAttribute("aria-label",label);
+      field.style.cssText="height:34px;width:100%;min-width:0;text-align:center;letter-spacing:.35em;border-radius:8px;font-size:16px;background:#fff;color:#1e293b;box-sizing:border-box;";
+      field.addEventListener("input",()=>{field.value=field.value.replace(/[^0-9]/g,"").slice(0,4);});
+      row.append(title,field);form.append(row);return field;
+    };
+    const oldPin=input("CURRENT PIN","current-password"),newPin=input("NEW PIN","new-password"),confirmPin=input("CONFIRM PIN","new-password");
+    const status=document.createElement("p");status.className="ci-note";status.setAttribute("role","status");status.setAttribute("aria-live","polite");form.append(status);
+    const actions=document.createElement("div");actions.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:7px;";
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="ci-action";cancel.textContent="CANCEL";cancel.style.background="#64748b";cancel.onclick=()=>security();
+    const save=document.createElement("button");save.type="submit";save.className="ci-action";save.textContent="SAVE PIN";
+    actions.append(cancel,save);form.append(actions);detail.append(form);
+    form.addEventListener("submit",async ev=>{
+      ev.preventDefault();if(save.disabled)return;
+      if(!navigator.onLine){status.textContent="Connect to the internet first.";status.style.color="#b42318";return;}
+      if(newPin.value!==confirmPin.value){status.textContent="New PIN and confirmation do not match.";status.style.color="#b42318";confirmPin.value="";confirmPin.focus();return;}
+      if(oldPin.value===newPin.value){status.textContent="Choose a different new PIN.";status.style.color="#b42318";return;}
+      const oldValue=oldPin.value,newValue=newPin.value,confirmation=confirmPin.value;
+      oldPin.value=newPin.value=confirmPin.value="";save.disabled=cancel.disabled=true;save.textContent="SAVING…";status.textContent="Verifying securely…";status.style.color="#345674";
+      try{const result=await window.asChangeOwnPin(oldValue,newValue,confirmation);if(form.isConnected&&mode==="security")security(result.message||"PIN changed successfully.");}
+      catch(err){if(form.isConnected){status.textContent=String(err?.message||"PIN change could not be confirmed.");status.style.color="#b42318";save.disabled=cancel.disabled=false;save.textContent="SAVE PIN";}}
+    });
+    if(!navigator.onLine){status.textContent="Connect to the internet to change PIN.";status.style.color="#b42318";}
+    requestAnimationFrame(fit);
+  }
+  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="update")version();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="logout"){document.getElementById("accountMenuLogout")?.click();}});
   window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);
   ["online","offline"].forEach(x=>window.addEventListener(x,()=>{if(mode==="health"&&!panel.classList.contains("hidden"))health()}));
   profile();

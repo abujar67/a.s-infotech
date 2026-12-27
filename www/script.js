@@ -6107,6 +6107,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     try { bgl=(await getBglQueueItems()).length; } catch {}
     return {cloud,bgl,last:localStorage.getItem("as_last_confirmed_sync")};
   };
+  window.asChangeOwnPin = async (oldPin,newPin,confirmation) => {
+    if (APP_MODE!=="staff" || String(getCurrentStaff()?.role||"").toUpperCase()!=="STAFF") throw Error("Sign in as Staff to change your PIN.");
+    if (!navigator.onLine) throw Error("Connect to the internet to change your PIN.");
+    if (!/^\d{4}$/.test(oldPin)||!/^\d{4}$/.test(newPin)) throw Error("Enter both 4-digit PINs.");
+    if (oldPin===newPin) throw Error("Choose a different new PIN.");
+    if (newPin!==confirmation) throw Error("New PIN and confirmation do not match.");
+    const result=await callCloudApi("changeOwnPin",{oldPin,newPin});
+    showToast(result.message||"PIN changed successfully.");
+    return result;
+  };
   window.asSettingsSync = async () => {
     if(!navigator.onLine)throw Error("Offline — sync before updating");
     if(document.getElementById("syncNowBtn")?.disabled)throw Error("Sync in progress — try again");
