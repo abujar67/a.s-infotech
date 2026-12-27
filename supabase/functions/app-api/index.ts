@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
 import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
-import { failedLoginDetails } from "./login-model.mjs";
+import { failedLoginDetails, loginDeviceDetails } from "./login-model.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -193,7 +193,7 @@ async function main(req:Request){
       const expiresAt=new Date(Date.now()+(cred.role==="STAFF"?720:SESSION_HOURS)*3600000).toISOString();
       const [sessionResult]=await Promise.all([
         db.from("app_sessions").insert({token_hash:tokenHash,account_id:cred.account_id,role:cred.role,expires_at:expiresAt}),
-        db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||""}})
+        db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||"",...loginDeviceDetails(req.headers)}})
       ]);
       if(sessionResult.error)throw sessionResult.error;
       const loginNotice=()=>telegramNotify("🔐 A.S. INFOTECH\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—"));
@@ -794,7 +794,7 @@ async function main(req:Request){
       const loginActivity:any[]=[],auditHistory:any[]=[];
       for(const row of audit||[]){
         const details=row.details_json||{};
-        if(String(row.action).startsWith("LOGIN_"))loginActivity.push({timestamp:row.created_at,status:row.action==="LOGIN_SUCCESS"?"SUCCESS":"FAILED",staffId:details.staffId||row.actor_account_id||"",staffName:details.staffName||"",mobileNumber:details.mobileNumber||"",role:row.actor_role||"",device:details.userAgent||"",mobileModel:row.action==="LOGIN_FAILED"?String(details.mobileModel||""):"",reason:details.reason||""});
+        if(String(row.action).startsWith("LOGIN_"))loginActivity.push({timestamp:row.created_at,status:row.action==="LOGIN_SUCCESS"?"SUCCESS":"FAILED",staffId:details.staffId||row.actor_account_id||"",staffName:details.staffName||"",mobileNumber:details.mobileNumber||"",role:row.actor_role||"",device:details.userAgent||"",mobileModel:String(details.mobileModel||""),browser:String(details.browser||""),ipAddress:String(details.ipAddress||""),reason:details.reason||""});
         else auditHistory.push({timestamp:row.created_at,action:row.action,recordType:row.collection||"",recordId:row.record_id||"",staffName:row.actor_account_id||"",role:row.actor_role||"",summary:details.summary||""});
       }
       const daily=await loadCollection("dailyClosings"),fund=await loadCollection("weeklyFundEvents");
