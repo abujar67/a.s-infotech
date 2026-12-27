@@ -3943,7 +3943,10 @@ function handleAgentEntrySubmit(e) {
       const priorSettled=priorPayments.reduce((sum,p)=>sum+(normalizeKey(p.type)==="waiver"?Math.max(0,Number(p.waivedAmount??p.amount)||0):Math.max(0,Number(p.amount)||0)),0)+priorCarry.reduce((sum,r)=>sum+(Number(r.paid)||0)+(Number(r.waived)||0),0);
       const previous=Math.max(0,priorWork-priorSettled);
       // Display weekly activity, but the final Due and inclusion are Lifetime Due.
-      return {name:a.name,previous,amount:work,paid,waived,due:Math.max(0,Number(a.dueAmount)||0),include:currentEntries.length>0||payments.length>0||older.length>0||previous>0||a.dueAmount>0};
+      const due=Math.max(0,Number(a.dueAmount)||0);
+      // A rejected/zero-value activity alone must not create an all-zero row.
+      // Any non-zero opening or outstanding Due still keeps the Associate visible.
+      return {name:a.name,previous,amount:work,paid,waived,due,include:[previous,work,paid,waived,due].some(value=>value!==0)};
     }).filter(row=>row.include).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||a.name.localeCompare(b.name));
   }
 
