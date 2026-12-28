@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.37"></script>
+<script src="update-gate.js?v=2.2.38"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -435,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.37";
+ const version="V2.2.38";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -632,18 +632,18 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 /* One compact Glass card: only the staff header is affected, never the login,
    existing footer, bottom navigation or financial/entry layout. */
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile:not(.hidden) {
-  --staff-card-width:clamp(94px,29.5vw,118px);container-type:inline-size;
+  --staff-card-width:clamp(76px,22.5vw,92px);container-type:inline-size;
   display:flex!important;flex:0 0 var(--staff-card-width)!important;width:var(--staff-card-width)!important;
   min-width:var(--staff-card-width)!important;max-width:var(--staff-card-width)!important;
   flex-direction:column!important;justify-content:center!important;align-items:stretch!important;
-  gap:1px!important;padding:3px!important;position:relative!important;box-sizing:border-box!important;
+  gap:1px!important;padding:3px!important;position:relative!important;box-sizing:border-box!important;cursor:default!important;
   background:linear-gradient(145deg,#fff,#e0edff 49%,#b7cdf0)!important;
   border:1px solid #fff!important;border-radius:12px!important;box-shadow:none!important;
 }
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #operatorLogoutAction {
   flex:0 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
   width:100%!important;min-width:0!important;max-width:100%!important;
-  padding:0!important;gap:0!important;border:0!important;border-radius:5px!important;
+  padding:0!important;gap:0!important;border:0!important;border-radius:5px!important;cursor:default!important;
   background:transparent!important;box-shadow:none!important;overflow:visible!important;
 }
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #operatorLogoutAction:before{display:none!important}
@@ -661,7 +661,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 }
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerConnectionBadge{
   display:inline-flex!important;align-items:center!important;gap:2px!important;
-  font:900 clamp(7px,8cqw,8.5px)/1.1 Arial,sans-serif!important;
+  font:900 clamp(7px,7.6cqw,8px)/1.1 Arial,sans-serif!important;
   color:#52667c!important;-webkit-text-fill-color:currentColor!important;letter-spacing:-.2px!important;
   border-left:0;padding-left:0!important;white-space:nowrap!important;
 }
@@ -673,25 +673,15 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncDetails{
   gap:2px!important;min-height:16px!important;justify-content:center!important;
 }
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile :is(#headerSyncStatus,#headerSyncNow){
-  font:900 clamp(6.5px,7.1cqw,7.5px)/1.1 Arial,sans-serif!important;letter-spacing:-.15px!important;
-  white-space:nowrap!important;min-width:0!important;box-sizing:border-box!important;
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  border-radius:4px!important;padding:2px 1px!important;margin:0!important;height:16px!important;min-height:16px!important;max-height:16px!important;
-}
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncStatus{
-  flex:1 1 auto!important;color:#405c79!important;-webkit-text-fill-color:currentColor!important;
-  background:#edf5fe!important;border:1px solid #bfd5ec!important;
+  display:block!important;text-align:center!important;width:100%!important;min-width:0!important;
+  font:900 clamp(6.5px,8cqw,8px)/1.1 Arial,sans-serif!important;letter-spacing:.1px!important;
+  white-space:nowrap!important;box-sizing:border-box!important;padding:1px 0!important;margin:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;color:#405c79!important;-webkit-text-fill-color:currentColor!important;cursor:default!important;
 }
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncStatus[data-state="synced"]{color:#096734!important;background:#e0f7e7!important;border-color:#9bd4aa!important}
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncStatus[data-state="pending"]{color:#935500!important;background:#fff1c9!important;border-color:#e8c681!important}
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncStatus[data-state="failed"]{color:#b11732!important;background:#ffe3e8!important;border-color:#e6a5b1!important}
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncNow{
-  flex:0 0 auto!important;background:linear-gradient(150deg,#39b4f7,#075bb6 70%)!important;
-  border:1px solid #358fd3!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important;cursor:pointer!important;
-}
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncNow:disabled{opacity:.55!important;cursor:default!important}
-html body .app-header #staffProfile :is(#operatorLogoutAction,#headerSyncNow):focus-visible{outline:2px solid #2454b5!important;outline-offset:0!important}
+html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncStatus[data-state="synced"]{color:#096734!important}
+html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncStatus[data-state="pending"]{color:#935500!important}
+html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncStatus[data-state="failed"]{color:#b11732!important}
 </style>
 <style id="staff-settings-flat-tiles">
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-grid{container-type:inline-size}
@@ -768,16 +758,12 @@ html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #en
         </div>
       </div>
       <div id="staffProfile" class="staff-profile hidden">
-        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Staff account" title="Staff account" aria-expanded="false">
+        <div id="operatorLogoutAction" class="operator-logout-action">
           <img id="operatorPhoto" class="operator-photo hidden" alt="" />
           <span id="staffAvatarInitials" class="staff-avatar-initials hidden" aria-hidden="true"></span>
           <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small><span class="header-connection-row"><small id="headerConnectionBadge" data-connection="unknown" title="Device network connection">CHECK</small></span></span>
-        </button>
-        <div id="headerSyncDetails" class="header-sync-details"><span id="headerSyncStatus" data-state="unknown" role="status" aria-live="polite">CHECK</span><button type="button" id="headerSyncNow" title="Sync saved work now" aria-label="Sync saved work now">SYNC NOW</button></div>
-        <div id="accountMenu" class="account-menu hidden">
-          <div class="account-menu-user"><strong id="accountMenuName"></strong><small id="accountMenuRole"></small></div>
-          <button id="accountMenuLogout" type="button">Logout</button>
         </div>
+        <div id="headerSyncDetails" class="header-sync-details"><span id="headerSyncStatus" data-state="unknown" role="status" aria-live="polite">CHECK</span></div>
       </div>
     </header>
 
@@ -1233,12 +1219,12 @@ html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #en
 </script>
 
 
-<script src="background-sync.js?v=2.2.37"></script>
-<script src="script.js?v=2.2.37"></script>
+<script src="background-sync.js?v=2.2.38"></script>
+<script src="script.js?v=2.2.38"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.37-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.38-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1551,7 +1537,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if(!navigator.onLine){status.textContent="Connect to the internet to change PIN.";status.style.color="#b42318";}
     requestAnimationFrame(fit);
   }
-  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="logout"){document.getElementById("accountMenuLogout")?.click();}});
+  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="logout"){window.asStaffLogout?.();}});
   window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);
   ["online","offline"].forEach(x=>window.addEventListener(x,()=>{if(mode==="health"&&!panel.classList.contains("hidden"))health()}));
   profile();
@@ -1564,8 +1550,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   const logout=document.getElementById("adminSettingsLogout");
   if(refresh) refresh.addEventListener("click",function(){window.location.reload();});
   if(logout) logout.addEventListener("click",function(){
-    const action=document.getElementById("accountMenuLogout");
-    if(action) action.click();
+    window.asStaffLogout?.();
   });
 })();
 </script>
