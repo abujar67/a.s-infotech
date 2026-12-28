@@ -3690,12 +3690,23 @@ function handleAgentEntrySubmit(e) {
     const week=weeklyDateRange(todayDateKey());
     const row=getWeeklyAssociateHistoryRows([s],statsMap,readJSON(STORAGE_KEYS.PAYMENTS,[]),week,currentAssociateCarry())[0]||
       {executed:0,rejected:0,previous:0,amount:0,paid:0,waived:0,due:Math.max(0,Number(s.dueAmount)||0)};
+    // Express the actual change in outstanding balance: negative settlements
+    // use subtraction, while overpayments cannot create a negative total due.
+    const delta=Math.round((row.due-row.previous)*100)/100;
+    const count=n=>String(Number(n)||0).padStart(2,"0");
+    const colored=(value,kind,asCount=false)=>{
+      const n=Number(value)||0;
+      const palette={due:"#ff1738",executed:"#159447",rejected:"#ff1738",amount:"#1672e8",paid:"#159447",waived:"#b88600"};
+      const ink=n===0?"#000000":palette[kind]||"#000000";
+      return '<strong style="color:'+ink+'!important;-webkit-text-fill-color:'+ink+'!important">'+(asCount?count(n):formatMoney(n))+'</strong>';
+    };
     box.classList.remove("hidden");
     box.innerHTML = `
-      <div><strong>${escapeHtml(s.name)}</strong> &bull; P.Due: <strong>${formatMoney(row.previous)}</strong></div>
-      <div>Week Total: ${row.executed+row.rejected} | EXE: ${row.executed} | REJ: ${row.rejected}</div>
-      <div>Amt: <strong>${formatMoney(row.amount)}</strong> | Paid: <strong>${formatMoney(row.paid)}</strong> | Waive: <strong>${formatMoney(row.waived)}</strong></div>
-      <div>T.Due: <strong class="due-highlight">${formatMoney(row.due)}</strong></div>
+      <div class="weekly-snapshot-line weekly-snapshot-name"><strong>${escapeHtml(s.name)}</strong></div>
+      <div class="weekly-snapshot-line">Previous Due: ${colored(row.previous,"due")}</div>
+      <div class="weekly-snapshot-line">Total: ${count(row.executed+row.rejected)} &bull; EXE: ${colored(row.executed,"executed",true)} &bull; REJ: ${colored(row.rejected,"rejected",true)}</div>
+      <div class="weekly-snapshot-line">Amt: ${colored(row.amount,"amount")} &bull; Paid: ${colored(row.paid,"paid")} &bull; Waive: ${colored(row.waived,"waived")}</div>
+      <div class="weekly-snapshot-line">Total Due: ${colored(row.previous,"due")} ${delta<0?"−":"+"} ${colored(Math.abs(delta),"due")} = ${colored(row.due,"due")}</div>
     `;
     const waiveAction = document.getElementById("payAgentWaiveAction");
     if (waiveAction) waiveAction.innerHTML = "";

@@ -21,7 +21,7 @@ html.as-update-login #mainApp,html.as-update-login #bottomNav,html.as-update-log
 #mandatoryUpdateGate .update-button{width:100%;min-height:45px;border:1px solid #74abe0;border-radius:12px;background:linear-gradient(145deg,#1ca0e6,#075ab7);box-shadow:none;color:#fff;font:900 14px/1.2 Arial,sans-serif;cursor:pointer}
 #mandatoryUpdateGate .update-button:disabled{opacity:.65;cursor:wait}
 </style>
-<script src="update-gate.js?v=2.2.31"></script>
+<script src="update-gate.js?v=2.2.32"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -461,7 +461,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.31";
+ const version="V2.2.32";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -568,6 +568,14 @@ html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList .payment-t
   white-space:nowrap!important;
   font-variant-numeric:tabular-nums!important;
 }
+</style>
+<style id="payment-selected-week-centered-v2232">
+/* Only the five summary lines change; the existing card/table stay intact. */
+html body #mainApp#mainApp #tabPayment#tabPayment #payAgentSnapshot:not(.hidden)>.weekly-snapshot-line{
+  text-align:center!important;font-size:clamp(9px,3vw,12px)!important;line-height:1.13!important;
+  margin:0!important;padding:0!important;white-space:normal!important;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box;
+}
+html body #mainApp#mainApp #tabPayment#tabPayment #payAgentSnapshot:not(.hidden)>.weekly-snapshot-name{font-weight:900!important}
 </style>
 <style id="payment-eight-column-v2230">
 /* Keep the existing vertically scrolling body and fixed footer; only column sizing/ink changes. */
@@ -1243,11 +1251,11 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 </script>
 
 
-<script src="script.js?v=2.2.31"></script>
+<script src="script.js?v=2.2.32"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.31-mandatory-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.32-mandatory-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1491,7 +1499,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.31";let mode="",token=0;
+  const current="2.2.32";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){

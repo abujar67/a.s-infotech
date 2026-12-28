@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.31"), name + ": release not updated");
+  check(source.includes("V2.2.32"), name + ": release not updated");
 }
 for(const group of ["agentWorkChips","bankWorkChips"]){
  const part=html.match(new RegExp('<div class="chips-group" id="'+group+'">([\\s\\S]*?)<\\/div>'))?.[1]||"";
@@ -81,10 +81,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.31-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.32-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + {"style.css":"2.2.27","ui-refresh.css":"2.2.27","crystal.css":"2.2.7","deep-crystal.css":"2.2.7","mobile-login-nav.css":"2.2.27","entry-scroll-fit.js":"2.2.27","script.js":"2.2.31"}[asset]), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + {"style.css":"2.2.27","ui-refresh.css":"2.2.27","crystal.css":"2.2.7","deep-crystal.css":"2.2.7","mobile-login-nav.css":"2.2.27","entry-scroll-fit.js":"2.2.27","script.js":"2.2.32"}[asset]), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -396,13 +396,18 @@ const scopedSnapshotFn=vm.runInNewContext(extract("renderPaymentSnapshot")+"\nre
  readJSON:()=>currentPayments,STORAGE_KEYS:{PAYMENTS:"payments"},
  formatMoney:n=>"₹"+n,escapeHtml:s=>s
 });
+const cardText=()=>card.innerHTML.replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
 scopedSnapshotFn();
-check(!card.innerHTML.includes("Rate:")&&card.innerHTML.includes("P.Due: <strong>₹0</strong>")&&card.innerHTML.includes("Week Total: 4 | EXE: 4 | REJ: 0")&&card.innerHTML.includes("Amt: <strong>₹1000</strong>")&&card.innerHTML.includes("Paid: <strong>₹100</strong>")&&card.innerHTML.includes("T.Due: <strong class=\"due-highlight\">₹900</strong>")&&amountField.value==="900","Selected card mixes lifetime and weekly activity or changes total payable");
+check(!cardText().includes("Rate:")&&cardText().includes("Previous Due: ₹0")&&cardText().includes("Total: 04 &bull; EXE: 04 &bull; REJ: 00")&&cardText().includes("Amt: ₹1000 &bull; Paid: ₹100 &bull; Waive: ₹0")&&cardText().includes("Total Due: ₹0 + ₹900 = ₹900")&&amountField.value==="900"&&(card.innerHTML.match(/class="weekly-snapshot-line/g)||[]).length===5,"Selected card mixes lifetime and weekly activity or changes total payable");
 currentSnapshot={...snapshotFixture,entries:[{dateKey:"2027-01-02",status:"Executed"},{dateKey:"2027-01-04",status:"Executed"}],carry:[{dateKey:"2026-12-28",executed:2,paid:100,waived:50}],dueAmount:500};
 currentWeek={start:"2027-01-04",end:"2027-01-10"};
 currentPayments=[historyPayment("2027-01-02","payment",200,{bankName:"Fixture Bank",branchName:"Fixture Branch"}),historyPayment("2027-01-04","payment",150,{bankName:"Fixture Bank",branchName:"Fixture Branch"})];
 scopedSnapshotFn();
-check(card.innerHTML.includes("Week Total: 1 | EXE: 1 | REJ: 0")&&card.innerHTML.includes("P.Due: <strong>₹400</strong>")&&card.innerHTML.includes("Amt: <strong>₹250</strong>")&&card.innerHTML.includes("Paid: <strong>₹150</strong>")&&card.innerHTML.includes("T.Due: <strong class=\"due-highlight\">₹500</strong>")&&amountField.value==="500","Previous Due not reconciled between card and table");
+check(cardText().includes("Total: 01 &bull; EXE: 01 &bull; REJ: 00")&&cardText().includes("Previous Due: ₹400")&&cardText().includes("Amt: ₹250 &bull; Paid: ₹150")&&cardText().includes("Total Due: ₹400 + ₹100 = ₹500")&&amountField.value==="500","Previous Due not reconciled between card and table");
+currentSnapshot={...currentSnapshot,dueAmount:100};currentPayments=[...currentPayments.slice(0,1),historyPayment("2027-01-04","payment",550,{bankName:"Fixture Bank",branchName:"Fixture Branch"})];
+scopedSnapshotFn();
+check(cardText().includes("Total Due: ₹400 − ₹300 = ₹100")&&amountField.value==="100","Older due settlement must subtract from opening balance");
+check(card.innerHTML.includes("color:#ff1738!important")&&card.innerHTML.includes("color:#159447!important")&&card.innerHTML.includes("color:#1672e8!important")&&card.innerHTML.includes("color:#000000!important")&&html.includes("payment-selected-week-centered-v2232"),"Snapshot color or centered layout missing");
 
 
 const colorCell=vm.runInNewContext(extract("weeklyPaymentValueCell")+"\nweeklyPaymentValueCell;",{formatMoney:n=>"₹"+n});
@@ -486,7 +491,7 @@ if(colorBrowser){
 
 // Open the actual Staff shell as a returning old installation. Network lookup
 // is mocked to the current release; no production session/data is accessed.
-    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.31"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
+    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.32"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
     const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const popup=document.getElementById("mandatoryUpdateGate"),container=document.querySelector(".app-container"),title=document.getElementById("mandatoryUpdateTitle"),b=document.getElementById("mandatoryUpdateButton");document.body.setAttribute("data-update-gate",document.documentElement.classList.contains("as-update-lock")&&!popup.hidden&&container.inert&&title.textContent==="UPDATE REQUIRED"&&b.textContent==="UPDATE NOW"?"PASS":"FAIL");},100));<\/script>';
     const legacyGateFile=path.join(tmp,"legacy-update.html");fs.writeFileSync(legacyGateFile,html.replace("<head>","<head>"+startupHead+legacyGateHead).replace("</body>",legacyGateCheck+"</body>"));
     const legacyGateBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--virtual-time-budget=1500","--user-data-dir="+path.join(tmp,"legacy-gate-profile"),"--dump-dom",pathToFileURL(legacyGateFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
@@ -608,37 +613,37 @@ function gateFixture(seed={},online=false){
  return {w,values,classes,loads,env};
 }
 const freshGate=gateFixture();const policy=freshGate.w.asMandatoryUpdate.policy;
-check(!policy("2.2.31","","","",false).locked,"Fresh installation wrongly blocked");
-check(policy("2.2.31","","","",true).locked,"Legacy installation not detected");
-check(policy("2.2.31","2.2.18","","",true).required==="2.2.31","Older accepted version not gated");
-check(policy("2.2.31","2.2.18","2.2.31","2.2.31",true).completed,"Verified loaded update not acknowledged");
-check(policy("2.2.18","2.2.17","2.2.31","2.2.31",true).locked,"Stale reload bypassed newer required version");
-check(policy("2.2.31","2.2.32","","",true).required==="2.2.32","Downgrade of accepted shell not blocked");
-check(policy("2.2.31","2.2.18","2.2.32","2.2.31",true).locked,"Previously known newer required release incorrectly cleared");
+check(!policy("2.2.32","","","",false).locked,"Fresh installation wrongly blocked");
+check(policy("2.2.32","","","",true).locked,"Legacy installation not detected");
+check(policy("2.2.32","2.2.18","","",true).required==="2.2.32","Older accepted version not gated");
+check(policy("2.2.32","2.2.18","2.2.32","2.2.32",true).completed,"Verified loaded update not acknowledged");
+check(policy("2.2.18","2.2.17","2.2.32","2.2.32",true).locked,"Stale reload bypassed newer required version");
+check(policy("2.2.32","2.2.33","","",true).required==="2.2.33","Downgrade of accepted shell not blocked");
+check(policy("2.2.32","2.2.18","2.2.33","2.2.32",true).locked,"Previously known newer required release incorrectly cleared");
 const existingGate=gateFixture({as_login_cache_profile_v1:"{}",as_entries:"[]"},false);
-check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.31","Returning legacy shortcut not locked on first screen");
+check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.32","Returning legacy shortcut not locked on first screen");
 const failedUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 failedUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
 let gateSyncCalls=0;
 failedUpdate.w.asSettingsSync=async()=>{gateSyncCalls++;throw Error("Unexpected end of JSON input")};
-await failedUpdate.w.asMandatoryUpdate.request("2.2.31");
-check(failedUpdate.loads.length===1&&failedUpdate.values.get("as_staff_update_requested_v1")==="2.2.31"&&failedUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&failedUpdate.values.get("as_cloud_sync_pending")==="1"&&failedUpdate.values.get("as_entries")==="saved records"&&failedUpdate.values.get("as_payments")==="saved payments"&&gateSyncCalls===0,"Failed sync blocked a data-preserving update or touched local work");
+await failedUpdate.w.asMandatoryUpdate.request("2.2.32");
+check(failedUpdate.loads.length===1&&failedUpdate.values.get("as_staff_update_requested_v1")==="2.2.32"&&failedUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&failedUpdate.values.get("as_cloud_sync_pending")==="1"&&failedUpdate.values.get("as_entries")==="saved records"&&failedUpdate.values.get("as_payments")==="saved payments"&&gateSyncCalls===0,"Failed sync blocked a data-preserving update or touched local work");
 const safeUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 safeUpdate.w.asUpdateSafety=async()=>({needsSync:false,authenticated:true});
-await safeUpdate.w.asMandatoryUpdate.request("2.2.31");
-check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.31"&&safeUpdate.values.get("as_payments")==="saved payments"&&!safeUpdate.values.get("as_staff_update_preserve_pending_v1"),"Safe update did not preserve same path and saved data");
+await safeUpdate.w.asMandatoryUpdate.request("2.2.32");
+check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.32"&&safeUpdate.values.get("as_payments")==="saved payments"&&!safeUpdate.values.get("as_staff_update_preserve_pending_v1"),"Safe update did not preserve same path and saved data");
 const noAuthUpdate=gateFixture({as_entries:"saved"},true);
 noAuthUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:false});
-await noAuthUpdate.w.asMandatoryUpdate.request("2.2.31");
+await noAuthUpdate.w.asMandatoryUpdate.request("2.2.32");
 check(noAuthUpdate.loads.length===1&&noAuthUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&noAuthUpdate.values.get("as_entries")==="saved","Pending unauthenticated device cannot install a safe update");
 const failedProtection=gateFixture({as_entries:"saved"},true);
 failedProtection.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
 const originalPut=failedProtection.env.localStorage.setItem;
 failedProtection.env.localStorage.setItem=(k,v)=>{if(k==="as_staff_update_preserve_pending_v1")throw Error("storage unavailable");originalPut(k,v)};
-await failedProtection.w.asMandatoryUpdate.request("2.2.31");
+await failedProtection.w.asMandatoryUpdate.request("2.2.32");
 check(failedProtection.loads.length===0&&failedProtection.values.get("as_entries")==="saved","Update reloaded without protecting pending records");
 check(js.includes('localStorage.getItem("as_staff_update_preserve_pending_v1")==="1"')&&js.includes('Photo is saved on this device.')&&js.includes('!result.fileId||!result.url'),"Recovery cache guard or BGL confirmation guard missing");
-check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.31"),"Update gate shell/unknown-offline safety/cache missing");
+check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.32"),"Update gate shell/unknown-offline safety/cache missing");
 check(js.includes("window.asUpdateSafety=async")&&js.includes('window.dispatchEvent(new Event("as:staff-auth-ready"))'),"Pending data safety and sign-in recovery missing");
 
 const bglCurrent=vm.runInNewContext('const BGL_UPLOAD_START="2026-12-28T10:04:48.000Z";'+extract("bglQueueIsCurrent")+"\nbglQueueIsCurrent;");
@@ -649,5 +654,5 @@ await import("./verify-staff-sync.mjs");
 await import("./verify-admin-security.mjs");
 await import("./verify-login-model.mjs");
 
-console.log("V2.2.31 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.32 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
