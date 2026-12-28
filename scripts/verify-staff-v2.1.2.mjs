@@ -333,7 +333,7 @@ check(sw.includes("./staff.html")&&sw.includes("manifest.json?v=2.2.8"),"Offline
 check(html.includes('payment-weekly-column-alignment-v226')&&html.includes('payment-weekly-column-sync-v226'),"Pinned weekly payment total alignment missing");
 check(html.includes('const shortLabels=["EXE","REJ","TOT"]')&&html.includes("reportEntryDateKey(e)"),"Report labels/date normalization differ");
 const gate=read("www/update-gate.js");
-check(gate.includes('next.searchParams.set("appv"')&&gate.includes('worker.addEventListener("statechange"')&&gate.includes("await window.asSettingsSync()")&&html.includes("window.asMandatoryUpdate.request(v)"),"Safe installed-app refresh missing");
+check(gate.includes('next.searchParams.set("appv"')&&gate.includes('worker.addEventListener("statechange"')&&gate.includes('put("as_staff_update_preserve_pending_v1","1")')&&html.includes("window.asMandatoryUpdate.request(v)"),"Safe installed-app refresh missing");
 for(const file of ["shortcut-48.png","shortcut-192.png","shortcut-512.png"]){check(fs.existsSync("www/"+file), "Launcher icon absent: "+file);}
 
 
