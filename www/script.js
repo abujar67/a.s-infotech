@@ -262,6 +262,44 @@
     }
   }
 
+  // A browser service worker cannot read localStorage. Mirror only the exact
+  // pending IDs, preserving the original local records and BGL IndexedDB blobs.
+  let backgroundMirrorTask=Promise.resolve(),backgroundSuspended=false;
+  function queueStaffBackgroundRetry(){
+    if(backgroundSuspended||APP_MODE!=="staff"||!window.AsStaffBackgroundSync||!("SyncManager" in window)||!navigator.serviceWorker)return Promise.resolve(false);
+    const run=async()=>{
+      try{
+        if(backgroundSuspended)return false;
+        const api=window.AsStaffBackgroundSync,profile=getCurrentStaff(),token=cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
+        const registration=await navigator.serviceWorker.getRegistration();
+        if(!registration?.sync||!registration.active)return false;
+        if(backgroundSuspended)return false;
+        if(!profile?.id||!token){await api.clearJob();return false;}
+        if(getCurrentStaff()?.id!==profile.id||cloudSessionStorage.getItem(CLOUD_SESSION_KEY)!==token)return false;
+        const records=readJSON(STORAGE_KEYS.ENTRIES,[]),pending=pendingStaffEntryIds(records,readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]),profile);
+        const entries=records.filter(r=>pending.has(String(r.id)));
+        const paymentIds=new Set(scopedPendingPaymentIds(profile));
+        const payments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>paymentIds.has(String(p.id))&&staffOwnsPendingRecord(p,profile));
+        const queued=new Set(readJSON("as_staff_pending_bgl_ids_v1",[]).map(String));
+        const bglIds=records.filter(r=>r.type==="bgl"&&queued.has(String(r.id))&&staffOwnsPendingRecord(r,profile)&&
+          normalizeKey(r.bankName||r.bank)===normalizeKey(profile.bankName||profile.bank)&&normalizeKey(r.branchName||r.branch).replace(/\s+branch$/i,"")===normalizeKey(profile.branchName||profile.branch).replace(/\s+branch$/i,"")).map(r=>String(r.id));
+        if(!entries.length&&!payments.length&&!bglIds.length){await api.clearJob();return false;}
+        await api.saveJob({revision:String(Date.now())+":"+Math.random().toString(36).slice(2),scope:syncOwnerScope(profile),token,entries,payments,bglIds});
+        if(backgroundSuspended)return false;
+        // Browser may decline or defer the wake; the foreground path remains.
+        await registration.sync.register(api.TAG);
+        return true;
+      }catch{return false;}
+    };
+    backgroundMirrorTask=backgroundMirrorTask.catch(()=>false).then(run);
+    return backgroundMirrorTask;
+  }
+  async function clearStaffBackgroundRetry(){
+    backgroundSuspended=true;
+    await backgroundMirrorTask.catch(()=>false);
+    if(window.AsStaffBackgroundSync&&"SyncManager" in window)await window.AsStaffBackgroundSync.clearJob();
+  }
+
   const CLOUD_RETRY_AT_KEY = "as_cloud_sync_retry_at";
   const CLOUD_RETRY_COUNT_KEY = "as_cloud_sync_retry_count";
   function cloudRetryDelay(error) {
@@ -277,6 +315,7 @@
     if (!cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
     scheduleSyncIndicator();
+    queueStaffBackgroundRetry();
     if (!navigator.onLine) return;
     const wait = Math.max(delay, Number(localStorage.getItem(CLOUD_RETRY_AT_KEY) || 0) - Date.now(), 0);
     if (cloudAutoSyncTimer) window.clearTimeout(cloudAutoSyncTimer);
@@ -528,6 +567,7 @@
     }
     if (!response.ok || !result || result.success !== true) {
       if (action !== "login" && response.status === 401 && APP_MODE === "staff") {
+        await clearStaffBackgroundRetry().catch(()=>{});
         cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
         staffDataLoadedForSession = false;
@@ -1796,6 +1836,7 @@
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const result = await callCloudApi("login", null, { pin });
       cloudSessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
+      backgroundSuspended=false;
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
@@ -1913,6 +1954,7 @@
       scheduleSyncIndicator();
       loginCompleted = true;
       window.dispatchEvent(new Event("as:staff-auth-ready"));
+      queueStaffBackgroundRetry();
     } catch (error) {
       cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
@@ -1937,6 +1979,7 @@
         const message="Pending work may not have reached the cloud.\nEntry: "+status.entries+"  Payment: "+status.payments+"  BGL: "+(status.bgl??"Unknown")+"\nCancel to stay and sync first. OK to log out anyway (local data stays saved).";
         if(!window.confirm(message))return;
       }
+      try{await clearStaffBackgroundRetry();}catch{backgroundSuspended=false;showToast("Cannot safely stop background sync yet. Retry logout.","error");return;}
       try { await callCloudApi("logout"); } catch (error) { console.warn("Supabase logout request failed:", error); }
       cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
@@ -2186,7 +2229,7 @@ function confirmDuplicateEntryBeforeSave(entry, entries, formId) {
   return true;
 }
 
-function handleAgentEntrySubmit(e) {
+async function handleAgentEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
@@ -2260,10 +2303,11 @@ function handleAgentEntrySubmit(e) {
 
     updateCounters();
     populateAgentDatalist();
+    await backgroundMirrorTask;
     showToast("Associate Entry saved on this device · Pending Cloud Sync.");
   }
 
-  function handleBankEntrySubmit(e) {
+  async function handleBankEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
@@ -2318,12 +2362,13 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("formBankEntry").reset();
     clearWorkChips("bankWorkChips");
     updateCounters();
+    await backgroundMirrorTask;
     showToast("Bank Entry saved on this device · Pending Cloud Sync.");
   }
 
   let currentBglSlipName = "";
   let currentBglSlipFile = null;
-  let currentBglSlipLoading = false;
+  let currentBglSlipLoading = false,bglSubmitBusy=false;
 
   function handleBglFileChange(e) {
     const file = e.target.files && e.target.files[0];
@@ -2464,7 +2509,7 @@ function handleAgentEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
-    if (currentBglSlipLoading) {
+    if (currentBglSlipLoading||bglSubmitBusy) {
       showToast("Wait for the BGL slip to finish loading before submitting.", "error");
       return;
     }
@@ -2512,31 +2557,34 @@ function handleAgentEntrySubmit(e) {
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formBglEntry")) return;
+    bglSubmitBusy=true;
     try {
       // Persist the original binary Blob in IndexedDB before saving the entry.
       await putBglQueueItem({ id: entry.id, file: currentBglSlipFile, name: currentBglSlipName, mimeType: currentBglSlipFile.type, queuedAt: new Date().toISOString() });
     } catch (err) {
+      bglSubmitBusy=false;
       showToast("Could not save the slip in the offline queue. Entry was not saved: " + String(err.message || err), "error");
       return;
     }
-    entries.unshift(entry);
+    const latestEntries=readJSON(STORAGE_KEYS.ENTRIES,[]);latestEntries.unshift(entry);
     try {
-      writeJSON(STORAGE_KEYS.ENTRIES, entries);
+      writeJSON(STORAGE_KEYS.ENTRIES, latestEntries);
     } catch (err) {
+      bglSubmitBusy=false;
       showToast(`Could not save BGL entry: ${err && err.message ? err.message : String(err)}`, "error");
       return;
     }
 
-    // Upload is attempted only after the metadata entry is committed to Supabase.
-    try { await syncAppData({ silent: true }); await processBglUploadQueue(); }
-    catch (_) { /* IndexedDB keeps the original Blob for a later retry. */ }
     document.getElementById("formBglEntry").reset();
     currentBglSlipName = "";
     currentBglSlipFile = null;
     currentBglSlipLoading = false;
     document.getElementById("bglSlipPreview").classList.add("hidden");
     updateCounters();
+    await backgroundMirrorTask;
+    bglSubmitBusy=false;
     showToast("BGL Entry saved on this device · Pending Cloud Sync.");
+    syncAppData({silent:true}).catch(()=>{});
   }
 
   function updateExpenseTotal() {
@@ -2547,7 +2595,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("expenseTotalAmount").textContent = formatMoney(values.reduce((sum, value) => sum + value, 0));
   }
 
-  function handleExpenseEntrySubmit(e) {
+  async function handleExpenseEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
@@ -2604,6 +2652,7 @@ function handleAgentEntrySubmit(e) {
     });
     updateExpenseTotal();
     updateCounters();
+    await backgroundMirrorTask;
     showToast("Expenses saved on this device · Pending Cloud Sync.");
   }
 
@@ -4224,7 +4273,7 @@ function handleAgentEntrySubmit(e) {
 
 
 
-  function handlePaymentSubmit(e) {
+  async function handlePaymentSubmit(e) {
     e.preventDefault();
     if (paymentSubmitLocked) return;
     const staff = getCurrentStaff();
@@ -4285,6 +4334,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("payAmount").value = "";
     refreshAllViews();
     if(submitButton)submitButton.textContent="Pending Sync…";
+    await backgroundMirrorTask;
     showToast("Payment saved on this device · Pending Cloud Sync.");
     window.setTimeout(() => {
       paymentSubmitLocked = false;
@@ -4461,7 +4511,7 @@ function handleAgentEntrySubmit(e) {
   // Auto update may restart the shell only once every write and visible draft
   // is safe. A failed/pending durable queue is protected separately.
   function autoUpdateUiReady() {
-    if(document.hidden||activeSyncTask||cloudAutoSyncInFlight||bglQueueWorkerRunning||cloudSharedRefreshInFlight||logoutCheckInFlight||paymentSubmitLocked||currentBglSlipLoading||currentBglSlipFile)return false;
+    if(document.hidden||activeSyncTask||cloudAutoSyncInFlight||bglQueueWorkerRunning||cloudSharedRefreshInFlight||logoutCheckInFlight||paymentSubmitLocked||currentBglSlipLoading||bglSubmitBusy||currentBglSlipFile)return false;
     if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#loginForm[aria-busy='true'],#staffSettingsDetail form"))return false;
     const focused=document.activeElement;
     if(focused?.matches("input,textarea,select,[contenteditable='true']")&&!(focused.id==="loginPin"&&!focused.value))return false;
@@ -4502,7 +4552,7 @@ function handleAgentEntrySubmit(e) {
   };
   async function syncAppData(options = {}) {
     if(activeSyncTask)return activeSyncTask;
-    activeSyncTask=Promise.resolve().then(()=>performStaffSync(options));
+    activeSyncTask=Promise.resolve().then(()=>navigator.locks&&window.AsStaffBackgroundSync?navigator.locks.request(window.AsStaffBackgroundSync.LOCK,()=>performStaffSync(options)):performStaffSync(options));
     scheduleSyncIndicator();
     try{return await activeSyncTask;}
     finally{activeSyncTask=null;scheduleSyncIndicator();}
@@ -4553,6 +4603,7 @@ function handleAgentEntrySubmit(e) {
         const remaining=await staffSyncSummary(currentUser);
         if(!remaining.hasWork&&remaining.known)localStorage.removeItem("as_staff_update_preserve_pending_v1");
       }
+      await queueStaffBackgroundRetry();
       if(!silent&&!paymentsConfirmed)showToast("Data saved to Supabase cloud.");
     }catch(error){
       if(String(error.message||"").toLowerCase().includes("session has expired")){
@@ -4668,6 +4719,12 @@ function handleAgentEntrySubmit(e) {
       sessionStorage.removeItem("as_refresh_to_first_page");
       switchMainTab("dashboard");
     }
+    // Register already durable pending work whenever the app starts or is minimized.
+    queueStaffBackgroundRetry();
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)queueStaffBackgroundRetry();});
+    navigator.serviceWorker?.ready?.then(()=>queueStaffBackgroundRetry()).catch(()=>{});
+    navigator.serviceWorker?.addEventListener("controllerchange",()=>queueStaffBackgroundRetry());
+    navigator.serviceWorker?.addEventListener("message",e=>{if(e.data?.type==="as-staff-background-confirmed"&&navigator.onLine&&getCurrentStaff()?.id)queueCloudAutoSync(100);});
     // Resume any offline changes as soon as the connection returns.
     window.addEventListener("online", () => {
       scheduleSyncIndicator();
