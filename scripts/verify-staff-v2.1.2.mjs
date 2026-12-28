@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.23"), name + ": release not updated");
+  check(source.includes("V2.2.24"), name + ": release not updated");
 }
 for(const group of ["agentWorkChips","bankWorkChips"]){
  const part=html.match(new RegExp('<div class="chips-group" id="'+group+'">([\\s\\S]*?)<\\/div>'))?.[1]||"";
@@ -70,10 +70,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.23-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.24-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" || asset === "mobile-login-nav.css" || asset === "script.js" ? "2.2.23" : asset === "style.css" ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" || asset === "mobile-login-nav.css" || asset === "script.js" ? "2.2.24" : asset === "style.css" ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -399,7 +399,7 @@ if(colorBrowser){
 // transparent inactive glass, no circular backing, gold active ink, and no
 // overflow or geometry change as the selection moves through all five tabs.
     const dockMarkup=html.match(/<nav id="bottomNav"[^>]*>[\s\S]*?<\/nav>/)[0].replace('class="bottom-nav hidden"','class="bottom-nav"');
-    const dockScript='<script>window.addEventListener("load",()=>{const n=document.getElementById("bottomNav"),b=[...n.querySelectorAll(".nav-item:not(#staffRecordsNavProxy)")],bad=[];const color=["rgb(7, 90, 168)","rgb(112, 53, 164)","rgb(8, 117, 61)","rgb(166, 83, 8)","rgb(170, 41, 67)"],gold="rgb(255, 229, 139)";const expected=["dashboard","due","entry","payment","settings"];for(const width of [288,320,360,390,430,640]){n.style.setProperty("width",width+"px","important");let reference=null;for(let selected=0;selected<5;selected++){b.forEach((e,i)=>e.classList.toggle("active",i===selected));const r=n.getBoundingClientRect(),g=b.map(e=>e.getBoundingClientRect()),nc=getComputedStyle(n);if(!reference)reference=[r.width,r.height,...g.map(x=>x.width),...g.map(x=>x.height)];const now=[r.width,r.height,...g.map(x=>x.width),...g.map(x=>x.height)];if(b.length!==5||b.some((e,i)=>e.dataset.tab!==expected[i])||r.height<=0||!nc.backgroundImage.includes("linear-gradient")||nc.boxShadow==="none"||now.some((v,i)=>Math.abs(v-reference[i])>.5)||g.some((x,i)=>Math.abs(x.width-g[0].width)>.5||x.height!==54||x.left<r.left-1||x.right>r.right+1||(i>0&&x.left<g[i-1].right-.5)))bad.push([width,selected,"geometry",now,reference]);b.forEach((e,i)=>{const s=getComputedStyle(e),label=e.querySelector(".nav-label"),ls=getComputedStyle(label),icon=e.querySelector(".nav-icon"),is=getComputedStyle(icon),svg=icon.querySelector("svg"),path=svg.querySelector("path"),ps=getComputedStyle(path),active=i===selected,ink=active?gold:color[i];if(ls.color!==ink||ls.webkitTextFillColor!==ink||ps.fill!==ink||is.backgroundImage!=="none"||is.backgroundColor!=="rgba(0, 0, 0, 0)"||is.borderTopWidth!=="0px"||getComputedStyle(svg).width!=="24px"||label.scrollWidth>e.clientWidth||(!active&&(s.backgroundImage!=="none"||s.backgroundColor!=="rgba(0, 0, 0, 0)"||s.borderTopColor!=="rgba(0, 0, 0, 0)"))||(active&&(!s.backgroundImage.includes("linear-gradient")||s.boxShadow==="none")))bad.push([width,selected,i,ls.color,ls.webkitTextFillColor,ps.fill,is.backgroundImage,is.backgroundColor,is.borderTopWidth,s.backgroundImage,s.backgroundColor,s.borderTopColor,s.boxShadow,label.scrollWidth,e.clientWidth]);});}}n.classList.add("hidden");if(getComputedStyle(n).display!=="none")bad.push("hidden nav visible");document.querySelector("#result").textContent=bad.length?JSON.stringify(bad):"PASS";});<\/script>';
+    const dockScript='<script>window.addEventListener("load",()=>{const n=document.getElementById("bottomNav"),b=[...n.querySelectorAll(".nav-item:not(#staffRecordsNavProxy)")],bad=[];const color=["rgb(7, 90, 168)","rgb(112, 53, 164)","rgb(8, 117, 61)","rgb(166, 83, 8)","rgb(170, 41, 67)"],gold="rgb(255, 229, 139)";const expected=["dashboard","due","entry","payment","settings"];for(const width of [288,320,360,390,430,640]){n.style.setProperty("width",width+"px","important");let reference=null;for(let selected=0;selected<5;selected++){b.forEach((e,i)=>e.classList.toggle("active",i===selected));const r=n.getBoundingClientRect(),g=b.map(e=>e.getBoundingClientRect()),nc=getComputedStyle(n);if(!reference)reference=[r.width,r.height,...g.map(x=>x.width),...g.map(x=>x.height)];const now=[r.width,r.height,...g.map(x=>x.width),...g.map(x=>x.height)];if(b.length!==5||b.some((e,i)=>e.dataset.tab!==expected[i])||r.height<=0||!nc.backgroundImage.includes("linear-gradient")||nc.boxShadow==="none"||now.some((v,i)=>Math.abs(v-reference[i])>.5)||g.some((x,i)=>Math.abs(x.width-g[0].width)>.5||x.height!==54||x.left<r.left-1||x.right>r.right+1||(i>0&&x.left<g[i-1].right-.5)))bad.push([width,selected,"geometry",now,reference]);b.forEach((e,i)=>{const s=getComputedStyle(e),label=e.querySelector(".nav-label"),ls=getComputedStyle(label),icon=e.querySelector(".nav-icon"),is=getComputedStyle(icon),svg=icon.querySelector("svg"),path=svg.querySelector("path"),ps=getComputedStyle(path),active=i===selected,ink=active?gold:color[i];if(ls.color!==ink||ls.webkitTextFillColor!==ink||ps.fill!==ink||is.backgroundImage!=="none"||is.backgroundColor!=="rgba(0, 0, 0, 0)"||is.borderTopWidth!=="0px"||getComputedStyle(svg).width!=="24px"||label.scrollWidth>e.clientWidth||(!active&&(s.backgroundImage!=="none"||s.backgroundColor!=="rgba(0, 0, 0, 0)"||s.borderTopColor!=="rgba(0, 0, 0, 0)"))||(active&&(!s.backgroundImage.includes("linear-gradient")||s.boxShadow==="none")))bad.push([width,selected,i,ls.color,ls.webkitTextFillColor,ps.fill,is.backgroundImage,is.backgroundColor,is.borderTopWidth,s.backgroundImage,s.backgroundColor,s.borderTopColor,s.boxShadow,label.scrollWidth,e.clientWidth,getComputedStyle(svg).width,getComputedStyle(svg).height,ls.fontSize,is.padding]);});}}n.classList.add("hidden");if(getComputedStyle(n).display!=="none")bad.push("hidden nav visible");document.querySelector("#result").textContent=bad.length?JSON.stringify(bad):"PASS";});<\/script>';
     const dockFixture='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+links+inline+'</head><body data-as-app-mode="staff">'+dockMarkup+'<pre id="result">PENDING</pre>'+dockScript+'</body></html>';
     const dockFile=path.join(tmp,"nav-dock.html");fs.writeFileSync(dockFile,dockFixture);
     const dockBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"dock-profile"),"--dump-dom",pathToFileURL(dockFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
@@ -426,7 +426,7 @@ if(colorBrowser){
 
 // Open the actual Staff shell as a returning old installation. Network lookup
 // is mocked to the current release; no production session/data is accessed.
-    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.23"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
+    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.24"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
     const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const popup=document.getElementById("mandatoryUpdateGate"),container=document.querySelector(".app-container"),title=document.getElementById("mandatoryUpdateTitle"),b=document.getElementById("mandatoryUpdateButton");document.body.setAttribute("data-update-gate",document.documentElement.classList.contains("as-update-lock")&&!popup.hidden&&container.inert&&title.textContent==="UPDATE REQUIRED"&&b.textContent==="UPDATE NOW"?"PASS":"FAIL");},100));<\/script>';
     const legacyGateFile=path.join(tmp,"legacy-update.html");fs.writeFileSync(legacyGateFile,html.replace("<head>","<head>"+startupHead+legacyGateHead).replace("</body>",legacyGateCheck+"</body>"));
     const legacyGateBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--virtual-time-budget=1500","--user-data-dir="+path.join(tmp,"legacy-gate-profile"),"--dump-dom",pathToFileURL(legacyGateFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
@@ -538,36 +538,36 @@ function gateFixture(seed={},online=false){
  return {w,values,classes,loads,env};
 }
 const freshGate=gateFixture();const policy=freshGate.w.asMandatoryUpdate.policy;
-check(!policy("2.2.23","","","",false).locked,"Fresh installation wrongly blocked");
-check(policy("2.2.23","","","",true).locked,"Legacy installation not detected");
-check(policy("2.2.23","2.2.18","","",true).required==="2.2.23","Older accepted version not gated");
-check(policy("2.2.23","2.2.18","2.2.23","2.2.23",true).completed,"Verified loaded update not acknowledged");
-check(policy("2.2.18","2.2.17","2.2.23","2.2.23",true).locked,"Stale reload bypassed newer required version");
-check(policy("2.2.23","2.2.24","","",true).required==="2.2.24","Downgrade of accepted shell not blocked");
-check(policy("2.2.23","2.2.18","2.2.24","2.2.23",true).locked,"Previously known newer required release incorrectly cleared");
+check(!policy("2.2.24","","","",false).locked,"Fresh installation wrongly blocked");
+check(policy("2.2.24","","","",true).locked,"Legacy installation not detected");
+check(policy("2.2.24","2.2.18","","",true).required==="2.2.24","Older accepted version not gated");
+check(policy("2.2.24","2.2.18","2.2.24","2.2.24",true).completed,"Verified loaded update not acknowledged");
+check(policy("2.2.18","2.2.17","2.2.24","2.2.24",true).locked,"Stale reload bypassed newer required version");
+check(policy("2.2.24","2.2.25","","",true).required==="2.2.25","Downgrade of accepted shell not blocked");
+check(policy("2.2.24","2.2.18","2.2.25","2.2.24",true).locked,"Previously known newer required release incorrectly cleared");
 const existingGate=gateFixture({as_login_cache_profile_v1:"{}",as_entries:"[]"},false);
-check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.23","Returning legacy shortcut not locked on first screen");
+check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.24","Returning legacy shortcut not locked on first screen");
 const failedUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 failedUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
 failedUpdate.w.asSettingsSync=async()=>{throw Error("Fixture pending work")};
-await failedUpdate.w.asMandatoryUpdate.request("2.2.23");
+await failedUpdate.w.asMandatoryUpdate.request("2.2.24");
 check(failedUpdate.loads.length===0&&!failedUpdate.values.get("as_staff_update_requested_v1")&&failedUpdate.values.get("as_entries")==="saved records","Update bypassed a failed pending sync");
 const safeUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 let pending=true;
 safeUpdate.w.asUpdateSafety=async()=>({needsSync:pending,authenticated:true});
 safeUpdate.w.asSettingsSync=async()=>{pending=false};
-await safeUpdate.w.asMandatoryUpdate.request("2.2.23");
-check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.23"&&safeUpdate.values.get("as_payments")==="saved payments","Safe update did not preserve same path and saved data");
+await safeUpdate.w.asMandatoryUpdate.request("2.2.24");
+check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.24"&&safeUpdate.values.get("as_payments")==="saved payments","Safe update did not preserve same path and saved data");
 const noAuthUpdate=gateFixture({as_entries:"saved"},true);
 noAuthUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:false});
-await noAuthUpdate.w.asMandatoryUpdate.request("2.2.23");
+await noAuthUpdate.w.asMandatoryUpdate.request("2.2.24");
 check(noAuthUpdate.classes.has("as-update-login")&&noAuthUpdate.loads.length===0,"Pending unauthenticated device cannot use PIN-only recovery");
-check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.23"),"Update gate shell/unknown-offline safety/cache missing");
+check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.24"),"Update gate shell/unknown-offline safety/cache missing");
 check(js.includes("window.asUpdateSafety=async")&&js.includes('window.dispatchEvent(new Event("as:staff-auth-ready"))'),"Pending data safety and sign-in recovery missing");
 
 await import("./verify-staff-sync.mjs");
 await import("./verify-admin-security.mjs");
 await import("./verify-login-model.mjs");
 
-console.log("V2.2.23 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.24 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
