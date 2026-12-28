@@ -21,7 +21,7 @@ html.as-update-login #mainApp,html.as-update-login #bottomNav,html.as-update-log
 #mandatoryUpdateGate .update-button{width:100%;min-height:45px;border:1px solid #74abe0;border-radius:12px;background:linear-gradient(145deg,#1ca0e6,#075ab7);box-shadow:none;color:#fff;font:900 14px/1.2 Arial,sans-serif;cursor:pointer}
 #mandatoryUpdateGate .update-button:disabled{opacity:.65;cursor:wait}
 </style>
-<script src="update-gate.js?v=2.2.28"></script>
+<script src="update-gate.js?v=2.2.29"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -461,7 +461,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.28";
+ const version="V2.2.29";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -1243,11 +1243,11 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 </script>
 
 
-<script src="script.js?v=2.2.28"></script>
+<script src="script.js?v=2.2.29"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.28-mandatory-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.29-mandatory-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1491,7 +1491,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.28";let mode="",token=0;
+  const current="2.2.29";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
@@ -1507,7 +1507,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   function updateAge(){const el=detail.querySelector(".ci-age");if(!el)return;const raw=el.closest(".ci-cell")?.querySelector("strong")?.textContent;const m=raw?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);if(!m){el.textContent="";return}const date=new Date(+m[3],+m[2]-1,+m[1],(+m[4]%12)+(m[7].toUpperCase()==="PM"?12:0),+m[5],+m[6]);const n=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));el.textContent=n<1?"Just now":n<60?n+" min ago":Math.floor(n/60)+" hr ago";}
   let healthBusy=false,healthCloud="Not verified";
   function renderSyncHealth(s){
-    const note=[s.reason,s.legacyUnknown?"Earlier pending work will be verified on retry.":"",...(s.details||[])].filter(Boolean).join("\n");
+    const note=[s.reason,s.legacyUnknown?"Earlier pending work will be verified on retry.":"",s.heldBgl?String(s.heldBgl)+" earlier BGL photo(s) kept on this device; no upload scheduled.":"",...(s.details||[])].filter(Boolean).join("\n");
     draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase",s.cloud||healthCloud],["Sync status",s.label],["Pending entry",s.entries],["Pending payment",s.legacyUnknown?"Check pending":s.payments],["Pending BGL",s.bgl??"Unknown"],["Last confirmed sync",s.last||"Not recorded",true]],note||"Pending records remain saved on this device.",[s.hasWork||s.reason?"RETRY SYNC":"SYNC NOW",retrySyncHealth]);
   }
   async function retrySyncHealth(){

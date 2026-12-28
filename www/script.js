@@ -145,6 +145,9 @@
     if(!last)return {state:"unknown",label:"NOT VERIFIED"};
     return {state:"synced",label:"SYNCED"};
   }
+  const BGL_UPLOAD_START="2026-12-28T10:04:48.000Z";
+  function bglQueueIsCurrent(item){const at=Date.parse(item?.queuedAt||"");return Number.isFinite(at)&&at>=Date.parse(BGL_UPLOAD_START);}
+  function rememberCurrentBglIds(queue){try{const value=JSON.stringify(queue.filter(bglQueueIsCurrent).map(q=>String(q.id)));if(localStorage.getItem("as_staff_pending_bgl_ids_v1")!==value)localStorage.setItem("as_staff_pending_bgl_ids_v1",value);}catch{/* The original IndexedDB photo is never removed. */}}
   async function staffSyncSummary(profile=getCurrentStaff()) {
     if(!profile?.id)return {state:"unknown",label:"NOT VERIFIED",entries:0,payments:0,bgl:0,known:false,hasWork:false,reason:"",details:[],last:""};
     const rows=readJSON(STORAGE_KEYS.ENTRIES,[]),confirmed=readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]);
@@ -156,8 +159,8 @@
     // Earlier versions did not separately track Payment IDs. Never report a
     // precise zero for old pending data until its entire sync is acknowledged.
     const legacyUnknown=localPending&&!ids.size&&!paymentIds.length;
-    let queue=[],known=true,bglReason="";
-    try{queue=await getBglQueueItems();}
+    let queue=[],known=true,bglReason="",heldBgl=0;
+    try{const all=await getBglQueueItems();queue=all.filter(bglQueueIsCurrent);heldBgl=all.length-queue.length;rememberCurrentBglIds(all);}
     catch{known=false;bglReason="BGL offline queue could not be checked.";}
     const firstFailed=queue.find(q=>q.lastError&&rows.some(e=>String(e.id)===String(q.id)&&staffOwnsPendingRecord(e,profile)));
     if(firstFailed)bglReason=String(firstFailed.lastError);
@@ -176,7 +179,7 @@
       details.push("BGL: "+(owned?String(q.name||"Slip").slice(0,35):"Saved slip awaiting its record")+(q.lastError?" · Upload failed":waiting?" · Entry pending":" · Upload pending"));
     }
     if(legacyUnknown)details.push("Earlier pending records will be verified on retry.");
-    return {...status,entries:ids.size,payments:paymentIds.length,bgl:known?queue.length:null,known,legacyUnknown,hasWork,active,reason,details:details.slice(0,5),last};
+    return {...status,entries:ids.size,payments:paymentIds.length,bgl:known?queue.length:null,heldBgl:known?heldBgl:null,known,legacyUnknown,hasWork,active,reason,details:details.slice(0,5),last};
   }
   // Header status is a view of the existing queue summary. No extra API calls.
   function headerSyncPresentation(status, online, syncedCount) {
@@ -600,11 +603,15 @@
         throw Error("Offline work for another account or branch is still pending. Contact Admin before switching; nothing was erased.");
     }
     const pendingIds=preserveLocalPending?pendingStaffEntryIds(localEntries,readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]),profile):new Set();
+    const pendingBglIds=new Set(readJSON("as_staff_pending_bgl_ids_v1",[]).map(String));
     const pendingPaymentIds=preserveLocalPending?new Set(localPayments.filter(p=>p&&staffOwnsPendingRecord(p,profile)).map(p=>String(p.id))):new Set();
     const retainedLocalEntries=preserveLocalPending&&Array.isArray(remoteData.entries)?localEntries.filter(r=>pendingIds.has(String(r.id))):localEntries;
     let entries = Array.isArray(remoteData.entries) && !pendingLocal
       ? remoteData.entries
       : mergeCloudRecords(remoteData.entries, retainedLocalEntries, (item) => String(item.id || ""), preserveLocalPending);
+    // Retain local metadata for current queued photos that may be older than the
+    // downloaded month/day window. The cloud copy always wins on matching IDs.
+    if(profile?.role!=="ADMIN"&&pendingBglIds.size)entries=mergeCloudRecords(entries,localEntries.filter(r=>r.type==="bgl"&&pendingBglIds.has(String(r.id))&&staffOwnsPendingRecord(r,profile)),r=>String(r.id||""));
     // Existing cloud payments may have been corrected by Admin. Never replace
     // a remote payment with an older cached copy; locally unsent IDs still merge.
     let payments = Array.isArray(remoteData.payments) && !pendingLocal ? remoteData.payments : mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""), false);
@@ -790,10 +797,10 @@
           const oldDuePayment=r=>recordDateKey(r)>=ASSOCIATE_DUE_START_DATE;
           entries=mergeCloudRecords(entries,localEntries.filter(oldDueEntry),r=>String(r.id||""));
           payments=mergeCloudRecords(payments,localPayments.filter(oldDuePayment),r=>String(r.id||""));
-          entries=entries.filter(r=>keepRecent(r)||oldDueEntry(r)||pendingIds.has(String(r.id)));
+          entries=entries.filter(r=>keepRecent(r)||oldDueEntry(r)||pendingIds.has(String(r.id))||pendingBglIds.has(String(r.id)));
           payments=payments.filter(r=>keepRecent(r)||oldDuePayment(r)||pendingPaymentIds.has(String(r.id)));
-        }else{entries=entries.filter(r=>keepRecent(r)||pendingIds.has(String(r.id)));payments=payments.filter(r=>keepRecent(r)||pendingPaymentIds.has(String(r.id)));}
-      }else{entries=entries.filter(r=>keepRecent(r)||pendingIds.has(String(r.id)));payments=payments.filter(r=>keepRecent(r)||pendingPaymentIds.has(String(r.id)));}
+        }else{entries=entries.filter(r=>keepRecent(r)||pendingIds.has(String(r.id))||pendingBglIds.has(String(r.id)));payments=payments.filter(r=>keepRecent(r)||pendingPaymentIds.has(String(r.id)));}
+      }else{entries=entries.filter(r=>keepRecent(r)||pendingIds.has(String(r.id))||pendingBglIds.has(String(r.id)));payments=payments.filter(r=>keepRecent(r)||pendingPaymentIds.has(String(r.id)));}
     }
 
     const agents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
@@ -2367,6 +2374,7 @@ function handleAgentEntrySubmit(e) {
         tx.onabort = () => reject(tx.error || new Error("BGL offline queue write was cancelled."));
       });
     } finally { db.close(); }
+    if(bglQueueIsCurrent(item)){try{const ids=new Set(readJSON("as_staff_pending_bgl_ids_v1",[]));ids.add(String(item.id));localStorage.setItem("as_staff_pending_bgl_ids_v1",JSON.stringify([...ids]));}catch{}}
   }
   async function getBglQueueItems() {
     const db = await openBglQueueDb();
@@ -2398,7 +2406,8 @@ function handleAgentEntrySubmit(e) {
     bglQueueWorkerRunning = true;
     scheduleSyncIndicator();
     try {
-      const queue = await getBglQueueItems();
+      const all=await getBglQueueItems();rememberCurrentBglIds(all);
+      const queue=all.filter(bglQueueIsCurrent);
       for (const item of queue) {
         if(cloudSessionStorage.getItem(CLOUD_SESSION_KEY)!==uploadToken||syncOwnerScope(getCurrentStaff())!==syncOwnerScope(uploadProfile))break;
         try {
@@ -2409,14 +2418,15 @@ function handleAgentEntrySubmit(e) {
           // Ensure the entry and its bank/branch scope have reached Supabase before photo upload.
           if (!readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String).includes(String(item.id))) continue;
           const form = new FormData();
+          form.append("action","staffBglDriveUpload");
           form.append("entryId", String(item.id));
           form.append("file", item.file, String(item.name || "BGL-slip"));
-          const response = await fetch("/api/bgl-drive-upload", {
+          const response = await fetch(SUPABASE_API_URL, {
             method: "POST",
-            headers: { "Authorization": "Bearer " + uploadToken },
+            headers: { "Authorization": "Bearer " + uploadToken, "apikey": SUPABASE_PUBLISHABLE_KEY },
             body: form,
             cache: "no-store",
-            signal: AbortSignal.timeout(60000)
+            signal: AbortSignal.timeout(120000)
           });
           let result=null;
           try{const body=await response.text();result=body?JSON.parse(body):null;}catch(_error){}
@@ -2430,6 +2440,7 @@ function handleAgentEntrySubmit(e) {
           }
           // Delete the local Blob only after the server confirms Drive + metadata commit.
           await deleteBglQueueItem(item.id);
+          try{rememberCurrentBglIds(await getBglQueueItems());}catch{}
           showToast("BGL slip uploaded securely to Google Drive.");
         } catch (error) {
           console.warn("BGL upload remains queued:", error);
@@ -4434,7 +4445,7 @@ function handleAgentEntrySubmit(e) {
     const paymentMeta=readJSON(STAFF_PENDING_PAYMENT_KEY,{})||{};
     const payments=Object.values(paymentMeta).reduce((n,ids)=>n+(Array.isArray(ids)?ids.length:0),0);
     let bgl=null;
-    try{bgl=(await getBglQueueItems()).length;}catch{}
+    try{const all=await getBglQueueItems();rememberCurrentBglIds(all);bgl=all.filter(bglQueueIsCurrent).length;}catch{}
     if(entries||payments||bgl===null||bgl>0)localStorage.setItem(CLOUD_SYNC_PENDING_KEY,"1");
     const pending=localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1";
     return {authenticated,entries,payments,bgl,needsSync:Boolean(pending||entries||payments||bgl===null||bgl>0||activeSyncTask||bglQueueWorkerRunning)};

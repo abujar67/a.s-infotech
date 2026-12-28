@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
 import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
 import { failedLoginDetails, loginDeviceDetails } from "./login-model.mjs";
+import { BglUploadError, makeBglDrive, uploadStaffBgl } from "./bgl-drive.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -133,7 +134,10 @@ async function main(req:Request){
   const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!url||!service)return json({success:false,message:"Supabase server configuration is missing."},503);
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-  let body:any;try{body=await req.json();}catch{return json({success:false,message:"Invalid JSON request."},400);}
+  const multipart=/^multipart\/form-data\b/i.test(req.headers.get("content-type")||"");
+  let body:any;
+  if(multipart)body={action:"staffBglDriveUpload"};
+  else try{body=await req.json();}catch{return json({success:false,message:"Invalid JSON request."},400);}
   const action=String(body?.action||"");
   const fail=(e:any)=>json({success:false,message:String(e?.message||e||"Request failed").slice(0,500)},500);
   try{
@@ -670,6 +674,44 @@ async function main(req:Request){
       }catch(e){
         if(e instanceof SecurityActionError)return json({success:false,message:e.message},e.status);
         throw e;
+      }
+    }
+    if(action==="staffBglDriveUpload"){
+      if(!multipart||req.method!=="POST")return json({success:false,message:"BGL upload requires multipart POST."},400);
+      if(admin||user.role!=="STAFF")return json({success:false,message:"Staff BGL upload access required."},403);
+      try{
+        const length=Number(req.headers.get("content-length")||0);
+        if(length>6*1024*1024)return json({success:false,message:"BGL file exceeds 5 MB."},413);
+        const form=await req.formData();
+        if(form.get("action")!=="staffBglDriveUpload")return json({success:false,message:"Invalid BGL upload request."},400);
+        const id=String(form.get("entryId")||"");
+        const file=form.get("file");
+        const readRow=async (id:string)=>{
+          const {data,error}=await db.from("app_records").select("record_id,staff_id,bank_name,branch_name,record_type,payload_json,created_at,updated_at").eq("collection","entries").eq("record_id",id).maybeSingle();
+          if(error)throw error;return data;
+        };
+        // Stable private Drive IDs are reserved using an existing unique server-
+        // only metadata key. Concurrent requests converge before any file creation.
+        const reserve=async(key:string,expected:any,generate:()=>Promise<string>)=>{
+          const read=async()=>{const {data,error}=await db.from("app_meta").select("meta_value").eq("meta_key",key).maybeSingle();if(error)throw error;return data?.meta_value;};
+          const verify=(v:any)=>{if(!v||!v.id||!Object.entries(expected).every(([k,x])=>v[k]===x))throw new BglUploadError("BGL reservation differs from the saved slip. Contact Admin.",409);return v;};
+          const existing=await read();if(existing)return verify(existing);
+          const value={...expected,id:await generate()};
+          const result=await db.from("app_meta").insert({meta_key:key,meta_value:value});
+          if(result.error){if(result.error.code!=="23505")throw result.error;return verify(await read());}
+          return value;
+        };
+        const commitMetadata=async(row:any,next:any)=>{
+          const {data,error}=await db.from("app_records").update({payload_json:next,updated_at:new Date().toISOString()}).eq("collection","entries").eq("record_id",row.record_id).eq("updated_at",row.updated_at).select("record_id").maybeSingle();
+          if(error)throw error;return Boolean(data?.record_id);
+        };
+        const drive=makeBglDrive({env:(name:string)=>Deno.env.get(name)||"",rootId:"1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI"});
+        const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive});
+        return json({success:true,...result});
+      }catch(error){
+        if(error instanceof BglUploadError)return json({success:false,message:error.message,pendingRetained:true},error.status);
+        console.warn("BGL upload request failed without deleting pending work");
+        return json({success:false,message:"BGL upload could not be confirmed. Photo stays on this device.",pendingRetained:true},502);
       }
     }
     if(action==="sync"||action==="adminSync"){
