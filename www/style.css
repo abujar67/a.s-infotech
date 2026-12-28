@@ -275,7 +275,7 @@ select:focus {
   font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition:none;
 }
 
 .btn:active {
@@ -793,9 +793,7 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(ellipse at 9% 0%, rgba(80, 146, 226, 0.12), transparent 35rem),
-    linear-gradient(180deg, #f8faff 0%, var(--bg) 42rem);
+  background:linear-gradient(180deg, #f8faff 0%, var(--bg) 42rem);
   color: var(--text);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.55;
@@ -891,7 +889,7 @@ select:focus-visible {
   padding: 8px 13px;
   border-radius: 10px;
   font-size: 0.8rem;
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition:none;
 }
 
 .btn-header:hover {
@@ -1024,7 +1022,7 @@ select:focus-visible {
   border-radius: 17px;
   background: linear-gradient(140deg, #ffffff 40%, #f8fbff);
   box-shadow:none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:none;
 }
 
 .counter-box:hover {
@@ -1274,7 +1272,7 @@ input[type="file"]::file-selector-button {
   font-size: 0.84rem;
   font-weight: 700;
   letter-spacing: 0.005em;
-  transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition:none;
 }
 
 .btn:hover {
@@ -1384,7 +1382,7 @@ input[type="file"]::file-selector-button {
 .admin-item {
   padding: 17px 19px;
   box-shadow:none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition:none;
 }
 
 .entry-item:hover,
@@ -3107,7 +3105,7 @@ body.keyboard-open .desk-sync-footer {
   position: relative; display: flex; min-height: 142px; flex-direction: column; align-items: flex-start; justify-content: center;
   gap: 7px; padding: 18px; overflow: hidden; border: 1px solid #dfe8f3; border-radius: 17px;
   background: #fff; color: #193e6c; text-align: left; cursor: pointer;
-  box-shadow:none; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  box-shadow:none; transition:none;
 }
 .entry-type-card:hover { transform: translateY(-2px); border-color: #8eadd2; box-shadow:none; }
 .entry-type-icon { display: grid; width: 43px; height: 43px; place-items: center; border-radius: 13px; background: #eaf1fb; color: #17477e; }
@@ -3300,7 +3298,7 @@ body.keyboard-open .desk-sync-footer {
   font-size: .86rem;
   font-weight: 800;
   text-decoration: none !important;
-  transition: background .18s ease, transform .18s ease;
+  transition:none;
 }
 .admin-whatsapp-link:hover {
   background: #117346;
@@ -3460,10 +3458,7 @@ body {
   --shadow-raised: 0 16px 36px rgba(22,89,160,.16);
 }
 body {
-  background:
-    radial-gradient(ellipse at 8% 8%, rgba(104,196,255,.38), transparent 34%),
-    radial-gradient(ellipse at 92% 24%, rgba(125,174,255,.28), transparent 32%),
-    linear-gradient(145deg,#edf7ff 0%,#e6f1ff 48%,#f7fbff 100%);
+  background:linear-gradient(145deg,#edf7ff 0%,#e6f1ff 48%,#f7fbff 100%);
   color: var(--text);
 }
 .app-container { background: transparent; }
@@ -3506,7 +3501,7 @@ input:focus, select:focus, textarea:focus {
   box-shadow:none;
 }
 button, .btn, .mode-btn, .subtab-btn, .admin-tab-btn, .chip-btn {
-  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  transition:none;
 }
 button:active, .btn:active { transform: scale(.985); }
 .btn-primary, button.primary, #loginBtn {
@@ -3885,7 +3880,7 @@ body * {
   background: linear-gradient(115deg, rgba(255,255,255,.15), rgba(255,255,255,.055));
   box-shadow:none;
   backdrop-filter:none; -webkit-backdrop-filter:none;
-  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+  transition:none;
 }
 .login-role-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.48); background: rgba(255,255,255,.19); }
 .login-role-card:active { transform: scale(.985); }
@@ -4192,10 +4187,7 @@ body * {
   min-height: calc(100svh - 64px);
   padding: 28px 18px;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 12% 12%, rgba(66, 133, 196, .24), transparent 42%),
-    radial-gradient(ellipse at 88% 82%, rgba(34, 93, 153, .20), transparent 40%),
-    linear-gradient(135deg, #e9f1fa 0%, #dce8f5 48%, #edf3fa 100%);
+  background:linear-gradient(135deg, #e9f1fa 0%, #dce8f5 48%, #edf3fa 100%);
 }
 #loginSection::before,
 #loginSection::after {
@@ -4305,7 +4297,7 @@ body * {
   box-shadow:none;
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
-  transition: transform .2s ease, background .2s ease, box-shadow .2s ease, border-color .2s ease;
+  transition:none;
 }
 #loginSection .login-role-card:hover {
   transform: translateY(-4px);
@@ -4432,8 +4424,7 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   min-height: 150px; position: relative; overflow: hidden; display: flex;
   align-items: center; justify-content: space-between; gap: 12px;
   padding: 24px 26px; border-radius: 24px; color: #fff;
-  background: radial-gradient(circle at 84% 18%, rgba(255,255,255,.32), transparent 27%),
-              linear-gradient(115deg, #0875dc 0%, #0750ad 52%, #dceaff 100%);
+  background:linear-gradient(115deg, #0875dc 0%, #0750ad 52%, #dceaff 100%);
   border: 1px solid rgba(255,255,255,.75);
   box-shadow:none;
 }
@@ -4462,7 +4453,7 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   padding: 14px 13px; border: 1px solid #d8e6f8; border-radius: 17px;
   background: linear-gradient(145deg, #fff, #f2f7ff); color: #102d58;
   box-shadow:none; cursor: pointer;
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  transition:none;
 }
 .premium-quick-action:hover { transform: translateY(-2px); border-color: #9fc4f4; box-shadow:none; }
 .premium-quick-action > span:nth-child(2) { display: grid; gap: 3px; min-width: 0; flex: 1; }
@@ -4801,9 +4792,7 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 
 #loginSection .login-card {
   position: relative;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(212, 169, 87, .09), transparent 28%),
-    linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
+  background:linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
   border-color: #dce6f2;
 }
 #loginSection .login-card::before {
@@ -5306,7 +5295,7 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   padding: 15px 16px 14px;
   border: 1px solid rgba(128, 177, 235, .32);
   border-radius: 18px;
-  background: radial-gradient(ellipse at top right, rgba(70, 132, 205, .24), transparent 55%), linear-gradient(135deg, #0b1f3a 0%, #12345c 55%, #17416e 100%);
+  background:linear-gradient(135deg, #0b1f3a 0%, #12345c 55%, #17416e 100%);
   box-shadow:none;
 }
 .login-card .admin-support-title {
@@ -5467,7 +5456,7 @@ img,svg,canvas,video{max-width:100%;}
   border-radius: 13px;
   background: linear-gradient(145deg, #ffffff 0%, #f5f8fc 100%);
   box-shadow:none;
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition:none;
 }
 .view-count-card:active { transform: scale(.985); }
 .view-count-card span {
@@ -6298,10 +6287,7 @@ img,svg,canvas,video{max-width:100%;}
   min-height:calc(100svh - 56px)!important;
   display:flex!important; align-items:center!important; justify-content:center!important;
   padding:22px 14px!important;
-  background:
-    radial-gradient(ellipse at 50% 8%,rgba(180,139,55,.20),transparent 38%),
-    radial-gradient(ellipse at 8% 92%,rgba(135,96,30,.13),transparent 34%),
-    linear-gradient(145deg,#08090c 0%,#111217 48%,#050608 100%)!important;
+  background:linear-gradient(145deg,#08090c 0%,#111217 48%,#050608 100%)!important;
 }
 #loginSection::before,#loginSection::after {
   content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
@@ -6362,7 +6348,7 @@ img,svg,canvas,video{max-width:100%;}
   background:linear-gradient(145deg,rgba(58,48,31,.55),rgba(22,22,22,.92))!important;
   border:1px solid rgba(197,157,79,.34)!important;
   box-shadow:none!important;
-  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+  transition:none!important;
 }
 #loginSection .login-role-card:hover {
   transform:translateY(-2px)!important;border-color:#d5ae60!important;
@@ -6430,7 +6416,7 @@ img,svg,canvas,video{max-width:100%;}
 
 :root{--primary:#c49a4a;--primary-light:#e0bd73;--accent:#d8b66f;--bg:#090a0d;--surface:#17181c;--text:#f4ead5;--muted:#aa9b80;--border:rgba(203,166,91,.30);--radius:17px;--shadow:0 12px 30px rgba(0,0,0,.34);--shadow-raised:0 18px 42px rgba(0,0,0,.48)}
 html,body{background:#090a0d!important;color:#f4ead5!important}
-body{background:radial-gradient(ellipse at 50% -10%,rgba(173,130,48,.13),transparent 42%),linear-gradient(145deg,#090a0d 0%,#111216 52%,#07080a 100%)!important}
+body{background:linear-gradient(145deg,#090a0d 0%,#111216 52%,#07080a 100%)!important}
 .app-container{background:transparent!important}
 .app-header{background:linear-gradient(110deg,#111216 0%,#292216 48%,#101114 100%)!important;color:#f4dfad!important;border-bottom:1px solid rgba(211,174,98,.45)!important;box-shadow:none!important}
 .brand-logo{border-color:rgba(222,185,105,.72)!important;box-shadow:none!important}
@@ -6458,7 +6444,7 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
 .modal-overlay{background:rgba(0,0,0,.78)!important;backdrop-filter:none!important}
 .modal-card,.admin-start-choice-card{background:linear-gradient(155deg,#29251d,#111216 65%,#1c1811)!important;color:#f4ead5!important;border:1px solid rgba(207,169,91,.48)!important;box-shadow:none!important}
 .modal-header,.admin-section-top{color:#e8cb8c!important;border-color:rgba(203,166,91,.25)!important}.admin-primary-nav{background:#111216!important;border:1px solid rgba(203,166,91,.28)!important}.admin-primary-item{background:transparent!important;color:#cdb77f!important}.admin-primary-item.active{background:linear-gradient(110deg,#9c722e,#e2c078 50%,#a67b37)!important;color:#17120a!important}.admin-tab-content{color:#f4ead5!important}
-.staff-welcome-screen{background:radial-gradient(ellipse at 50% 20%,rgba(181,137,54,.16),transparent 45%),linear-gradient(150deg,#090a0d,#17181c 55%,#08090b)!important}
+.staff-welcome-screen{background:linear-gradient(150deg,#090a0d,#17181c 55%,#08090b)!important}
 #staffWelcomeScreen .staff-welcome-logo{background:#171719!important;border:1px solid rgba(222,185,105,.68)!important;box-shadow:none!important}
 #staffWelcomeScreen .staff-welcome-word{color:#e7c77f!important;text-shadow:none!important}
 #staffWelcomeScreen .staff-welcome-name{background:linear-gradient(110deg,#9c722e,#e2c078 50%,#a67b37)!important;color:#17120a!important;border:1px solid #e4c47b!important;box-shadow:none!important}
@@ -6847,9 +6833,7 @@ html,body{
   color:#f1e7d2!important;
 }
 body{
-  background:
-    radial-gradient(ellipse at 12% 0%,rgba(177,130,52,.12),transparent 34rem),
-    linear-gradient(180deg,#101012 0%,#090a0c 48rem)!important;
+  background:linear-gradient(180deg,#101012 0%,#090a0c 48rem)!important;
 }
 .app-container,.main-app,.screen-section{background:transparent!important;color:#f1e7d2!important}
 .app-header{
@@ -7446,7 +7430,7 @@ svg text{fill:currentColor}
 #adminTabViewDesk .admin-view-desk-host>.tab-panel{display:block;width:100%;margin:0 0 14px}
 #adminTabViewDesk .admin-view-desk-host>.tab-panel.hidden{display:none!important}
 @media(max-width:420px){#adminPrimaryNav{gap:6px}#adminPrimaryNav .admin-primary-item{padding:9px 4px}}
-#adminHomeWelcome{display:flex!important;min-height:calc(100dvh - 190px)!important;align-items:center!important;justify-content:center!important;padding:22px 18px 34px!important;background:radial-gradient(ellipse at 50% 28%,rgba(181,139,62,.14),transparent 58%),#090a0d!important}
+#adminHomeWelcome{display:flex!important;min-height:calc(100dvh - 190px)!important;align-items:center!important;justify-content:center!important;padding:22px 18px 34px!important;background:#090a0d!important}
 #adminHomeWelcome.hidden{display:none!important}
 #adminHomeWelcome .admin-home-welcome-card{width:min(100%,520px)!important;text-align:center!important;padding:26px 20px!important;border:1px solid rgba(205,166,94,.35)!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(37,31,22,.97),rgba(13,14,17,.99))!important;box-shadow:none!important}
 #adminHomeWelcome .admin-home-welcome-logo{width:82px!important;height:82px!important;object-fit:contain!important;margin:0 auto 12px!important;border-radius:18px!important}
@@ -7499,7 +7483,7 @@ svg text{fill:currentColor}
 @media(max-width:380px){}
 
 #viewTotalPanel .view-count-card{
-  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;
+  transition:none!important;
   border:1px solid rgba(207,174,112,.38)!important;
   background:linear-gradient(145deg,#191713,#100f0d)!important;
   color:#d8c59d!important;
@@ -7606,7 +7590,7 @@ svg text{fill:currentColor}
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
   transform:translateY(-2px)!important;
-  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important;
+  transition:none!important;
 }
 #loginSection .login-role-card:hover{
   transform:translateY(-4px)!important;
@@ -7656,10 +7640,7 @@ html,body{
   background:#08090c!important;color:#f4ead6!important;
 }
 body{
-  background:
-    radial-gradient(ellipse at 12% 0%,rgba(193,151,73,.16),transparent 34rem),
-    radial-gradient(ellipse at 92% 18%,rgba(123,91,39,.12),transparent 30rem),
-    linear-gradient(155deg,#11100e 0%,#08090c 48%,#11100e 100%)!important;
+  background:linear-gradient(155deg,#11100e 0%,#08090c 48%,#11100e 100%)!important;
   color:#f4ead6!important;
 }
 .app-container,.screen-section,.main-app,
@@ -7736,7 +7717,7 @@ body{
   box-shadow:none!important;
 }
 .btn,.settings-back-btn,.nav-item,.tag-chip{
-  transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease!important;
+  transition:none!important;
 }
 .btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-outline,
 .form-actions-row .btn,.report-actions .btn{
@@ -7833,11 +7814,7 @@ html,body{
   color:#f7f0e2!important;
 }
 body{
-  background:
-    radial-gradient(ellipse at 8% -5%,rgba(208,164,78,.22),transparent 38rem),
-    radial-gradient(ellipse at 100% 24%,rgba(139,101,38,.17),transparent 34rem),
-    radial-gradient(ellipse at 48% 110%,rgba(189,143,57,.11),transparent 42rem),
-    linear-gradient(145deg,#111111 0%,#08090c 48%,#101012 100%) fixed!important;
+  background:linear-gradient(145deg,#111111 0%,#08090c 48%,#101012 100%) fixed!important;
   color:#f7f0e2!important;
 }
 .app-container,.screen-section,.main-app,#loginSection,#staffApp,#adminApp,
@@ -7894,7 +7871,7 @@ button,.btn,.settings-back-btn,.nav-item,.chip-btn,.status-btn,
 .mode-btn,.subtab-btn,.admin-tab-btn,.management-choice-btn,
 .login-role-card,.settings-launch-btn,.cloud-sync-now-btn{
   -webkit-tap-highlight-color:transparent!important;
-  transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease!important;
+  transition:none!important;
 }
 .btn,.btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-outline,
 .form-actions-row .btn,.report-actions .btn,.settings-back-btn,
@@ -8842,8 +8819,7 @@ input[type="reset"],
   background-color: rgba(255, 255, 255, 0.13) !important;
   border: 1px solid rgba(255, 255, 255, 0.34) !important;
   box-shadow:none!important;
-  transition: background-color .18s ease, border-color .18s ease,
-              box-shadow .18s ease, transform .18s ease;
+  transition:none;
 }
 button:hover,
 .btn:hover,
@@ -8964,8 +8940,7 @@ html body [role="button"] {
   border: 1px solid rgba(218, 177, 83, .78) !important;
   box-shadow:none!important;
   text-shadow:none!important;
-  transition: background .18s ease, border-color .18s ease,
-              box-shadow .18s ease, transform .18s ease !important;
+  transition:none!important;
 }
 html body button:hover,
 html body .btn:hover,
@@ -9057,7 +9032,7 @@ html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
     .login-role-card-icon,.admin-start-choice-icon,
     .management-choice-icon,.settings-launch-icon,
     .associate-tool-icon,.ui-icon,.admin-control-icon) {
-    transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease !important;
+    transition:none!important;
   }
   html body :is(.nav-item:hover,.admin-control-card:hover) :is(.nav-icon,.admin-control-icon) {
     border-color: #F4D27A !important;
@@ -9156,8 +9131,7 @@ html body :is(button,.btn,a.btn,input[type=button],input[type=submit],input[type
  background:linear-gradient(145deg,#fff 0%,#f0f3f8 58%,#e7ebf3 100%)!important;
  border:1px solid #d5dce8!important;border-radius:14px!important;
  box-shadow:none!important;
- text-shadow:none!important;transition:transform .16s ease,box-shadow .16s ease,background .16s ease!important
-}
+ text-shadow:none!important;transition:none!important}
 html body :is(button,.btn,a.btn,input[type=button],input[type=submit],input[type=reset],[role=button],.nav-item,.admin-primary-item,.tab-btn,.tab-button,.filter-chip,.chip,.toggle-btn,.segmented-control button,.modal-tab,.chip-btn):is(.active,.selected,[aria-selected=true],[aria-pressed=true],[data-state=active],:checked){
  color:#263247!important;-webkit-text-fill-color:#263247!important;background:linear-gradient(145deg,#ffe9a9 0%,#edc96e 58%,#d7a943 100%)!important;border-color:#d7b35e!important;
  box-shadow:none!important}
@@ -9175,7 +9149,7 @@ html body :is(button,.btn,input,select,textarea):disabled{opacity:.58!important}
 .toast{background:linear-gradient(145deg,#fff,#edf1f7)!important;color:var(--as-ink)!important;border:1px solid #dce2ec!important;box-shadow:none!important}
 .toast.toast-success{border-color:#9ccbb6!important}.toast.toast-error{border-color:#e0a7aa!important}
 hr,.divider,.section-divider{border-color:#dce2ec!important}
-@media(prefers-reduced-motion:no-preference){html body .card,html body .entry-type-card,html body .nav-item,html body .btn{transition:transform .18s ease,box-shadow .18s ease!important}html body .entry-type-card:hover,html body .card:hover{transform:translateY(-1px)}}
+@media(prefers-reduced-motion:no-preference){html body .card,html body .entry-type-card,html body .nav-item,html body .btn{transition:none!important}html body .entry-type-card:hover,html body .card:hover{transform:translateY(-1px)}}
 @media(prefers-color-scheme:dark){html,body{color-scheme:light!important}}
 
 html body{color:#26364e!important}
@@ -9364,10 +9338,7 @@ html body #mainApp{
   --staff-glass-blue:#0879d8;
   --staff-glass-line:rgba(111,174,232,.52);
   color:var(--staff-glass-ink)!important;
-  background:
-    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.98) 0,rgba(255,255,255,0) 36%),
-    radial-gradient(ellipse at 94% 18%,rgba(100,178,255,.18) 0,rgba(100,178,255,0) 34%),
-    linear-gradient(145deg,#f7fbff 0%,#e8f2ff 48%,#f4f8ff 100%)!important;
+  background:linear-gradient(145deg,#f7fbff 0%,#e8f2ff 48%,#f4f8ff 100%)!important;
   border-radius:24px 24px 0 0;
   padding:14px 12px 24px!important;
 }
@@ -9437,7 +9408,7 @@ html body #mainApp .secondary-btn{
   border-radius:15px!important;
   border:1px solid rgba(255,255,255,.68)!important;
   box-shadow:none!important;
-  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+  transition:none;
 }
 html body #mainApp .btn-primary,
 html body #mainApp .primary-btn{
@@ -9653,10 +9624,7 @@ html body #bottomNav .nav-item:not(.active) *{color:#31577f!important;stroke:cur
 html body #loginSection{
   --staff-glass-ink:#153a70;
   color:#153a70!important;
-  background:
-    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.98),transparent 38%),
-    radial-gradient(ellipse at 94% 18%,rgba(100,178,255,.20),transparent 36%),
-    linear-gradient(145deg,#f7fbff 0%,#e8f2ff 48%,#f4f8ff 100%)!important;
+  background:linear-gradient(145deg,#f7fbff 0%,#e8f2ff 48%,#f4f8ff 100%)!important;
 }
 html body #loginSection .login-card{
   color:#193f70!important;
@@ -9975,7 +9943,7 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   border: 1px solid rgba(255,255,255,.72); border-radius: 17px;
   background: linear-gradient(145deg, #fff 0%, #f2f6fb 100%);
   color: #173b63; box-shadow:none;
-  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  transition:none;
 }
 #tabEntry .entry-type-card:hover { transform: translateY(-3px); border-color: #d7b36c; box-shadow:none; }
 #tabEntry .entry-type-icon { width: 42px; height: 42px; border: 1px solid #e7d6b3; border-radius: 13px; background: linear-gradient(145deg,#f8f1e3,#eaf1f8); color: #244e78; }
@@ -11920,16 +11888,10 @@ html body #mainApp textarea::placeholder{
   --shadow-raised:0 20px 44px rgba(23,61,112,.16), inset 0 1px 0 rgba(255,255,255,.92);
 }
 html{
-  background:
-    radial-gradient(ellipse at 12% 8%,rgba(99,169,255,.22),transparent 34rem),
-    radial-gradient(ellipse at 92% 28%,rgba(119,105,255,.12),transparent 30rem),
-    linear-gradient(145deg,#edf4ff 0%,#e8eef9 48%,#f5f7fc 100%);
+  background:linear-gradient(145deg,#edf4ff 0%,#e8eef9 48%,#f5f7fc 100%);
 }
 body{
-  background:
-    radial-gradient(circle at 8% 14%,rgba(91,159,255,.16),transparent 28rem),
-    radial-gradient(circle at 94% 42%,rgba(139,126,255,.10),transparent 26rem),
-    transparent;
+  background:transparent;
   color:#1b2f4a;
 }
 .app-container{isolation:isolate}
@@ -11950,7 +11912,7 @@ body{
 .card,.filter-card,.admin-form-box{border-radius:20px !important}
 .counter-box,.summary-card,.entry-item,.agent-card,.admin-item{border-radius:17px !important}
 .counter-box,.summary-card,.entry-item,.agent-card,.admin-item,.settings-launch-btn{
-  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+  transition:none;
 }
 .counter-box:hover,.summary-card:hover,.entry-item:hover,.agent-card:hover,.admin-item:hover,.settings-launch-btn:hover{
   transform:translateY(-3px);
@@ -11959,7 +11921,7 @@ body{
 .btn,.mode-btn,.subtab-btn,.admin-tab-btn,.chip-btn,.status-btn,.nav-item,
 .settings-launch-btn,.settings-back-btn{
   border-radius:13px !important;
-  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
+  transition:none!important;
 }
 .btn-primary,.btn-success,.btn-danger,.btn-warning,.cloud-sync-now-btn,
 .login-btn,.admin-primary-item.active,.desk-period-tab.is-active,
@@ -12040,11 +12002,7 @@ input:focus,select:focus,textarea:focus{
   --brand-orange:#f39a32;
 }
 html{
-  background:
-    radial-gradient(ellipse at 8% 10%,rgba(49,133,231,.20),transparent 32rem),
-    radial-gradient(ellipse at 88% 28%,rgba(25,168,121,.16),transparent 29rem),
-    radial-gradient(ellipse at 55% 95%,rgba(243,154,50,.13),transparent 28rem),
-    linear-gradient(145deg,#edf5ff 0%,#eff9f5 52%,#fff6eb 100%) !important;
+  background:linear-gradient(145deg,#edf5ff 0%,#eff9f5 52%,#fff6eb 100%)!important;
 }
 .app-header{
   background:linear-gradient(112deg,#174f9b 0%,#247bd0 48%,#159b78 100%) !important;
@@ -12092,10 +12050,7 @@ html body #loginSection{
   align-items:center;
   justify-content:center;
   padding:24px 14px 34px !important;
-  background:
-    radial-gradient(circle at 12% 12%,rgba(38,117,216,.18),transparent 34%),
-    radial-gradient(circle at 88% 82%,rgba(25,168,121,.16),transparent 32%),
-    radial-gradient(circle at 82% 12%,rgba(243,154,50,.13),transparent 28%);
+  background:radial-gradient(circle at 82% 12%,rgba(243,154,50,.13),transparent 28%);
 }
 html body #loginSection .login-card{
   width:min(100%,470px) !important;
@@ -12930,7 +12885,7 @@ html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-sec
   font-weight:900 !important;
   letter-spacing:.01em !important;
   box-shadow:none!important;
-  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease !important;
+  transition:none!important;
 }
 html body[data-as-app-mode="staff"] #tabPayment #paymentSectionTabs .payment-section-tab:first-child {
   border-radius:16px 0 0 16px !important;

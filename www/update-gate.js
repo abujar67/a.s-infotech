@@ -1,7 +1,7 @@
 /* Staff-only first-screen mandatory update gate. Storage markers never contain a PIN. */
 (() => {
   "use strict";
-  const CURRENT="2.2.26";
+  const CURRENT="2.2.27";
   const KEYS={accepted:"as_staff_update_accepted_v1",required:"as_staff_update_required_v1",requested:"as_staff_update_requested_v1"};
   const isVersion=v=>typeof v==="string"&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v);
   function compareVersions(a,b){

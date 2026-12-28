@@ -13,29 +13,23 @@
 html.as-update-lock #mandatoryUpdateGate{display:flex!important;position:fixed!important;inset:0!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:rgba(18,44,75,.76)!important;z-index:2147483000!important}
 html.as-update-lock .app-container{pointer-events:none!important;user-select:none!important}
 html.as-update-login #mainApp,html.as-update-login #bottomNav,html.as-update-login #staffProfile{visibility:hidden!important;pointer-events:none!important}
-#mandatoryUpdateGate .update-card{width:min(100%,360px);max-height:90dvh;overflow:auto;box-sizing:border-box;border:2px solid #a6c6e6;border-radius:22px;background:linear-gradient(145deg,#fff,#e4f1fe);box-shadow:0 12px 36px #102a4366;padding:22px 18px;text-align:center;color:#173c67}
+#mandatoryUpdateGate .update-card{width:min(100%,360px);max-height:90dvh;overflow:auto;box-sizing:border-box;border:2px solid #a6c6e6;border-radius:22px;background:linear-gradient(145deg,#fff,#e4f1fe);box-shadow:none;padding:22px 18px;text-align:center;color:#173c67}
 #mandatoryUpdateGate .update-brand{font:800 12px/1.2 Arial,sans-serif;letter-spacing:1px;color:#1b4e80;margin:0 0 10px}
 #mandatoryUpdateGate h2{font:900 21px/1.25 Arial,sans-serif;letter-spacing:.3px;color:#163b65;margin:0 0 12px}
 #mandatoryUpdateGate .update-versions{font:800 13px/1.35 Arial,sans-serif;padding:10px 5px;border:1px solid #b4d2ea;border-radius:10px;background:#f1f7ff;color:#125b9c}
 #mandatoryUpdateGate .update-message{font:600 13px/1.45 Arial,sans-serif;color:#284562;overflow-wrap:anywhere;margin:14px 0}
-#mandatoryUpdateGate .update-button{width:100%;min-height:45px;border:1px solid #74abe0;border-radius:12px;background:linear-gradient(145deg,#1ca0e6,#075ab7);box-shadow:inset 0 1px #fff8;color:#fff;font:900 14px/1.2 Arial,sans-serif;cursor:pointer}
+#mandatoryUpdateGate .update-button{width:100%;min-height:45px;border:1px solid #74abe0;border-radius:12px;background:linear-gradient(145deg,#1ca0e6,#075ab7);box-shadow:none;color:#fff;font:900 14px/1.2 Arial,sans-serif;cursor:pointer}
 #mandatoryUpdateGate .update-button:disabled{opacity:.65;cursor:wait}
 </style>
-<script src="update-gate.js?v=2.2.26"></script>
-<style id="staff-sync-indicator-v2218">
-html body #operatorLogoutAction .header-logout-label::after{
- content:"";display:inline-block!important;flex:0 0 6px!important;width:6px!important;height:6px!important;border-radius:50%!important;margin-left:1px!important;background:#94a3b8!important;box-shadow:0 0 0 1px #fff!important;
-}
-html body #operatorLogoutAction[data-sync-state="synced"] .header-logout-label::after{background:#139447!important}
-html body #operatorLogoutAction[data-sync-state="pending"] .header-logout-label::after{background:#eab308!important}
-html body #operatorLogoutAction[data-sync-state="failed"] .header-logout-label::after{background:#dc2626!important}
+<script src="update-gate.js?v=2.2.27"></script>
+<style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
-  <link rel="stylesheet" href="style.css?v=2.2.16" />
-  <link rel="stylesheet" href="ui-refresh.css?v=2.2.7" />
+  <link rel="stylesheet" href="style.css?v=2.2.27" />
+  <link rel="stylesheet" href="ui-refresh.css?v=2.2.27" />
   <link rel="stylesheet" href="crystal.css?v=2.2.7" />
   <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.26" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.27" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
@@ -74,9 +68,6 @@ html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) #mainApp.main-app {
 #staffSettingsPanel:not(.hidden) { padding:8px 4px!important; }
 #staffSettingsPanel .staff-settings-title { color:#163e70; font-size:20px; margin:4px 0 12px; }
 #staffSettingsPanel .staff-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-#staffSettingsPanel .staff-settings-card { min-width:0; min-height:105px; border:1px solid #cbdcf0; border-radius:14px; padding:12px; text-align:left; display:flex; flex-direction:column; justify-content:center; gap:4px; background:#f7fbff; box-shadow:none; cursor:pointer; }
-#staffSettingsPanel .staff-settings-card span { font-size:24px; line-height:1; }
-#staffSettingsPanel .staff-settings-card strong { font-size:15px; line-height:1.2; }
 #staffSettingsPanel .staff-settings-card small { color:#51647b; font-size:11px; }
 #staffSettingsPanel .setting-sync { color:#1764bf; }
 #staffSettingsPanel .setting-profile { color:#7b37ae; }
@@ -158,18 +149,6 @@ body:has(#bottomNav:not(.hidden)) #mainApp #tabView #recordsSettingsBack {
   color:#17578f!important; -webkit-text-fill-color:#17578f!important; font-weight:800!important;
 }
 #staffSettingsPanel#staffSettingsPanel .staff-settings-grid { gap:8px!important; }
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card {
-  min-height:90px!important; box-sizing:border-box!important; text-decoration:none!important;
-  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(220,239,255,.93))!important;
-  border:1px solid #bbd9ef!important; border-radius:14px!important;
-  box-shadow:none!important;
-}
-#staffSettingsPanel#staffSettingsPanel .setting-sync :is(span,strong) {color:#075fc3!important;-webkit-text-fill-color:#075fc3!important;}
-#staffSettingsPanel#staffSettingsPanel .setting-profile :is(span,strong) {color:#8034b9!important;-webkit-text-fill-color:#8034b9!important;}
-#staffSettingsPanel#staffSettingsPanel .setting-health :is(span,strong) {color:#11804c!important;-webkit-text-fill-color:#11804c!important;}
-#staffSettingsPanel#staffSettingsPanel .setting-view :is(span,strong) {color:#b4640b!important;-webkit-text-fill-color:#b4640b!important;}
-#staffSettingsPanel#staffSettingsPanel .setting-support :is(span,strong) {color:#087d81!important;-webkit-text-fill-color:#087d81!important;}
-#staffSettingsPanel#staffSettingsPanel .setting-logout :is(span,strong) {color:#c51f37!important;-webkit-text-fill-color:#c51f37!important;}
 #staffSettingsPanel#staffSettingsPanel .staff-settings-card small {color:#50657b!important;-webkit-text-fill-color:#50657b!important;}
 </style>
 <style id="staff-nav-glass-colors">
@@ -178,7 +157,7 @@ html body[data-as-app-mode="staff"] #bottomNav#bottomNav#bottomNav {
   container-type:inline-size;
   background:linear-gradient(155deg,#fff 0%,#e6f6ff 19%,#c9e9fb 58%,#e9f8ff 90%,#fff 100%)!important;
   border:1px solid #92c9ef!important;
-  box-shadow:inset 0 1px 3px #fff,inset 0 -2px 3px #add7f4,0 3px 9px #2a7fb22b!important;
+  box-shadow:none!important;
 }
 html body[data-as-app-mode="staff"] #bottomNav#bottomNav#bottomNav .nav-item[data-tab="dashboard"] { --nav-ink:#075aa8; --nav-deep:#0749bd; --nav-shine:#2b8ff0; --nav-border:#378ef0; }
 html body[data-as-app-mode="staff"] #bottomNav#bottomNav#bottomNav .nav-item[data-tab="due"] { --nav-ink:#7035a4; --nav-deep:#63329d; --nav-shine:#a66cda; --nav-border:#a67cda; }
@@ -214,7 +193,7 @@ html body[data-as-app-mode="staff"] #bottomNav#bottomNav#bottomNav .nav-item:is(
 html body[data-as-app-mode="staff"] #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboard"],[data-tab="due"],[data-tab="entry"],[data-tab="payment"],[data-tab="settings"]) {
   background:linear-gradient(160deg,var(--nav-shine) 0%,var(--nav-deep) 40%,var(--nav-deep) 90%)!important;
   border:1px solid var(--nav-border)!important;
-  box-shadow:inset 0 1px 2px #ffffffa6,inset 0 -2px 3px #112b5c55,0 2px 4px #1c467b38!important;
+  box-shadow:none!important;
   color:#ffe58b!important;
 }
 html body[data-as-app-mode="staff"] #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboard"],[data-tab="due"],[data-tab="entry"],[data-tab="payment"],[data-tab="settings"]) :is(.nav-label,.nav-icon) {
@@ -482,7 +461,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.26";
+ const version="V2.2.27";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -500,8 +479,6 @@ document.addEventListener("DOMContentLoaded",()=>{
 #staffSettingsPanel#staffSettingsPanel .staff-settings-title{font-size:clamp(15px,2.8dvh,22px)!important;margin:0!important;flex:none}
 #staffSettingsPanel#staffSettingsPanel .staff-settings-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:0 3px 5px!important;flex:none}
 #staffSettingsPanel#staffSettingsPanel .staff-settings-card{min-height:0!important;height:clamp(34px,8dvh,65px)!important;padding:3px!important;gap:1px!important;border-radius:13px!important}
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card span{font-size:clamp(14px,3dvh,23px)!important;line-height:1!important}
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card strong{font-size:clamp(9px,2.8vw,13px)!important;line-height:1.1!important}
 #staffSettingsPanel#staffSettingsPanel .setting-logout{grid-column:1/-1;height:clamp(28px,4.8dvh,38px)!important;flex-direction:row!important;justify-content:center!important;gap:8px!important}
 #staffSettingsPanel#staffSettingsPanel .staff-settings-detail:not(.hidden){--gem:#2368a9;flex:1 1 0!important;min-height:0!important;overflow:auto!important;margin:0 3px 5px!important;padding:8px!important;border:2px solid white!important;border-radius:17px!important;background:linear-gradient(145deg,#fff,#e1f0ff 55%,#c4def3)!important;box-shadow:none!important;line-height:1.2!important}
 #staffSettingsDetail[data-theme="health"]{--gem:#087b59!important}#staffSettingsDetail[data-theme="security"]{--gem:#793aa6!important}
@@ -513,7 +490,6 @@ document.addEventListener("DOMContentLoaded",()=>{
 #staffSettingsDetail .ci-action{width:100%;margin-top:6px;padding:7px;border:1px solid white;border-radius:9px;background:var(--gem);color:white;font-weight:800}
 #staffSettingsDetail .ci-note{font-size:11px;color:#345674;margin:5px 0 0}
 </style><style id="settings-polish-v215">
-#staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected{outline:2px solid #3998e4!important;outline-offset:-3px;box-shadow:none!important}
 #staffSettingsPanel#staffSettingsPanel #staffSettingsDetail[data-theme="health"]{--gem:#087b59!important;background:linear-gradient(145deg,#fff,#e1f7ed,#c6e9dc)!important}
 #staffSettingsPanel#staffSettingsPanel #staffSettingsDetail[data-theme="profile"]{--gem:#7432ad!important;background:linear-gradient(145deg,#fff,#f1e7fc,#dfd0f5)!important}
 #staffSettingsPanel#staffSettingsPanel #staffSettingsDetail[data-theme="security"]{--gem:#98630a!important;background:linear-gradient(145deg,#fff,#fff2d9,#f2dfb6)!important}
@@ -680,7 +656,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
   flex-direction:column!important;justify-content:center!important;align-items:stretch!important;
   gap:1px!important;padding:3px!important;position:relative!important;box-sizing:border-box!important;
   background:linear-gradient(145deg,#fff,#e0edff 49%,#b7cdf0)!important;
-  border:1px solid #fff!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px #b5d0eb!important;
+  border:1px solid #fff!important;border-radius:12px!important;box-shadow:none!important;
 }
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #operatorLogoutAction {
   flex:0 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
@@ -708,7 +684,6 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #operatorLogoutAction .header-logout-label:before{
   flex:0 0 7px!important;width:7px!important;height:7px!important;
 }
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #operatorLogoutAction .header-logout-label:after{display:none!important}
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerConnectionBadge{
   display:inline-flex!important;align-items:center!important;gap:2px!important;
   font:900 clamp(7px,8cqw,8.5px)/1.1 Arial,sans-serif!important;
@@ -742,6 +717,44 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 }
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerSyncNow:disabled{opacity:.55!important;cursor:default!important}
 html body .app-header #staffProfile :is(#operatorLogoutAction,#headerSyncNow):focus-visible{outline:2px solid #2454b5!important;outline-offset:0!important}
+</style>
+<style id="staff-settings-flat-tiles">
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-grid{container-type:inline-size}
+/* Flat, lightweight settings tiles; preserve the existing two-column layout,
+   row heights, panel controls and all event handlers. No blur or animation. */
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card{--tile-ink:#165788;--tile-bg:#e9f3fc;--tile-edge:#89bce5;--tile-chip:#d2e7f8;
+ display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+ gap:2px!important;text-align:center!important;padding:3px!important;min-width:0!important;box-sizing:border-box!important;cursor:pointer!important;
+ background:var(--tile-bg)!important;background-image:none!important;border:1px solid var(--tile-edge)!important;
+ box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ text-shadow:none!important;animation:none!important;transition:none!important;color:var(--tile-ink)!important;text-decoration:none!important;
+}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="profile"]{--tile-ink:#7334a4;--tile-bg:#f3ebfc;--tile-chip:#e8d7f8;--tile-edge:#c6a9e1}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="apphealth"]{--tile-ink:#1261b1;--tile-bg:#e9f3ff;--tile-chip:#d2e5fa;--tile-edge:#94bce8}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="health"]{--tile-ink:#08714b;--tile-bg:#e7f7ee;--tile-chip:#c8efda;--tile-edge:#8dc9aa}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="security"]{--tile-ink:#975f10;--tile-bg:#fff3db;--tile-chip:#ffe8b5;--tile-edge:#e6c47d}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="update"]{--tile-ink:#2352ab;--tile-bg:#edf1ff;--tile-chip:#dce5fc;--tile-edge:#a3b8ec}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-support{--tile-ink:#08767a;--tile-bg:#e6f6f6;--tile-chip:#c6eaea;--tile-edge:#8cc9cb}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-logout{--tile-ink:#ad2641;--tile-bg:#fff0f2;--tile-chip:#f9d3db;--tile-edge:#e5a2ae;flex-direction:row!important;gap:7px!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>span {
+ display:grid!important;place-items:center!important;flex:0 0 auto!important;
+ width:clamp(16px,3.7dvh,29px)!important;height:clamp(16px,3.7dvh,29px)!important;
+ min-width:0!important;min-height:0!important;padding:2px!important;box-sizing:border-box!important;margin:0!important;
+ background:var(--tile-chip)!important;background-image:none!important;color:var(--tile-ink)!important;
+ -webkit-text-fill-color:var(--tile-ink)!important;border:0!important;border-radius:8px!important;box-shadow:none!important;
+ filter:none!important;text-shadow:none!important;line-height:1!important;
+}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>span svg{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;fill:none!important;stroke:currentColor!important;filter:none!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>strong{
+ display:block!important;text-align:center!important;max-width:100%!important;min-width:0!important;white-space:nowrap!important;
+ font:900 clamp(9px,3cqw,13px)/1.08 Arial,sans-serif!important;text-transform:uppercase!important;letter-spacing:-.1px!important;
+ color:var(--tile-ink)!important;-webkit-text-fill-color:var(--tile-ink)!important;text-shadow:none!important;margin:0!important;
+}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-logout>span{width:clamp(16px,3.2dvh,23px)!important;height:clamp(16px,3.2dvh,23px)!important;border-radius:6px!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected{background:var(--tile-ink)!important;background-image:none!important;border-color:var(--tile-ink)!important;outline:0!important;box-shadow:none!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected>span{background:#ffffff30!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected>strong{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card:focus-visible{outline:2px solid #163e7a!important;outline-offset:1px!important}
 </style>
 </head>
 <body>
@@ -1099,12 +1112,12 @@ html body .app-header #staffProfile :is(#operatorLogoutAction,#headerSyncNow):fo
 
     <section id="staffSettingsPanel" class="tab-panel hidden" aria-label="Settings">
 <h2 class="staff-settings-title">Settings</h2><div class="staff-settings-grid">
-<button type="button" class="staff-settings-card setting-profile" data-staff-setting="profile"><span aria-hidden="true">👤</span><strong>My Profile</strong></button>
-<button type="button" class="staff-settings-card setting-sync" data-staff-setting="apphealth"><span aria-hidden="true">♥</span><strong>App Health</strong></button>
-<button type="button" class="staff-settings-card setting-health" data-staff-setting="health"><span aria-hidden="true">☁</span><strong>Sync &amp; Connection</strong></button>
-<button type="button" class="staff-settings-card setting-profile" data-staff-setting="security"><span aria-hidden="true">🔒</span><strong>Login &amp; Security</strong></button>
-<button type="button" class="staff-settings-card setting-sync" data-staff-setting="update"><span aria-hidden="true">↓</span><strong>App Update</strong></button>
-<a class="staff-settings-card setting-support" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☎</span><strong>Admin Support</strong></a>
+<button type="button" class="staff-settings-card setting-profile" data-staff-setting="profile"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><strong>My Profile</strong></button>
+<button type="button" class="staff-settings-card setting-sync" data-staff-setting="apphealth"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 4.8a5 5 0 0 0-7 0L12 6.4l-1.6-1.6a5 5 0 0 0-7 7L12 21l8.6-9.2a5 5 0 0 0 0-7z"/><path d="M3.5 12h4l2-3.5 3 7 2-3.5h6"/></svg></span><strong>App Health</strong></button>
+<button type="button" class="staff-settings-card setting-health" data-staff-setting="health"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a4 4 0 0 1-1-7.9 7 7 0 0 1 13.2-1A4.6 4.6 0 0 1 18 18"/><path d="M12 19v-9m-3 3 3-3 3 3"/></svg></span><strong>Sync &amp; Connection</strong></button>
+<button type="button" class="staff-settings-card setting-profile" data-staff-setting="security"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><strong>Login &amp; Security</strong></button>
+<button type="button" class="staff-settings-card setting-sync" data-staff-setting="update"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></span><strong>App Update</strong></button>
+<a class="staff-settings-card setting-support" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 19c-1 2-3 2-5 2"/></svg></span><strong>Admin Support</strong></a>
 <button type="button" class="staff-settings-card setting-logout" data-staff-setting="logout"><span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5m5 5H3m12-9h5v18h-5"/></svg></span><strong>Logout</strong></button></div>
 <div id="staffSettingsDetail" class="staff-settings-detail" role="status" aria-live="polite"></div></section>
     <section id="tabProfile" class="tab-panel hidden"><div class="section-header"><div><span class="eyebrow">OPERATOR ACCOUNT</span><h2>Profile</h2><p>View operator details and manage your session.</p></div></div><div class="card"><div id="profileDetails" class="profile-details"></div><div id="profileActions" class="action-row" style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;"><button type="button" id="profileLoginBtn" class="primary-btn hidden">Log In</button><button type="button" id="profileLogoutBtn" class="secondary-btn hidden">Log Out</button></div></div></section>
@@ -1230,11 +1243,11 @@ html body .app-header #staffProfile :is(#operatorLogoutAction,#headerSyncNow):fo
 </script>
 
 
-<script src="script.js?v=2.2.26"></script>
-<script src="entry-scroll-fit.js?v=2.2.26"></script>
+<script src="script.js?v=2.2.27"></script>
+<script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.26-mandatory-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.27-mandatory-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1478,7 +1491,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.26";let mode="",token=0;
+  const current="2.2.27";let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){

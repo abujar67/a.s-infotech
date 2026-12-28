@@ -219,7 +219,6 @@
         const status=await staffSyncSummary(profile);if(seq!==syncUiSeq||syncOwnerScope(profile)!==syncOwnerScope(getCurrentStaff()))return;
         const button=document.getElementById("operatorLogoutAction");
         if(button){
-          button.dataset.syncState=status.state;
           const description="Refresh · Sync: "+status.label+" · Entry "+status.entries+" / Payment "+status.payments+" / BGL "+(status.bgl??"?");
           button.title=description;button.setAttribute("aria-label",description);
         }
@@ -1735,15 +1734,15 @@
     overlay.innerHTML = `<style>
     #loginLoadingWelcome{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;padding:12px;box-sizing:border-box;color:#102b78;background:linear-gradient(145deg,#79c5ff 0%,#eef8ff 26%,#d1e8ff 70%,#9ecfff 100%);font-family:inherit}
     #loginLoadingWelcome .cw-wrap{width:min(100%,420px);display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5dvh,14px);text-align:center}
-    #loginLoadingWelcome .cw-logo{height:clamp(75px,21dvh,165px);max-width:80%;object-fit:contain;filter:drop-shadow(0 6px 9px #2469c34d)}
+    #loginLoadingWelcome .cw-logo{height:clamp(75px,21dvh,165px);max-width:80%;object-fit:contain;filter:none}
     #loginLoadingWelcome .cw-title{font-size:clamp(17px,5vw,26px);font-weight:900}
-    #loginLoadingWelcome .cw-card{width:100%;box-sizing:border-box;border:2px solid #fff;border-radius:28px;padding:clamp(9px,2dvh,20px) 10px;background:linear-gradient(145deg,#ffffffb8,#a8d5ff88,#effaffcc);box-shadow:inset 0 0 12px white,0 12px 24px #2469c34d;display:grid;justify-items:center;gap:clamp(6px,1.5dvh,14px)}
-    #loginLoadingWelcome .cw-banner{font:italic 800 clamp(24px,5dvh,40px) Georgia,serif;color:white;background:linear-gradient(120deg,#8d22e9,#143ac7,#008adf);border:2px solid #fff;border-radius:30px;padding:3px 32px;box-shadow:0 5px 12px #5469e366}
-    #loginLoadingWelcome .cw-profile{border:1px solid white;border-radius:24px;background:#ffffff80;padding:6px 20px;box-shadow:0 4px 10px #4385d533}
-    #loginLoadingWelcome .cw-ring{width:clamp(100px,23dvh,180px);aspect-ratio:1;border-radius:50%;padding:9px;box-sizing:border-box;background:conic-gradient(#11d7ff,#1355ef,#d52af2,#11d7ff);box-shadow:0 0 12px #fff,0 8px 20px #3977da66;display:grid;place-items:center}
-    #loginLoadingWelcome .cw-inner{width:100%;height:100%;border-radius:50%;background:radial-gradient(#fff,#c6e5ff);display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid white;box-sizing:border-box}
+    #loginLoadingWelcome .cw-card{width:100%;box-sizing:border-box;border:2px solid #fff;border-radius:28px;padding:clamp(9px,2dvh,20px) 10px;background:#e8f4ff;box-shadow:none;display:grid;justify-items:center;gap:clamp(6px,1.5dvh,14px)}
+    #loginLoadingWelcome .cw-banner{font:italic 800 clamp(24px,5dvh,40px) Georgia,serif;color:white;background:linear-gradient(120deg,#8d22e9,#143ac7,#008adf);border:2px solid #fff;border-radius:30px;padding:3px 32px;box-shadow:none}
+    #loginLoadingWelcome .cw-profile{border:1px solid white;border-radius:24px;background:#f4f9ff;padding:6px 20px;box-shadow:none}
+    #loginLoadingWelcome .cw-ring{width:clamp(100px,23dvh,180px);aspect-ratio:1;border-radius:50%;padding:9px;box-sizing:border-box;background:#2076d6;box-shadow:none;display:grid;place-items:center}
+    #loginLoadingWelcome .cw-inner{width:100%;height:100%;border-radius:50%;background:#eaf5ff;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid white;box-sizing:border-box}
     #loginLoadingWelcome .cw-steps{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px;font-size:clamp(9px,2.6vw,12px);font-weight:700}
-    #loginLoadingWelcome .cw-steps b{display:block;margin:0 auto 4px;padding:6px;border:1px solid white;border-radius:12px;background:#ffffff99;font-size:19px;box-shadow:0 3px 7px #4786cc44}
+    #loginLoadingWelcome .cw-steps b{display:block;margin:0 auto 4px;padding:6px;border:1px solid white;border-radius:12px;background:#f4f9ff;font-size:19px;box-shadow:none}
     </style><div class="cw-wrap"><img class="cw-logo" src="staff-logo.webp" alt="A.S INFOTECH"><div class="cw-title">AS AADHAAR DESK</div><small style="font-weight:800">AADHAAR DATA ENTRY PORTAL</small><div class="cw-card"><div class="cw-banner">Welcome</div><div class="cw-profile"><strong data-welcome-name style="font-size:22px"></strong><div data-welcome-branch style="font-size:12px"></div></div><small data-login-status></small><div class="cw-ring"><div class="cw-inner"><strong data-count style="font-size:clamp(36px,8dvh,65px);line-height:1"></strong><small data-loading-label style="font-weight:700;max-width:90%">Loading your data…</small></div></div><div class="cw-steps"><div><b>▤</b>Syncing Data</div><div><b>▥</b>Loading Dashboard</div><div><b>☷</b>Preparing Reports</div><div><b>✓</b>Almost Ready</div></div></div><small style="font-weight:800;background:#ffffff99;border:1px solid white;border-radius:24px;padding:8px 12px">♛ DULCIS PUER REX · WhatsApp Support</small></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = verified ? name : "Staff";
     overlay.querySelector("[data-login-status]").textContent = verified ? "✓ Login Successful" : "Checking PIN…";
@@ -1751,7 +1750,7 @@
     const started = performance.now();
     const count = overlay.querySelector("[data-count]");
     const label = overlay.querySelector("[data-loading-label]");
-    function tick(){const remaining=Math.max(0,estimate-Math.floor((performance.now()-started)/1000));count.textContent=remaining?String(remaining):"…";if(!remaining)label.textContent="Please wait…";}
+    function tick(){const remaining=Math.max(0,estimate-Math.floor((performance.now()-started)/1000));const next=remaining?String(remaining):"…";if(count.textContent!==next)count.textContent=next;if(!remaining&&label.textContent!=="Please wait…")label.textContent="Please wait…";}
     tick();
     const timer=setInterval(tick,250);
     return (completed=false)=>{clearInterval(timer);if(completed){try{localStorage.setItem("asLoginLoadSeconds",String((performance.now()-started)/1000));}catch(_){}}overlay.remove();};
