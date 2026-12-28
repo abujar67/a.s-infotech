@@ -3685,13 +3685,17 @@ function handleAgentEntrySubmit(e) {
       box.classList.add("hidden");
       return;
     }
+    // Use the exact same Monday–Sunday ledger as the history table.
+    // Lifetime outstanding due remains authoritative for the payment amount.
+    const week=weeklyDateRange(todayDateKey());
+    const row=getWeeklyAssociateHistoryRows([s],statsMap,readJSON(STORAGE_KEYS.PAYMENTS,[]),week,currentAssociateCarry())[0]||
+      {executed:0,rejected:0,previous:0,amount:0,paid:0,waived:0,due:Math.max(0,Number(s.dueAmount)||0)};
     box.classList.remove("hidden");
     box.innerHTML = `
-      <div><strong>${escapeHtml(s.name)}</strong> &bull; Rate: ${formatMoney(s.rate)}/work</div>
-      <div>Total: ${s.totalEntries - (s.legacyCount || 0)} | Rejected: ${s.rejectedCount} | Valid: ${s.validCount}</div>
-      <div>Total Amount: <strong>${formatMoney(s.totalAmount)}</strong> | Paid: <strong>${formatMoney(s.paidAmount)}</strong></div>
-      ${APP_MODE === "staff" ? "" : `<div>Already Waived: <strong>${formatMoney(s.waivedAmount)}</strong></div>`}
-      <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
+      <div><strong>${escapeHtml(s.name)}</strong> &bull; P.Due: <strong>${formatMoney(row.previous)}</strong></div>
+      <div>Week Total: ${row.executed+row.rejected} | EXE: ${row.executed} | REJ: ${row.rejected}</div>
+      <div>Amt: <strong>${formatMoney(row.amount)}</strong> | Paid: <strong>${formatMoney(row.paid)}</strong> | Waive: <strong>${formatMoney(row.waived)}</strong></div>
+      <div>T.Due: <strong class="due-highlight">${formatMoney(row.due)}</strong></div>
     `;
     const waiveAction = document.getElementById("payAgentWaiveAction");
     if (waiveAction) waiveAction.innerHTML = "";
