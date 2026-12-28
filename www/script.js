@@ -178,7 +178,40 @@
     if(legacyUnknown)details.push("Earlier pending records will be verified on retry.");
     return {...status,entries:ids.size,payments:paymentIds.length,bgl:known?queue.length:null,known,legacyUnknown,hasWork,active,reason,details:details.slice(0,5),last};
   }
+  // Header status is a view of the existing queue summary. No extra API calls.
+  function headerSyncPresentation(status, online, syncedCount) {
+    const active=Boolean(status?.active || status?.label==="SYNCING");
+    const total=Number(status?.entries||0)+Number(status?.payments||0)+Number(status?.bgl||0);
+    const countKnown=Boolean(status?.known && !status?.legacyUnknown && status?.bgl!==null);
+    let state="unknown",label="CHECK";
+    if(active){state="pending";label="SYNCING";}
+    else if(status?.state==="failed"){state="failed";label="FAILED";}
+    else if(status?.hasWork || status?.label==="PENDING"){state="pending";label="PENDING"+(countKnown&&total>0?" "+Math.min(total,999)+(total>999?"+":""):"");}
+    else if(status?.state==="synced"&&online&&status?.known){state="synced";const count=Number(syncedCount);label="SYNCED"+(Number.isFinite(count)&&count>=0?" "+Math.min(count,999)+(count>999?"+":""):"");}
+    return {connection:online?"online":"offline",connectionLabel:online?"ONLINE":"OFFLINE",state,label,disabled:!online||active};
+  }
+  function renderHeaderConnection() {
+    const network=document.getElementById("headerConnectionBadge"),button=document.getElementById("headerSyncNow");
+    const online=Boolean(navigator.onLine);
+    if(network){
+      network.dataset.connection=online?"online":"offline";
+      network.textContent=online?"ONLINE":"OFFLINE";
+      network.title=online?"Device network online; cloud sync status is shown below.":"Offline — work stays on this device.";
+    }
+    if(button)button.disabled=!online||button.dataset.busy==="true";
+  }
+  function renderHeaderSyncStatus(status) {
+    const badge=document.getElementById("headerSyncStatus"),button=document.getElementById("headerSyncNow");
+    renderHeaderConnection();
+    const view=headerSyncPresentation(status,Boolean(navigator.onLine),document.getElementById("syncedCount")?.textContent);
+    if(badge){
+      badge.dataset.state=view.state;badge.textContent=view.label;
+      badge.title="Sync: "+status.label+" · Entry "+status.entries+" / Payment "+status.payments+" / BGL "+(status.bgl??"?")+(status.reason?" · "+status.reason:"");
+    }
+    if(button){button.dataset.busy=String(Boolean(status.active||status.label==="SYNCING"));button.disabled=view.disabled;}
+  }
   function scheduleSyncIndicator() {
+    renderHeaderConnection();
     if(syncUiTimer!==null)return;
     syncUiTimer=setTimeout(async()=>{
       syncUiTimer=null;const seq=++syncUiSeq,profile=getCurrentStaff();
@@ -190,6 +223,7 @@
           const description="Refresh · Sync: "+status.label+" · Entry "+status.entries+" / Payment "+status.payments+" / BGL "+(status.bgl??"?");
           button.title=description;button.setAttribute("aria-label",description);
         }
+        renderHeaderSyncStatus(status);
         window.dispatchEvent(new CustomEvent("as:sync-status",{detail:status}));
       }catch{}
     },45);
@@ -1654,6 +1688,9 @@
       const salaryTab = document.getElementById("tabSalary");
       if (salaryTab) salaryTab.classList.toggle("hidden", current.role !== "ADMIN");
       staffProfile.classList.remove("hidden");
+      const headerStatus=document.getElementById("headerSyncStatus");
+      if(headerStatus){headerStatus.dataset.state="unknown";headerStatus.textContent="CHECK";headerStatus.title="Checking saved work";}
+      renderHeaderConnection();
       operatorPhoto.src = current.photo || "";
       operatorPhoto.classList.toggle("hidden", !current.photo);
       avatarInitials.textContent = staffInitials(current.name);
@@ -1675,6 +1712,8 @@
       bottomNav.classList.add("hidden");
       brandAction.setAttribute("aria-label", "Open Admin");
       staffProfile.classList.add("hidden");
+      const headerStatus=document.getElementById("headerSyncStatus");
+      if(headerStatus){headerStatus.dataset.state="unknown";headerStatus.textContent="CHECK";headerStatus.title="";}
       document.getElementById("accountMenu").classList.add("hidden");
       document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", "false");
       operatorPhoto.src = "";
@@ -4706,7 +4745,7 @@ function handleAgentEntrySubmit(e) {
 
     document.getElementById("staffProfile").addEventListener("click", (event) => {
       if (event.target.closest("#accountMenu")) return;
-      if (event.target.closest("#operatorLogoutAction")) return;
+      if (event.target.closest("#operatorLogoutAction, #headerSyncDetails")) return;
       const menu = document.getElementById("accountMenu");
       const opening = menu.classList.contains("hidden");
       menu.classList.toggle("hidden", !opening);
@@ -4735,6 +4774,14 @@ function handleAgentEntrySubmit(e) {
       }
     });
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
+    document.getElementById("headerSyncNow").addEventListener("click", async(event)=>{
+      event.preventDefault();event.stopPropagation();
+      if(!navigator.onLine){showToast("Offline — connect and retry.","error");return;}
+      if(!getCurrentStaff()?.id||!cloudSessionStorage.getItem(CLOUD_SESSION_KEY)){showToast("Please log in again to sync.","error");return;}
+      const button=event.currentTarget;button.disabled=true;button.dataset.busy="true";
+      try{await syncAppData();}catch(_error){/* Existing sync flow shows failure and retains local work. */}
+      finally{button.dataset.busy="false";scheduleSyncIndicator();}
+    });
     // Primary navigation and entry-mode handlers were bound at initialization start.
     ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
       document.getElementById(id).addEventListener("input", updateExpenseTotal);

@@ -1,5 +1,5 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.24-mandatory-update";
-const VERSIONED = ["./update-gate.js?v=2.2.24","./style.css?v=2.2.16","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.24","./script.js?v=2.2.24","./entry-scroll-fit.js?v=2.2.24"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.25-mandatory-update";
+const VERSIONED = ["./update-gate.js?v=2.2.25","./style.css?v=2.2.16","./ui-refresh.css?v=2.2.7","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.25","./script.js?v=2.2.25","./entry-scroll-fit.js?v=2.2.25"];
 const ASSETS = [
   ...VERSIONED,
   './',

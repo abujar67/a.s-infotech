@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.24"), name + ": release not updated");
+  check(source.includes("V2.2.25"), name + ": release not updated");
 }
 for(const group of ["agentWorkChips","bankWorkChips"]){
  const part=html.match(new RegExp('<div class="chips-group" id="'+group+'">([\\s\\S]*?)<\\/div>'))?.[1]||"";
@@ -70,10 +70,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.24-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.25-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" || asset === "mobile-login-nav.css" || asset === "script.js" ? "2.2.24" : asset === "style.css" ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + (asset === "entry-scroll-fit.js" || asset === "mobile-login-nav.css" || asset === "script.js" ? "2.2.25" : asset === "style.css" ? "2.2.16" : "2.2.7")), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -406,6 +406,17 @@ if(colorBrowser){
     check(dockBrowser.status===0&&dockBrowser.stdout.includes('<pre id="result">PASS</pre>'),"Chromium Floating Crystal Dock: "+(dockBrowser.stdout.match(/<pre id="result">[^<]*<\/pre>/)||[])[0]+" "+String(dockBrowser.error||""));
     console.log("Chromium Floating Crystal Dock verified at six widths and all five active tabs.");
 
+
+// Actual header markup plus production CSS. Check a single status and a separate
+// Sync Now button at mobile widths, including two largest text/status combinations.
+    const headerMarkup=html.match(/<header class="app-header">[\s\S]*?<\/header>/)[0].replace('class="staff-profile hidden"','class="staff-profile"').replace('>AS INFOTECH<','>A.S. INFOTECH<').replace('>AADHAAR DATA ENTRY PORTAL<','>UNION BANK OF INDIA · SURI<').replace('id="operatorName" class="staff-profile-name"></strong>','id="operatorName" class="staff-profile-name">D.P REX</strong>');
+    const headerScript='<script>window.addEventListener("load",()=>{const p=document.getElementById("staffProfile"),h=document.querySelector(".app-header"),b=document.getElementById("operatorLogoutAction"),r=p.querySelector(".header-connection-row"),c=document.getElementById("headerConnectionBadge"),s=document.getElementById("headerSyncStatus"),n=document.getElementById("headerSyncNow"),name=document.getElementById("operatorName"),logo=document.getElementById("brandLogo"),bad=[];const box=e=>e.getBoundingClientRect();for(const width of [280,320,360,390,430]){h.style.setProperty("width",width+"px","important");p.style.setProperty("--staff-card-width",Math.max(94,Math.min(118,width*.295))+"px");const base=box(h).height;for(const [conn,state,label] of [["online","synced","SYNCED 999+"],["offline","pending","PENDING 999+"],["online","failed","FAILED"]]){c.textContent=conn.toUpperCase();c.dataset.connection=conn;s.textContent=label;s.dataset.state=state;const ph=box(p),hr=box(h),br=box(b),rr=box(r),sr=box(s),nr=box(n),nm=box(name);const ink=getComputedStyle(c).color;const ok=ph.width>0&&ph.right<=hr.right+1&&ph.top>=hr.top-1&&ph.bottom<=hr.bottom+1&&hr.height<=base+1&&nr.left>=sr.right-.5&&sr.left>=ph.left-1&&nr.right<=ph.right+1&&rr.top>=nm.bottom-.5&&sr.top>=rr.bottom-.5&&rr.scrollWidth<=r.clientWidth+1&&s.scrollWidth<=s.clientWidth+1&&n.scrollWidth<=n.clientWidth+1&&parseFloat(getComputedStyle(c).fontSize)>parseFloat(getComputedStyle(s).fontSize)&&parseFloat(getComputedStyle(name).fontSize)>parseFloat(getComputedStyle(c).fontSize)&&!b.contains(n)&&getComputedStyle(s).backgroundColor!=="rgba(0, 0, 0, 0)"&&ink===(conn==="online"?"rgb(8, 120, 56)":"rgb(183, 25, 54)");if(!ok)bad.push({width,conn,state,header:[hr.width,hr.height,base],profile:[ph.left,ph.right,ph.top,ph.bottom],row:[rr.top,rr.bottom,r.scrollWidth,r.clientWidth],name:[nm.top,nm.bottom,getComputedStyle(name).fontSize],sync:[sr.left,sr.right,sr.top,s.scrollWidth,s.clientWidth,getComputedStyle(s).fontSize],button:[nr.left,nr.right,n.scrollWidth,n.clientWidth],connSize:getComputedStyle(c).fontSize,ink});}}document.querySelector("#result").textContent=bad.length?JSON.stringify(bad):"PASS";});<\/script>';
+    const headerFixture='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+links+inline+'</head><body data-as-app-mode="staff"><div class="app-container">'+headerMarkup+'</div><pre id="result">PENDING</pre>'+headerScript+'</body></html>';
+    const headerFile=path.join(tmp,"header-status.html");fs.writeFileSync(headerFile,headerFixture);
+    const headerBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"header-profile"),"--dump-dom",pathToFileURL(headerFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
+    check(headerBrowser.status===0&&headerBrowser.stdout.includes('<pre id="result">PASS</pre>'),"Chromium compact staff header: "+(headerBrowser.stdout.match(/<pre id="result">[^<]*<\/pre>/)||[])[0]+" "+String(headerBrowser.error||""));
+    console.log("Chromium compact header, independent Sync Now and three status states verified.");
+
 // Production Report navigation CSS: verify it uses the reserved fourth track
 // and never overlaps DATE / PREV / NEXT on narrow mobile layout widths.
     const reportScript='<script>window.addEventListener("load",()=>{const totals=document.getElementById("quickReportTotals"),nav=totals.querySelector(".report-date-nav");const failures=[];for(const width of [288,320,350,390]){totals.style.setProperty("width",width+"px","important");const outer=totals.getBoundingClientRect(),parts=[...nav.children].map(e=>e.getBoundingClientRect()),navRect=nav.getBoundingClientRect(),badge=totals.children[2].getBoundingClientRect();const nowrap=[...nav.children].every(e=>e.scrollWidth<=e.clientWidth+1);if(!(badge.right<=navRect.left&&parts[0].right<=parts[1].left&&parts[1].right<=parts[2].left&&parts.every(p=>p.width>0)&&Math.abs(navRect.right-outer.right)<2&&nowrap&&getComputedStyle(nav.children[1]).whiteSpace==="nowrap"))failures.push({width,navWidth:navRect.width,nowrap,parts:parts.map(p=>[p.left,p.right])});}document.querySelector("#result").textContent=failures.length?JSON.stringify(failures):"PASS";});<\/script>';
@@ -426,7 +437,7 @@ if(colorBrowser){
 
 // Open the actual Staff shell as a returning old installation. Network lookup
 // is mocked to the current release; no production session/data is accessed.
-    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.24"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
+    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.25"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
     const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const popup=document.getElementById("mandatoryUpdateGate"),container=document.querySelector(".app-container"),title=document.getElementById("mandatoryUpdateTitle"),b=document.getElementById("mandatoryUpdateButton");document.body.setAttribute("data-update-gate",document.documentElement.classList.contains("as-update-lock")&&!popup.hidden&&container.inert&&title.textContent==="UPDATE REQUIRED"&&b.textContent==="UPDATE NOW"?"PASS":"FAIL");},100));<\/script>';
     const legacyGateFile=path.join(tmp,"legacy-update.html");fs.writeFileSync(legacyGateFile,html.replace("<head>","<head>"+startupHead+legacyGateHead).replace("</body>",legacyGateCheck+"</body>"));
     const legacyGateBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--virtual-time-budget=1500","--user-data-dir="+path.join(tmp,"legacy-gate-profile"),"--dump-dom",pathToFileURL(legacyGateFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
@@ -501,6 +512,16 @@ check(derive({...healthy,active:true}).label==="SYNCING","Sync in progress must 
 check(derive({...healthy,online:false}).label==="OFFLINE","Offline status inaccurate");
 check(derive({...healthy,queueKnown:false}).state!=="synced","Unverified BGL queue incorrectly green");
 check(derive({...healthy,last:""}).state!=="synced","Never-confirmed sync incorrectly green");
+const headerView=vm.runInNewContext(extract("headerSyncPresentation")+"\nheaderSyncPresentation;");
+const hs={state:"synced",label:"SYNCED",entries:0,payments:0,bgl:0,known:true,legacyUnknown:false,hasWork:false,active:false};
+check(headerView(hs,true,12).label==="SYNCED 12"&&headerView(hs,true,12).connectionLabel==="ONLINE","Header synced status inaccurate");
+check(headerView({...hs,hasWork:true,state:"pending",label:"PENDING",entries:2,payments:1,bgl:1},true,12).label==="PENDING 4","Header pending work count inaccurate");
+check(headerView({...hs,hasWork:true,state:"pending",label:"PENDING",legacyUnknown:true,entries:2},true,12).label==="PENDING","Header claims exact unknown count");
+check(headerView({...hs,state:"failed",label:"FAILED",hasWork:true},true,12).label==="FAILED","Header failure not shown");
+check(headerView({...hs,state:"pending",label:"SYNCING",active:true},true,12).disabled,"Header sync in progress cannot allow another click");
+check(headerView(hs,false,12).connectionLabel==="OFFLINE"&&headerView(hs,false,12).disabled&&headerView(hs,false,12).label!=="SYNCED 12","Header falsely reports current sync online while offline");
+check(headerView({...hs,state:"unknown",label:"NOT VERIFIED",known:false},true,12).label==="CHECK","Header unverified state must not claim sync");
+check(html.includes('id="headerSyncNow"')&&html.includes('id="syncNowBtn"')&&html.includes('id="headerConnectionBadge"'),"Header or existing entry sync action missing");
 const paymentMeta=new Map(),scope={id:"A",bankName:"Fixture",branchName:"SURI"};
 const metaFns=vm.runInNewContext(extract("syncOwnerScope")+"\n"+extract("writeSyncMeta")+"\n"+extract("scopedPendingPaymentIds")+"\n"+extract("markPaymentPending")+"\n"+extract("acknowledgePayments")+"\n({scopedPendingPaymentIds,markPaymentPending,acknowledgePayments});",{
  STAFF_PENDING_PAYMENT_KEY:"payment",normalizeKey:v=>String(v||"").toLowerCase(),readJSON:(key,fallback)=>paymentMeta.get(key)??fallback,localStorage:{setItem:(key,val)=>paymentMeta.set(key,JSON.parse(val))},scheduleSyncIndicator:()=>{}
@@ -538,36 +559,36 @@ function gateFixture(seed={},online=false){
  return {w,values,classes,loads,env};
 }
 const freshGate=gateFixture();const policy=freshGate.w.asMandatoryUpdate.policy;
-check(!policy("2.2.24","","","",false).locked,"Fresh installation wrongly blocked");
-check(policy("2.2.24","","","",true).locked,"Legacy installation not detected");
-check(policy("2.2.24","2.2.18","","",true).required==="2.2.24","Older accepted version not gated");
-check(policy("2.2.24","2.2.18","2.2.24","2.2.24",true).completed,"Verified loaded update not acknowledged");
-check(policy("2.2.18","2.2.17","2.2.24","2.2.24",true).locked,"Stale reload bypassed newer required version");
-check(policy("2.2.24","2.2.25","","",true).required==="2.2.25","Downgrade of accepted shell not blocked");
-check(policy("2.2.24","2.2.18","2.2.25","2.2.24",true).locked,"Previously known newer required release incorrectly cleared");
+check(!policy("2.2.25","","","",false).locked,"Fresh installation wrongly blocked");
+check(policy("2.2.25","","","",true).locked,"Legacy installation not detected");
+check(policy("2.2.25","2.2.18","","",true).required==="2.2.25","Older accepted version not gated");
+check(policy("2.2.25","2.2.18","2.2.25","2.2.25",true).completed,"Verified loaded update not acknowledged");
+check(policy("2.2.18","2.2.17","2.2.25","2.2.25",true).locked,"Stale reload bypassed newer required version");
+check(policy("2.2.25","2.2.26","","",true).required==="2.2.26","Downgrade of accepted shell not blocked");
+check(policy("2.2.25","2.2.18","2.2.26","2.2.25",true).locked,"Previously known newer required release incorrectly cleared");
 const existingGate=gateFixture({as_login_cache_profile_v1:"{}",as_entries:"[]"},false);
-check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.24","Returning legacy shortcut not locked on first screen");
+check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.25","Returning legacy shortcut not locked on first screen");
 const failedUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 failedUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
 failedUpdate.w.asSettingsSync=async()=>{throw Error("Fixture pending work")};
-await failedUpdate.w.asMandatoryUpdate.request("2.2.24");
+await failedUpdate.w.asMandatoryUpdate.request("2.2.25");
 check(failedUpdate.loads.length===0&&!failedUpdate.values.get("as_staff_update_requested_v1")&&failedUpdate.values.get("as_entries")==="saved records","Update bypassed a failed pending sync");
 const safeUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 let pending=true;
 safeUpdate.w.asUpdateSafety=async()=>({needsSync:pending,authenticated:true});
 safeUpdate.w.asSettingsSync=async()=>{pending=false};
-await safeUpdate.w.asMandatoryUpdate.request("2.2.24");
-check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.24"&&safeUpdate.values.get("as_payments")==="saved payments","Safe update did not preserve same path and saved data");
+await safeUpdate.w.asMandatoryUpdate.request("2.2.25");
+check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.25"&&safeUpdate.values.get("as_payments")==="saved payments","Safe update did not preserve same path and saved data");
 const noAuthUpdate=gateFixture({as_entries:"saved"},true);
 noAuthUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:false});
-await noAuthUpdate.w.asMandatoryUpdate.request("2.2.24");
+await noAuthUpdate.w.asMandatoryUpdate.request("2.2.25");
 check(noAuthUpdate.classes.has("as-update-login")&&noAuthUpdate.loads.length===0,"Pending unauthenticated device cannot use PIN-only recovery");
-check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.24"),"Update gate shell/unknown-offline safety/cache missing");
+check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.25"),"Update gate shell/unknown-offline safety/cache missing");
 check(js.includes("window.asUpdateSafety=async")&&js.includes('window.dispatchEvent(new Event("as:staff-auth-ready"))'),"Pending data safety and sign-in recovery missing");
 
 await import("./verify-staff-sync.mjs");
 await import("./verify-admin-security.mjs");
 await import("./verify-login-model.mjs");
 
-console.log("V2.2.24 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.25 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
