@@ -222,7 +222,7 @@
         const status=await staffSyncSummary(profile);if(seq!==syncUiSeq||syncOwnerScope(profile)!==syncOwnerScope(getCurrentStaff()))return;
         const button=document.getElementById("operatorLogoutAction");
         if(button){
-          const description="Refresh · Sync: "+status.label+" · Entry "+status.entries+" / Payment "+status.payments+" / BGL "+(status.bgl??"?");
+          const description="Staff account · Sync: "+status.label+" · Entry "+status.entries+" / Payment "+status.payments+" / BGL "+(status.bgl??"?");
           button.title=description;button.setAttribute("aria-label",description);
         }
         renderHeaderSyncStatus(status);
@@ -1742,7 +1742,7 @@
       avatarInitials.textContent = staffInitials(current.name);
       avatarInitials.classList.toggle("hidden", Boolean(current.photo));
       operatorName.textContent = current.name;
-      document.getElementById("operatorLogoutAction").setAttribute("aria-label", "Refresh page");
+      document.getElementById("operatorLogoutAction").setAttribute("aria-label", "Staff account");
       document.getElementById("operatorRole").textContent = current.role;
       document.getElementById("accountMenuName").textContent = current.name;
       document.getElementById("accountMenuRole").textContent = current.role;
@@ -4346,23 +4346,44 @@ async function handleAgentEntrySubmit(e) {
 
   // ---------- Automatic Shared Cloud Refresh (all devices / roles) ----------
   let cloudSharedRefreshInFlight = false;
-  let cloudSharedLastRefreshAt = 0;
+  let cloudSharedLastRefreshAt = 0,lastStaffFullRefresh=null;
+  // The global server revision is cheap to check. Keep a five-minute full
+  // reconciliation as a fallback for changes which do not create an audit row.
+  function staffRefreshUnchanged({previous,revision,scope,day,now,force,pending,carryUnavailable}){
+    if(force||pending||carryUnavailable||!previous||previous.scope!==scope||previous.day!==day)return false;
+    const age=now-previous.at;
+    if(age>=300000)return false;
+    if(!revision||revision==="0")return age<60000;
+    return previous.revision===revision;
+  }
+  function staffRefreshViewSafe(){
+    if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#staffSettingsDetail form"))return false;
+    const el=document.activeElement;
+    if(el?.matches("input,textarea,select,[contenteditable='true']"))return false;
+    const page=document.getElementById("tabPayment"),amount=document.getElementById("payAmount"),select=document.getElementById("payAgentSelect");
+    if(page&&!page.classList.contains("hidden")&&amount?.value){
+      const due=getAgentStatsMap()[select?.value]?.dueAmount;
+      if(due===undefined||Number(amount.value)!==Math.max(0,Number(due)||0))return false;
+    }
+    return true;
+  }
 
   async function refreshCloudSharedData(force = false) {
     const profile = getCurrentStaff();
     if (!profile || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY) || cloudSharedRefreshInFlight) return;
     const staffSession = String(profile.role || "").toUpperCase() === "STAFF";
-    if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || !navigator.onLine) return;
+    if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || activeSyncTask || bglQueueWorkerRunning || !navigator.onLine || (staffSession&&!staffRefreshViewSafe())) return;
 
     const now = Date.now();
-    if (!force && now - cloudSharedLastRefreshAt < (staffSession ? 15000 : 60000)) return;
+    if (!force && now - cloudSharedLastRefreshAt < (staffSession ? 30000 : 60000)) return;
     cloudSharedRefreshInFlight = true;
     cloudSharedLastRefreshAt = now;
     try {
+      const localRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
+      const pendingAtStart=localStorage.getItem(CLOUD_SYNC_PENDING_KEY);
       const revision = await getSnapshotRevision();
-      const staffNeedsDelta = String(profile.role || "").toUpperCase() === "STAFF" &&
-        staffIncrementalFromDate() !== todayDateKey();
-      if (!staffSession && !force && snapshotIsCurrent(profile, revision) && !staffNeedsDelta) return;
+      if(staffSession&&staffRefreshUnchanged({previous:lastStaffFullRefresh,revision,scope:snapshotScope(profile),day:todayDateKey(),now:Date.now(),force,pending:pendingAtStart==="1",carryUnavailable:currentAssociateCarry().unavailable}))return;
+      if (!staffSession && !force && snapshotIsCurrent(profile, revision)) return;
       const result = staffSession
         // Re-read the entire current month on each forced refresh. This heals
         // gaps in a Staff cache instead of assuming every earlier day arrived.
@@ -4374,9 +4395,12 @@ async function handleAgentEntrySubmit(e) {
            STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.INVESTMENTS,
            STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS];
       const before = changedKeys.map((key) => localStorage.getItem(key) || "");
-      if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
+      if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || activeSyncTask || bglQueueWorkerRunning || getCurrentStaff()?.id !== profile.id) return;
+      // A stale response must never overwrite a new entry or just-confirmed sync.
+      if(staffSession&&(localStorage.getItem(CLOUD_LOCAL_REVISION_KEY)!==localRevision||localStorage.getItem(CLOUD_SYNC_PENDING_KEY)!==pendingAtStart||snapshotScope(getCurrentStaff())!==snapshotScope(profile)||!staffRefreshViewSafe()))return;
       const merged = applyCloudData(result.data || {}, profile);
       rememberVerifiedSnapshot(profile, revision, result.data || {}, merged);
+      if(staffSession&&!result.data?.dueCarryUnavailable)lastStaffFullRefresh={scope:snapshotScope(profile),day:todayDateKey(),revision,at:Date.now()};
       const after = changedKeys.map((key) => localStorage.getItem(key) || "");
       const changed = before.some((value, index) => value !== after[index]);
 
@@ -4714,11 +4738,6 @@ async function handleAgentEntrySubmit(e) {
     // Restore the Staff workspace after a page refresh when the cloud session is still valid.
     const startupProfile = getCurrentStaff();
     if (APP_MODE === "staff" && startupProfile && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) switchMainTab("dashboard");
-    if (startupProfile && startupProfile.role !== "ADMIN" &&
-        sessionStorage.getItem("as_refresh_to_first_page") === "1") {
-      sessionStorage.removeItem("as_refresh_to_first_page");
-      switchMainTab("dashboard");
-    }
     // Register already durable pending work whenever the app starts or is minimized.
     queueStaffBackgroundRetry();
     document.addEventListener("visibilitychange",()=>{if(document.hidden)queueStaffBackgroundRetry();});
@@ -4754,7 +4773,7 @@ async function handleAgentEntrySubmit(e) {
       if (!document.hidden && navigator.onLine && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
         refreshCloudSharedData();
       }
-    }, 300000);
+    }, 60000);
 
     // Coalesce focus and visibility events into one refresh.
     let resumeRefreshTimer;
@@ -4870,9 +4889,10 @@ async function handleAgentEntrySubmit(e) {
     document.getElementById("operatorLogoutAction").addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      // Refresh always returns to the first Staff page (Desk) after reload.
-      sessionStorage.setItem("as_refresh_to_first_page", "1");
-      window.location.reload();
+      const menu=document.getElementById("accountMenu");
+      const opening=menu.classList.contains("hidden");
+      menu.classList.toggle("hidden",!opening);
+      event.currentTarget.setAttribute("aria-expanded",String(opening));
     });
     document.getElementById("accountMenuLogout").addEventListener("click", (event) => {
       event.preventDefault();

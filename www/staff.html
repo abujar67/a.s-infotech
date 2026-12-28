@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.34"></script>
+<script src="update-gate.js?v=2.2.35"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -446,9 +446,9 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #operatorLogoutAction #operatorName:before,html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #operatorLogoutAction .header-logout-label:before{display:block!important;flex:0 0 9px!important;width:9px!important;height:9px!important}
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #brandHeading{font-size:clamp(10px,8cqw,18px)!important}
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
-</style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),r=b?.querySelector(".header-logout-label"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!r||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
+</style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.34";
+ const version="V2.2.35";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -672,18 +672,11 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
   display:flex!important;align-items:center!important;justify-content:center!important;
   width:100%!important;gap:2px!important;min-width:0!important;white-space:nowrap!important;
 }
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #operatorLogoutAction .header-logout-label{
-  flex:0 0 auto!important;width:auto!important;max-width:none!important;padding:0!important;
-  overflow:visible!important;font:900 clamp(7px,8cqw,8.5px)/1.1 Arial,sans-serif!important;letter-spacing:-.2px!important;
-}
-html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #operatorLogoutAction .header-logout-label:before{
-  flex:0 0 7px!important;width:7px!important;height:7px!important;
-}
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #staffProfile #headerConnectionBadge{
   display:inline-flex!important;align-items:center!important;gap:2px!important;
   font:900 clamp(7px,8cqw,8.5px)/1.1 Arial,sans-serif!important;
   color:#52667c!important;-webkit-text-fill-color:currentColor!important;letter-spacing:-.2px!important;
-  border-left:1px solid #9db7d0;padding-left:3px!important;white-space:nowrap!important;
+  border-left:0;padding-left:0!important;white-space:nowrap!important;
 }
 html body .app-header #staffProfile #headerConnectionBadge:before{
   content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:currentColor;
@@ -728,8 +721,7 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="apphealth"]{--tile-ink:#1261b1;--tile-bg:#e9f3ff;--tile-chip:#d2e5fa;--tile-edge:#94bce8}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="health"]{--tile-ink:#08714b;--tile-bg:#e7f7ee;--tile-chip:#c8efda;--tile-edge:#8dc9aa}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="security"]{--tile-ink:#975f10;--tile-bg:#fff3db;--tile-chip:#ffe8b5;--tile-edge:#e6c47d}
-html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="update"]{--tile-ink:#2352ab;--tile-bg:#edf1ff;--tile-chip:#dce5fc;--tile-edge:#a3b8ec}
-html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-support{--tile-ink:#08767a;--tile-bg:#e6f6f6;--tile-chip:#c6eaea;--tile-edge:#8cc9cb}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-support{grid-column:1/-1!important;--tile-ink:#08767a;--tile-bg:#e6f6f6;--tile-chip:#c6eaea;--tile-edge:#8cc9cb}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-logout{--tile-ink:#ad2641;--tile-bg:#fff0f2;--tile-chip:#f9d3db;--tile-edge:#e5a2ae;flex-direction:row!important;gap:7px!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>span {
  display:grid!important;place-items:center!important;flex:0 0 auto!important;
@@ -766,10 +758,10 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
         </div>
       </div>
       <div id="staffProfile" class="staff-profile hidden">
-        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Refresh page" title="Refresh">
+        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Staff account" title="Staff account" aria-expanded="false">
           <img id="operatorPhoto" class="operator-photo hidden" alt="" />
           <span id="staffAvatarInitials" class="staff-avatar-initials hidden" aria-hidden="true"></span>
-          <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small><span class="header-connection-row"><small class="header-logout-label">REFRESH</small><small id="headerConnectionBadge" data-connection="unknown" title="Device network connection">CHECK</small></span></span>
+          <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small><span class="header-connection-row"><small id="headerConnectionBadge" data-connection="unknown" title="Device network connection">CHECK</small></span></span>
         </button>
         <div id="headerSyncDetails" class="header-sync-details"><span id="headerSyncStatus" data-state="unknown" role="status" aria-live="polite">CHECK</span><button type="button" id="headerSyncNow" title="Sync saved work now" aria-label="Sync saved work now">SYNC NOW</button></div>
         <div id="accountMenu" class="account-menu hidden">
@@ -1102,7 +1094,6 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 <button type="button" class="staff-settings-card setting-sync" data-staff-setting="apphealth"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 4.8a5 5 0 0 0-7 0L12 6.4l-1.6-1.6a5 5 0 0 0-7 7L12 21l8.6-9.2a5 5 0 0 0 0-7z"/><path d="M3.5 12h4l2-3.5 3 7 2-3.5h6"/></svg></span><strong>App Health</strong></button>
 <button type="button" class="staff-settings-card setting-health" data-staff-setting="health"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a4 4 0 0 1-1-7.9 7 7 0 0 1 13.2-1A4.6 4.6 0 0 1 18 18"/><path d="M12 19v-9m-3 3 3-3 3 3"/></svg></span><strong>Sync &amp; Connection</strong></button>
 <button type="button" class="staff-settings-card setting-profile" data-staff-setting="security"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><strong>Login &amp; Security</strong></button>
-<button type="button" class="staff-settings-card setting-sync" data-staff-setting="update"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></span><strong>App Update</strong></button>
 <a class="staff-settings-card setting-support" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 19c-1 2-3 2-5 2"/></svg></span><strong>Admin Support</strong></a>
 <button type="button" class="staff-settings-card setting-logout" data-staff-setting="logout"><span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5m5 5H3m12-9h5v18h-5"/></svg></span><strong>Logout</strong></button></div>
 <div id="staffSettingsDetail" class="staff-settings-detail" role="status" aria-live="polite"></div></section>
@@ -1229,12 +1220,12 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 </script>
 
 
-<script src="background-sync.js?v=2.2.34"></script>
-<script src="script.js?v=2.2.34"></script>
+<script src="background-sync.js?v=2.2.35"></script>
+<script src="script.js?v=2.2.35"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.34-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.35-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1478,7 +1469,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 (function () {
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  const current="2.2.34";let mode="",token=0;
+  let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
   function draw(theme,title,rows,note="",action=null){
@@ -1514,8 +1505,6 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     finally{healthBusy=false;}
   }
   async function apphealth(){const t=++token;draw("apphealth","◆ APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["API response",s.ms],["Database",s.db],["Local data",s.cache],["App status",s.status],["Page load",s.load],["API errors (last 20)",s.errors]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
-  const newer=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]}return false};
-  async function version(){const t=++token;draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Checking…"]]);try{const r=await fetch("./app-version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Version unavailable");const v=(await r.json()).version;if(!/^\d+\.\d+\.\d+$/.test(v))throw Error("Invalid version");if(t!==token||mode!=="update")return;const available=newer(v,current);if(available)window.asMandatoryUpdate?.check();draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","V"+v]],available?"New version will install automatically when work is safe.":newer(current,v)?"Server release is older than this app.":"Auto Update enabled. You are up to date.",["CHECK AGAIN",version]);}catch{if(t===token&&mode==="update")draw("update","◆ VERSION CONTROL",[["Current","V"+current],["Latest","Unavailable"]],"Could not verify latest version.",["RETRY",version]);}}
   function security(note=""){draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Personal · 4 digits"]],note||"Change your own PIN securely. Admin can still reset it if forgotten.",["CHANGE PIN",changePin]);}
   function changePin(){
     draw("security","◆ CHANGE PIN",[],"Current PIN is required. Keep your new PIN private.");
@@ -1549,7 +1538,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if(!navigator.onLine){status.textContent="Connect to the internet to change PIN.";status.style.color="#b42318";}
     requestAnimationFrame(fit);
   }
-  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="update")version();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="logout"){document.getElementById("accountMenuLogout")?.click();}});
+  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="logout"){document.getElementById("accountMenuLogout")?.click();}});
   window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);
   ["online","offline"].forEach(x=>window.addEventListener(x,()=>{if(mode==="health"&&!panel.classList.contains("hidden"))health()}));
   profile();
