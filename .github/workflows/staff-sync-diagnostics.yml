@@ -1,0 +1,39 @@
+name: Staff sync read-only diagnostics
+on:
+  push:
+    branches: ['diagnostics/sync-20261228']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Count today's saved entries and sync events
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, json, os, datetime
+          base = 'https://api.supabase.com/v1/projects/fnscrxtgnwaclemzceyl'
+          headers = {'Authorization': 'Bearer '+os.environ['SUPABASE_ACCESS_TOKEN'], 'Content-Type': 'application/json'}
+          query = "SELECT 'entries' AS metric, coalesce(branch_name,'(blank)') AS scope, coalesce(record_type,'(blank)') AS type, count(*) AS count, count(*) FILTER (WHERE created_at >= '2026-12-28T10:12:30Z') AS after_deploy, max(created_at) AS last_created FROM public.app_records WHERE collection='entries' AND payload_json->>'dateKey'='2026-12-28' GROUP BY 2,3 UNION ALL SELECT 'audit', action, actor_role, count(*), count(*) FILTER (WHERE created_at >= '2026-12-28T10:12:30Z'), max(created_at) FROM public.app_audit_log WHERE created_at >= '2026-12-27T18:30:00Z' AND action IN ('STAFF_DATA_SYNC','LOGIN_SUCCESS','ENTRY_UPDATED') GROUP BY 2,3 ORDER BY 1,2,3"
+          def request(path, body=None):
+              try:
+                  req = urllib.request.Request(base+path, headers=headers, data=json.dumps(body).encode() if body is not None else None)
+                  with urllib.request.urlopen(req, timeout=35) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  print('Management endpoint status:', e.code)
+              except Exception as e:
+                  print('Management request failed:', type(e).__name__)
+          result = request('/database/query/read-only', {'query': query})
+          if isinstance(result, list):
+              print('Read-only entry and audit aggregates:', json.dumps(result))
+          else: print('Aggregate result unavailable')
+          end = datetime.datetime.now(datetime.timezone.utc).isoformat()
+          q = "SELECT multiIf(position(event_message, 'Telegram sendMessage failed') > 0, 'Telegram HTTP failure', position(event_message, 'Telegram sendMessage request failed') > 0, 'Telegram network failure', position(event_message, 'Telegram background notification failed') > 0, 'Telegram background failure', position(event_message, 'BGL upload request failed') > 0, 'BGL upload failure', 'other') AS category, count(*) AS count FROM logs WHERE source_name = 'function_logs' AND category != 'other' GROUP BY category"
+          params = urllib.parse.urlencode({'sql':q,'iso_timestamp_start':'2026-12-28T10:12:30Z','iso_timestamp_end':end})
+          result = request('/analytics/endpoints/logs?'+params)
+          if isinstance(result, dict) and isinstance(result.get('result'), list):
+              print('Known function log categories:', json.dumps(result['result']))
+          else: print('Function log categories unavailable')
+          PY
