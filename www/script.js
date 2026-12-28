@@ -67,7 +67,7 @@
   function resetStaffCacheForFreshCloudLoad(profile) {
     if (String(profile?.role || "").toUpperCase() !== "STAFF") return;
     if (localStorage.getItem(STAFF_CACHE_RESET_KEY) === "done") return;
-    if (localStorage.getItem("as_cloud_sync_pending") === "1") {
+    if (localStorage.getItem("as_cloud_sync_pending") === "1" || localStorage.getItem("as_staff_update_preserve_pending_v1")==="1") {
       console.warn("Staff cache reset deferred because local cloud sync is pending.");
       return;
     }
@@ -2418,8 +2418,9 @@ function handleAgentEntrySubmit(e) {
             cache: "no-store",
             signal: AbortSignal.timeout(60000)
           });
-          const result = await response.json();
-          if (!response.ok || result.success !== true) throw new Error(result.message || "Drive upload failed.");
+          let result=null;
+          try{const body=await response.text();result=body?JSON.parse(body):null;}catch(_error){}
+          if(!result||!response.ok||result.success!==true||!result.fileId||!result.url)throw new Error(result?.message||"BGL photo upload not confirmed (HTTP "+response.status+"). Photo is saved on this device.");
           const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
           const index = latest.findIndex(row => String(row.id) === String(item.id));
           if (index >= 0) {
@@ -4434,7 +4435,7 @@ function handleAgentEntrySubmit(e) {
     const payments=Object.values(paymentMeta).reduce((n,ids)=>n+(Array.isArray(ids)?ids.length:0),0);
     let bgl=null;
     try{bgl=(await getBglQueueItems()).length;}catch{}
-    if(entries||payments)localStorage.setItem(CLOUD_SYNC_PENDING_KEY,"1");
+    if(entries||payments||bgl===null||bgl>0)localStorage.setItem(CLOUD_SYNC_PENDING_KEY,"1");
     const pending=localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1";
     return {authenticated,entries,payments,bgl,needsSync:Boolean(pending||entries||payments||bgl===null||bgl>0||activeSyncTask||bglQueueWorkerRunning)};
   };
@@ -4493,6 +4494,10 @@ function handleAgentEntrySubmit(e) {
       }
       // An independent Drive failure cannot undo a confirmed Supabase record.
       try{await processBglUploadQueue();}catch(error){console.warn("BGL upload remains queued:",safeSyncReason(error));}
+      if(localStorage.getItem("as_staff_update_preserve_pending_v1")==="1"){
+        const remaining=await staffSyncSummary(currentUser);
+        if(!remaining.hasWork&&remaining.known)localStorage.removeItem("as_staff_update_preserve_pending_v1");
+      }
       if(!silent&&!paymentsConfirmed)showToast("Data saved to Supabase cloud.");
     }catch(error){
       if(String(error.message||"").toLowerCase().includes("session has expired")){

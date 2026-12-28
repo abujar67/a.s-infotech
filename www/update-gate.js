@@ -1,7 +1,7 @@
 /* Staff-only first-screen mandatory update gate. Storage markers never contain a PIN. */
 (() => {
   "use strict";
-  const CURRENT="2.2.27";
+  const CURRENT="2.2.28";
   const KEYS={accepted:"as_staff_update_accepted_v1",required:"as_staff_update_required_v1",requested:"as_staff_update_requested_v1"};
   const isVersion=v=>typeof v==="string"&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v);
   function compareVersions(a,b){
@@ -63,7 +63,7 @@
     if(!model.locked&&!checking)return;
     title.textContent=checking&&!model.locked?"CHECKING APP VERSION":"UPDATE REQUIRED";
     versions.textContent=checking&&!model.locked?"V"+CURRENT:"Current "+(model.accepted?"V"+model.accepted:"older installation")+"  →  V"+requiredTarget();
-    message.textContent=text||(checking&&!model.locked?"Checking the latest Staff App version…":navigator.onLine?"Update to continue. Pending Entry, Payment and BGL work will be checked first.":"Connect to the internet to complete the required update. Your saved work remains on this device.");
+    message.textContent=text||(checking&&!model.locked?"Checking the latest Staff App version…":navigator.onLine?"Update to continue. Saved Entry, Payment and BGL work will stay on this device.":"Connect to the internet to complete the required update. Your saved work remains on this device.");
     button.hidden=checking&&!model.locked;
     button.disabled=busy;
     button.textContent=busy?"UPDATING…":navigator.onLine?"UPDATE NOW":"RETRY";
@@ -107,24 +107,24 @@
     busy=true;checking=false;render("Checking saved work before update…");
     try{
       if(typeof window.asUpdateSafety!=="function")throw Error("App is still loading. Try again.");
+      // A release may be the fix for a broken network or BGL upload. Never
+      // trap a Staff device behind a failed sync. The same-origin reload changes
+      // only application assets; it does not clear localStorage or IndexedDB.
+      // Mark pending work before updating, so even a legacy cache migration
+      // cannot erase saved entries, payments or queued slip photographs.
+      const preserve=()=>{
+        if(!put("as_staff_update_preserve_pending_v1","1")||!put("as_cloud_sync_pending","1"))
+          throw Error("Cannot protect saved work. Please retry without clearing app data.");
+      };
       let safety=await window.asUpdateSafety();
       if(safety.needsSync){
-        if(!safety.authenticated){
-          busy=false;signInOnly=true;setUi(true,true);
-          const signInMessage=document.getElementById("loginError");
-          if(signInMessage){signInMessage.textContent="Sign in with the same Staff PIN to sync pending work before the required update.";signInMessage.classList.remove("hidden");}
-          document.getElementById("loginPin")?.focus();return;
-        }
-        render("Syncing saved Entry, Payment and BGL work…");
-        await window.asSettingsSync();
-        safety=await window.asUpdateSafety();
-        if(safety.needsSync)throw Error("Pending or unverified work remains. Retry sync before updating.");
-      }
-      render("Installing the update…");
-      await waitForWorker();
-      // Check again after the service worker download; no queue was cleared.
+        preserve();
+        render("Saved work protected. Updating the app first; pending sync will retry afterwards.");
+      }else render("Installing the update…");
+      // A network-first reload can recover even if an older worker update fails.
+      try{await waitForWorker();}catch(_workerError){}
       safety=await window.asUpdateSafety();
-      if(safety.needsSync)throw Error("New pending work was detected. Retry before updating.");
+      if(safety.needsSync)preserve();
       model.requested=requiredTarget();
       if(!put(KEYS.required,model.required)||!put(KEYS.requested,model.requested))throw Error("Cannot save update status. Retry without clearing app data.");
       const next=new URL(location.href);
