@@ -4458,6 +4458,30 @@ function handleAgentEntrySubmit(e) {
   };
   // Update protection also works before login, when the device may still
   // contain pending records from an earlier Staff session.
+  // Auto update may restart the shell only once every write and visible draft
+  // is safe. A failed/pending durable queue is protected separately.
+  function autoUpdateUiReady() {
+    if(document.hidden||activeSyncTask||cloudAutoSyncInFlight||bglQueueWorkerRunning||cloudSharedRefreshInFlight||logoutCheckInFlight||paymentSubmitLocked||currentBglSlipLoading||currentBglSlipFile)return false;
+    if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#loginForm[aria-busy='true'],#staffSettingsDetail form"))return false;
+    const focused=document.activeElement;
+    if(focused?.matches("input,textarea,select,[contenteditable='true']")&&!(focused.id==="loginPin"&&!focused.value))return false;
+    for(const input of document.querySelectorAll(".entry-form input,.entry-form textarea")){
+      if(input.type==="file"){if(input.files?.length)return false;continue;}
+      if(input.id==="expenseEntryDate"){if(input.value&&input.value!==todayDateKey())return false;continue;}
+      if(String(input.value||"").trim())return false;
+    }
+    if(document.querySelector(".entry-form .chip-btn.selected,.entry-form .chip-btn.active,.entry-form .status-btn.active"))return false;
+    const payment=document.getElementById("tabPayment"),report=document.getElementById("tabDue");
+    if(payment&&!payment.classList.contains("hidden")||report&&!report.classList.contains("hidden"))return false;
+    const amount=document.getElementById("payAmount"),select=document.getElementById("payAgentSelect");
+    if(amount?.value){
+      const due=getAgentStatsMap()[select?.value]?.dueAmount;
+      if(due===undefined||Number(amount.value)!==Math.max(0,Number(due)||0))return false;
+    }
+    if(document.getElementById("loginPin")?.value)return false;
+    return true;
+  }
+  window.asAutoUpdateReady=autoUpdateUiReady;
   window.asUpdateSafety=async()=>{
     const current=getCurrentStaff(),cached=readJSON(LOGIN_CACHE_PROFILE_KEY,null),profile=current||cached;
     const authenticated=Boolean(current?.id&&cloudSessionStorage.getItem(CLOUD_SESSION_KEY));

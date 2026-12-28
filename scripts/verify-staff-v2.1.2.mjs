@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.32"), name + ": release not updated");
+  check(source.includes("V2.2.33"), name + ": release not updated");
 }
 for(const group of ["agentWorkChips","bankWorkChips"]){
  const part=html.match(new RegExp('<div class="chips-group" id="'+group+'">([\\s\\S]*?)<\\/div>'))?.[1]||"";
@@ -81,10 +81,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.32-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.33-auto-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + {"style.css":"2.2.27","ui-refresh.css":"2.2.27","crystal.css":"2.2.7","deep-crystal.css":"2.2.7","mobile-login-nav.css":"2.2.27","entry-scroll-fit.js":"2.2.27","script.js":"2.2.32"}[asset]), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + {"style.css":"2.2.27","ui-refresh.css":"2.2.27","crystal.css":"2.2.7","deep-crystal.css":"2.2.7","mobile-login-nav.css":"2.2.27","entry-scroll-fit.js":"2.2.27","script.js":"2.2.33"}[asset]), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -333,7 +333,7 @@ check(sw.includes("./staff.html")&&sw.includes("manifest.json?v=2.2.8"),"Offline
 check(html.includes('payment-weekly-column-alignment-v226')&&html.includes('payment-weekly-column-sync-v226'),"Pinned weekly payment total alignment missing");
 check(html.includes('const shortLabels=["EXE","REJ","TOT"]')&&html.includes("reportEntryDateKey(e)"),"Report labels/date normalization differ");
 const gate=read("www/update-gate.js");
-check(gate.includes('next.searchParams.set("appv"')&&gate.includes('worker.addEventListener("statechange"')&&gate.includes('put("as_staff_update_preserve_pending_v1","1")')&&html.includes("window.asMandatoryUpdate.request(v)"),"Safe installed-app refresh missing");
+check(gate.includes('next.searchParams.set("appv"')&&gate.includes('worker.addEventListener("statechange"')&&gate.includes('put("as_staff_update_preserve_pending_v1","1")')&&html.includes("window.asMandatoryUpdate?.check()"),"Safe installed-app refresh missing");
 for(const file of ["shortcut-48.png","shortcut-192.png","shortcut-512.png"]){check(fs.existsSync("www/"+file), "Launcher icon absent: "+file);}
 
 
@@ -491,12 +491,12 @@ if(colorBrowser){
 
 // Open the actual Staff shell as a returning old installation. Network lookup
 // is mocked to the current release; no production session/data is accessed.
-    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.32"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
-    const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const popup=document.getElementById("mandatoryUpdateGate"),container=document.querySelector(".app-container"),title=document.getElementById("mandatoryUpdateTitle"),b=document.getElementById("mandatoryUpdateButton");document.body.setAttribute("data-update-gate",document.documentElement.classList.contains("as-update-lock")&&!popup.hidden&&container.inert&&title.textContent==="UPDATE REQUIRED"&&b.textContent==="UPDATE NOW"?"PASS":"FAIL");},100));<\/script>';
+    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.33"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
+    const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const container=document.querySelector(".app-container");document.body.setAttribute("data-update-gate",!document.documentElement.classList.contains("as-update-lock")&&!document.getElementById("mandatoryUpdateGate")&&!container.inert&&localStorage.getItem("as_staff_update_accepted_v1")==="2.2.33"?"PASS":"FAIL");},100));<\/script>';
     const legacyGateFile=path.join(tmp,"legacy-update.html");fs.writeFileSync(legacyGateFile,html.replace("<head>","<head>"+startupHead+legacyGateHead).replace("</body>",legacyGateCheck+"</body>"));
     const legacyGateBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--virtual-time-budget=1500","--user-data-dir="+path.join(tmp,"legacy-gate-profile"),"--dump-dom",pathToFileURL(legacyGateFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
-    check(legacyGateBrowser.status===0&&legacyGateBrowser.stdout.includes('data-update-gate="PASS"'),"Mandatory update first-screen browser fixture: "+(legacyGateBrowser.stdout.match(/data-update-gate="[^"]+"/)||[])[0]+" "+String(legacyGateBrowser.error||""));
-    console.log("Chromium returning Staff installation was blocked by mandatory update popup.");
+    check(legacyGateBrowser.status===0&&legacyGateBrowser.stdout.includes('data-update-gate="PASS"'),"Non-blocking auto update browser fixture: "+(legacyGateBrowser.stdout.match(/data-update-gate="[^"]+"/)||[])[0]+" "+String(legacyGateBrowser.error||""));
+    console.log("Chromium returning Staff installation opens without an update popup.");
 
 // The real Staff Entry markup and styles, with a simulated overlay keyboard:
 // this exercises visualViewport shrinking independently of layout viewport.
@@ -602,48 +602,54 @@ check(logoutCalls===1&&removedKeys.join(",")==="session,profile","Confirmed logo
 check(!js.includes("__asAdminCloudSyncCaptureBound")&&!js.includes("adminSyncDashboardBtn"),"Old Admin sync listener remains");
 
 
-// Mandatory update state machine: fresh install, legacy shortcut, old cached
-// shell, confirmed reloaded version, and a newer required release.
+// Auto-update state machine with a deterministic idle clock and no real network.
 function gateFixture(seed={},online=false){
- const values=new Map(Object.entries(seed));const classes=new Set(),loads=[];
- const classList={add:x=>classes.add(x),toggle:(x,on)=>{if(on)classes.add(x);else classes.delete(x);}};
- const w={addEventListener:()=>{}};
- const env={window:w,navigator:{onLine:online},localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)},document:{documentElement:{classList},addEventListener:()=>{},querySelector:()=>null,getElementById:()=>null},location:{href:"https://fixture.example/staff",replace:url=>loads.push(url)},URL,AbortController,setTimeout,clearTimeout};
- vm.runInNewContext(gate,env);
- return {w,values,classes,loads,env};
+ const values=new Map(Object.entries(seed)),loads=[],listeners={},clock={now:100000},net={version:"2.2.34",shell:"2.2.34",ready:true,needsSync:false,onShell:null};
+ const w={addEventListener:(name,fn)=>listeners[name]=fn,asAutoUpdateReady:()=>net.ready,asUpdateSafety:async()=>({needsSync:net.needsSync,authenticated:true})};
+ const env={window:w,navigator:{onLine:online},localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)},document:{hidden:false,addEventListener:(name,fn)=>listeners[name]=fn},location:{href:"https://fixture.example/staff",replace:url=>loads.push(url)},URL,AbortController,setTimeout,clearTimeout,setInterval,Date:{now:()=>clock.now},fetch:async url=>({ok:true,json:async()=>({version:net.version}),text:async()=>{net.onShell?.();return '<script src="update-gate.js?v='+net.shell+'"><'+'/script>';}})};
+ vm.runInNewContext(gate,env);return {w,values,loads,env,clock,net,listeners};
 }
 const freshGate=gateFixture();const policy=freshGate.w.asMandatoryUpdate.policy;
-check(!policy("2.2.32","","","",false).locked,"Fresh installation wrongly blocked");
-check(policy("2.2.32","","","",true).locked,"Legacy installation not detected");
-check(policy("2.2.32","2.2.18","","",true).required==="2.2.32","Older accepted version not gated");
-check(policy("2.2.32","2.2.18","2.2.32","2.2.32",true).completed,"Verified loaded update not acknowledged");
-check(policy("2.2.18","2.2.17","2.2.32","2.2.32",true).locked,"Stale reload bypassed newer required version");
-check(policy("2.2.32","2.2.33","","",true).required==="2.2.33","Downgrade of accepted shell not blocked");
-check(policy("2.2.32","2.2.18","2.2.33","2.2.32",true).locked,"Previously known newer required release incorrectly cleared");
+check(!policy("2.2.33","","","").locked,"Fresh installation wrongly blocked");
+check(!policy("2.2.33","2.2.18","","").locked&&policy("2.2.33","2.2.18","","").accepted==="2.2.33","Already-loaded newer shell not automatically accepted");
+check(policy("2.2.33","2.2.18","2.2.33","2.2.33").completed,"Verified loaded update not acknowledged");
+check(!policy("2.2.18","2.2.17","2.2.33","2.2.33").locked&&policy("2.2.18","2.2.17","2.2.33","2.2.33").required==="2.2.33","Stale shell erased known update");
+check(policy("2.2.33","2.2.34","","").required==="2.2.34","Downgrade target lost");
 const existingGate=gateFixture({as_login_cache_profile_v1:"{}",as_entries:"[]"},false);
-check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.32","Returning legacy shortcut not locked on first screen");
-const failedUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
-failedUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
-let gateSyncCalls=0;
-failedUpdate.w.asSettingsSync=async()=>{gateSyncCalls++;throw Error("Unexpected end of JSON input")};
-await failedUpdate.w.asMandatoryUpdate.request("2.2.32");
-check(failedUpdate.loads.length===1&&failedUpdate.values.get("as_staff_update_requested_v1")==="2.2.32"&&failedUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&failedUpdate.values.get("as_cloud_sync_pending")==="1"&&failedUpdate.values.get("as_entries")==="saved records"&&failedUpdate.values.get("as_payments")==="saved payments"&&gateSyncCalls===0,"Failed sync blocked a data-preserving update or touched local work");
-const safeUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
-safeUpdate.w.asUpdateSafety=async()=>({needsSync:false,authenticated:true});
-await safeUpdate.w.asMandatoryUpdate.request("2.2.32");
-check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.32"&&safeUpdate.values.get("as_payments")==="saved payments"&&!safeUpdate.values.get("as_staff_update_preserve_pending_v1"),"Safe update did not preserve same path and saved data");
-const noAuthUpdate=gateFixture({as_entries:"saved"},true);
-noAuthUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:false});
-await noAuthUpdate.w.asMandatoryUpdate.request("2.2.32");
-check(noAuthUpdate.loads.length===1&&noAuthUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&noAuthUpdate.values.get("as_entries")==="saved","Pending unauthenticated device cannot install a safe update");
+check(!existingGate.w.asMandatoryUpdate.blocksPages()&&existingGate.values.get("as_staff_update_accepted_v1")==="2.2.33","Legacy shortcut wrongly blocked");
+const automatic=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
+automatic.net.needsSync=true;
+await automatic.w.asMandatoryUpdate.check();
+check(automatic.loads.length===0&&automatic.values.get("as_staff_update_required_v1")==="2.2.34","New release interrupted recent activity or was not detected");
+automatic.clock.now+=13000;automatic.net.ready=false;
+await automatic.w.asMandatoryUpdate.tick();
+check(automatic.loads.length===0,"Dirty form or in-flight sync was interrupted");
+automatic.net.ready=true;
+await automatic.w.asMandatoryUpdate.tick();
+check(automatic.loads.length===1&&new URL(automatic.loads[0]).pathname==="/staff"&&automatic.values.get("as_staff_update_requested_v1")==="2.2.34"&&automatic.values.get("as_staff_update_preserve_pending_v1")==="1"&&automatic.values.get("as_cloud_sync_pending")==="1"&&automatic.values.get("as_entries")==="saved records"&&automatic.values.get("as_payments")==="saved payments","Safe idle auto update lost pending work or changed link");
+const offline=gateFixture({},false);offline.clock.now+=13000;await offline.w.asMandatoryUpdate.check();
+check(offline.loads.length===0,"Offline app tried to reload");
+offline.env.navigator.onLine=true;await offline.w.asMandatoryUpdate.check();
+check(offline.loads.length===1,"Auto update did not resume online");
+const stale=gateFixture({},true);stale.clock.now+=13000;stale.net.shell="2.2.33";await stale.w.asMandatoryUpdate.check();
+check(stale.loads.length===0,"Auto update reloaded an unverified older shell");
+const activity=gateFixture({},true);activity.clock.now+=13000;activity.net.onShell=()=>activity.listeners.input();await activity.w.asMandatoryUpdate.check();
+check(activity.loads.length===0,"Typing during download did not postpone auto update");
 const failedProtection=gateFixture({as_entries:"saved"},true);
-failedProtection.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
+failedProtection.net.needsSync=true;failedProtection.clock.now+=13000;
 const originalPut=failedProtection.env.localStorage.setItem;
 failedProtection.env.localStorage.setItem=(k,v)=>{if(k==="as_staff_update_preserve_pending_v1")throw Error("storage unavailable");originalPut(k,v)};
-await failedProtection.w.asMandatoryUpdate.request("2.2.32");
+await failedProtection.w.asMandatoryUpdate.check();
 check(failedProtection.loads.length===0&&failedProtection.values.get("as_entries")==="saved","Update reloaded without protecting pending records");
+const uiEnv={document:{hidden:false,querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,activeElement:null},activeSyncTask:null,cloudAutoSyncInFlight:false,bglQueueWorkerRunning:false,cloudSharedRefreshInFlight:false,logoutCheckInFlight:false,paymentSubmitLocked:false,currentBglSlipLoading:false,currentBglSlipFile:null,todayDateKey:()=>"2026-12-28",getAgentStatsMap:()=>({})};
+const uiReady=vm.runInNewContext(extract("autoUpdateUiReady")+"\nautoUpdateUiReady;",uiEnv);
+check(uiReady(),"Idle Staff should permit auto update");
+uiEnv.activeSyncTask={};check(!uiReady(),"Active entry sync must postpone reload");uiEnv.activeSyncTask=null;
+uiEnv.document.querySelectorAll=()=>[{id:"agentCustomerName",type:"text",value:"Draft"}];check(!uiReady(),"Unsaved hidden/visible draft must postpone reload");uiEnv.document.querySelectorAll=()=>[];
+uiEnv.currentBglSlipFile={};check(!uiReady(),"Selected unsaved slip must postpone reload");uiEnv.currentBglSlipFile=null;
+uiEnv.document.querySelector=()=>({});check(!uiReady(),"Active modal/PIN form must postpone reload");
 check(js.includes('localStorage.getItem("as_staff_update_preserve_pending_v1")==="1"')&&js.includes('Photo is saved on this device.')&&js.includes('!result.fileId||!result.url'),"Recovery cache guard or BGL confirmation guard missing");
-check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.32"),"Update gate shell/unknown-offline safety/cache missing");
+check(!html.includes('id="mandatoryUpdateGate"')&&sw.includes("./update-gate.js?v=2.2.33")&&js.includes("window.asAutoUpdateReady=autoUpdateUiReady"),"Non-blocking auto update shell or draft guard missing");
 check(js.includes("window.asUpdateSafety=async")&&js.includes('window.dispatchEvent(new Event("as:staff-auth-ready"))'),"Pending data safety and sign-in recovery missing");
 
 const bglCurrent=vm.runInNewContext('const BGL_UPLOAD_START="2026-12-28T10:04:48.000Z";'+extract("bglQueueIsCurrent")+"\nbglQueueIsCurrent;");
@@ -654,5 +660,5 @@ await import("./verify-staff-sync.mjs");
 await import("./verify-admin-security.mjs");
 await import("./verify-login-model.mjs");
 
-console.log("V2.2.32 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.33 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
