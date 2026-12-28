@@ -39,7 +39,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.29"), name + ": release not updated");
+  check(source.includes("V2.2.30"), name + ": release not updated");
 }
 for(const group of ["agentWorkChips","bankWorkChips"]){
  const part=html.match(new RegExp('<div class="chips-group" id="'+group+'">([\\s\\S]*?)<\\/div>'))?.[1]||"";
@@ -81,10 +81,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.29-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.30-mandatory-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + {"style.css":"2.2.27","ui-refresh.css":"2.2.27","crystal.css":"2.2.7","deep-crystal.css":"2.2.7","mobile-login-nav.css":"2.2.27","entry-scroll-fit.js":"2.2.27","script.js":"2.2.29"}[asset]), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + {"style.css":"2.2.27","ui-refresh.css":"2.2.27","crystal.css":"2.2.7","deep-crystal.css":"2.2.7","mobile-login-nav.css":"2.2.27","entry-scroll-fit.js":"2.2.27","script.js":"2.2.30"}[asset]), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -365,27 +365,32 @@ const openingRows=historyFn([{...historyAssociate,entries:[{dateKey:"2027-01-02"
  historyPayment("2027-01-04","payment",150,{bankName:"Fixture Bank",branchName:"Fixture Branch"})
 ],{start:"2027-01-04",end:"2027-01-10"},{before:"2027-01-01"});
 check(openingRows[0].previous===400&&openingRows[0].amount===250&&openingRows[0].paid===150&&openingRows[0].due===500,"Opening due / carry / weekly payment calculation incorrect");
-check(js.includes('weeklyPaymentValueCell(weeklyTotals.previous,"previous")')&&js.includes('colspan="6"')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Six-column history or totals missing");
-check(html.includes('if(headers.length!==6||cells.length!==6)return;')&&html.includes('payment-six-column-v2210')&&html.includes('asFitWeeklyPaymentCell'),"Six-column alignment or small screen fitting missing");
+check(js.includes('weeklyPaymentValueCell(weeklyTotals.previous,"previous")')&&js.includes('colspan="8"')&&js.includes('>Exe</th>')&&js.includes('>Rej</th>')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Eight-column history or totals missing");
+check(html.includes('if(headers.length!==8||cells.length!==8)return;')&&html.includes('payment-eight-column-v2230')&&html.includes('asFitWeeklyPaymentCell'),"Eight-column alignment or small screen fitting missing");
 
 
-// Reject-only or zero-value rows are hidden from Monday-Sunday history;
+// Count-only activity is visible; truly all-zero rows are hidden.
 // actual payments, waivers, amounts and any old/current due remain visible.
 const zeroWeek={start:"2026-12-21",end:"2026-12-27"};
 const zeroAssoc={...historyAssociate,entries:[{dateKey:"2026-12-21",status:"Rejected"},{dateKey:"2026-12-27",status:"Rejected"}],dueAmount:0};
-check(historyFn([zeroAssoc],{},[historyPayment("2026-12-27","payment",0),historyPayment("2026-12-21","waiver",0)],zeroWeek,{before:"2026-12-21"}).length===0,"All-zero associate remains visible");
+const rejectRows=historyFn([zeroAssoc],{},[historyPayment("2026-12-27","payment",0),historyPayment("2026-12-21","waiver",0)],zeroWeek,{before:"2026-12-21"});
+check(rejectRows.length===1&&rejectRows[0].rejected===2&&rejectRows[0].executed===0&&rejectRows[0].amount===0,"Reject-only associate counts missing");
+check(historyFn([{...zeroAssoc,entries:[]}],{},[],zeroWeek,{before:"2026-12-21"}).length===0,"All-zero associate remains visible");
+const carryCount=historyFn([{...zeroAssoc,entries:[{dateKey:"2027-01-01",status:"Executed"},{dateKey:"2027-01-02",status:"Rejected"},{dateKey:"2027-01-04",status:"Executed"}],carry:[{dateKey:"2026-12-28",executed:3,rejected:2,paid:0,waived:0}]}],{},[],{start:"2026-12-28",end:"2027-01-03"},{before:"2027-01-01"});
+check(carryCount.length===1&&carryCount[0].executed===4&&carryCount[0].rejected===3,"Weekly counts and cross-month carry incorrect");
 check(historyFn([{...zeroAssoc,entries:[],dueAmount:50}],{},[],zeroWeek,{before:"2026-12-21"}).length===1,"Associate with outstanding due hidden");
 check(historyFn([zeroAssoc],{},[historyPayment("2026-12-27","waiver",5)],zeroWeek,{before:"2026-12-21"})[0].waived===5,"Sunday waiver-only associate hidden");
 check(historyFn([{...zeroAssoc,entries:[{dateKey:"2026-12-21",status:"Executed"}]}],{},[],zeroWeek,{before:"2026-12-21"})[0].amount===250,"Monday activity hidden");
 check(historyFn([{...zeroAssoc,entries:[{dateKey:"2026-12-28",status:"Executed"}]}],{},[historyPayment("2026-12-20","payment",100)],zeroWeek,{before:"2026-12-21"}).length===0,"Activity outside Monday-Sunday leaks into week");
 
 const colorCell=vm.runInNewContext(extract("weeklyPaymentValueCell")+"\nweeklyPaymentValueCell;",{formatMoney:n=>"₹"+n});
-for(const [kind,ink] of [["previous","#ff1738"],["amount","#1672e8"],["paid","#159447"],["waived","#b88600"],["due","#ff1738"]]){
+for(const [kind,ink] of [["executed","#159447"],["rejected","#ff1738"],["previous","#ff1738"],["amount","#1672e8"],["paid","#159447"],["waived","#b88600"],["due","#ff1738"]]){
  check(colorCell(0,kind).includes("color:#000000!important")&&colorCell(0,kind).includes("-webkit-text-fill-color:#000000!important"),"Zero "+kind+" not black");
  check(colorCell(100,kind).includes("color:"+ink+"!important")&&colorCell(100,kind).includes("-webkit-text-fill-color:"+ink+"!important"),"Positive "+kind+" wrong color");
  check(js.includes('weeklyPaymentValueCell(row.'+kind+',"'+kind+'")')&&js.includes('weeklyPaymentValueCell(weeklyTotals.'+kind+',"'+kind+'")'),"Body/footer color renderer differs for "+kind);
 }
 
+check(!colorCell(4,"executed").includes("₹")&&!colorCell(2,"rejected").includes("₹")&&colorCell(4,"amount").includes("₹"),"Count cells incorrectly currency-formatted");
 // Use an actual Chromium browser on CI if available. The fixture loads the
 // production light-theme styles (including the old !important WebKit ink)
 // and exactly the same HTML cell generator used by rows and the TOTAL footer.
@@ -393,17 +398,17 @@ const colorBrowser=["google-chrome","google-chrome-stable","chromium","chromium-
 if(colorBrowser){
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"staff-payment-ink-"));
   try{
-    const kinds=["previous","amount","paid","waived","due"];
-    const positive=["rgb(255, 23, 56)","rgb(22, 114, 232)","rgb(21, 148, 71)","rgb(184, 134, 0)","rgb(255, 23, 56)"];
+    const kinds=["executed","rejected","previous","amount","paid","waived","due"];
+    const positive=["rgb(21, 148, 71)","rgb(255, 23, 56)","rgb(255, 23, 56)","rgb(22, 114, 232)","rgb(21, 148, 71)","rgb(184, 134, 0)","rgb(255, 23, 56)"];
     const row=(value)=>"<tr><th>ROW</th>"+kinds.map(k=>colorCell(value,k)).join("")+"</tr>";
     const links=["style.css","ui-refresh.css","crystal.css","deep-crystal.css","mobile-login-nav.css"].map(f=>'<link rel="stylesheet" href="'+pathToFileURL(path.resolve("www",f)).href+'">').join("");
     const inline=[...html.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi)].map(m=>m[0]).join("");
-    const script='<script>window.addEventListener("load",()=>{const black="rgb(0, 0, 0)",positive='+JSON.stringify(positive)+';const expected=[...Array(5).fill(black),...positive,...Array(5).fill(black),...positive];const cells=[...document.querySelectorAll("#paymentHistoryList td")];const bad=cells.map((c,i)=>{const s=getComputedStyle(c);return s.color===expected[i]&&s.webkitTextFillColor===expected[i]?null:[i,s.color,s.webkitTextFillColor,expected[i]]}).filter(Boolean);document.querySelector("#result").textContent=cells.length===20&&!bad.length?"PASS":JSON.stringify(bad);});<\/script>';
+    const script='<script>window.addEventListener("load",()=>{const black="rgb(0, 0, 0)",positive='+JSON.stringify(positive)+';const expected=[...Array(7).fill(black),...positive,...Array(7).fill(black),...positive];const cells=[...document.querySelectorAll("#paymentHistoryList td")];const bad=cells.map((c,i)=>{const s=getComputedStyle(c);return s.color===expected[i]&&s.webkitTextFillColor===expected[i]?null:[i,s.color,s.webkitTextFillColor,expected[i]]}).filter(Boolean);document.querySelector("#result").textContent=cells.length===28&&!bad.length?"PASS":JSON.stringify(bad);});<\/script>';
     const fixture='<!doctype html><html><head><meta charset="utf-8">'+links+inline+'</head><body data-as-app-mode="staff"><div id="mainApp"><div id="tabPayment"><div id="paymentHistoryList"><table class="payment-data-table"><tbody>'+row(0)+row(100)+'</tbody></table><div class="payment-weekly-total"><table class="payment-total-table"><tbody>'+row(0)+row(100)+'</tbody></table></div></div></div></div><pre id="result">PENDING</pre>'+script+'</body></html>';
     const file=path.join(tmp,"ink.html");fs.writeFileSync(file,fixture);
     const browser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--user-data-dir="+path.join(tmp,"profile"),"--dump-dom",pathToFileURL(file).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
     check(browser.status===0&&browser.stdout.includes('<pre id="result">PASS</pre>'),"Chromium real CSS payment ink: "+(browser.stdout.match(/<pre id="result">[^<]*<\/pre>/)||[])[0]+" "+String(browser.error||""));
-    console.log("Chromium computed color and text-fill-color verified across 20 payment cells.");
+    console.log("Chromium computed color and text-fill-color verified across 28 payment cells.");
 
 
 // Actual production nav markup and all styles: check 5 equal active targets,
@@ -459,7 +464,7 @@ if(colorBrowser){
 
 // Open the actual Staff shell as a returning old installation. Network lookup
 // is mocked to the current release; no production session/data is accessed.
-    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.29"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
+    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.30"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
     const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const popup=document.getElementById("mandatoryUpdateGate"),container=document.querySelector(".app-container"),title=document.getElementById("mandatoryUpdateTitle"),b=document.getElementById("mandatoryUpdateButton");document.body.setAttribute("data-update-gate",document.documentElement.classList.contains("as-update-lock")&&!popup.hidden&&container.inert&&title.textContent==="UPDATE REQUIRED"&&b.textContent==="UPDATE NOW"?"PASS":"FAIL");},100));<\/script>';
     const legacyGateFile=path.join(tmp,"legacy-update.html");fs.writeFileSync(legacyGateFile,html.replace("<head>","<head>"+startupHead+legacyGateHead).replace("</body>",legacyGateCheck+"</body>"));
     const legacyGateBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--virtual-time-budget=1500","--user-data-dir="+path.join(tmp,"legacy-gate-profile"),"--dump-dom",pathToFileURL(legacyGateFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
@@ -581,37 +586,37 @@ function gateFixture(seed={},online=false){
  return {w,values,classes,loads,env};
 }
 const freshGate=gateFixture();const policy=freshGate.w.asMandatoryUpdate.policy;
-check(!policy("2.2.29","","","",false).locked,"Fresh installation wrongly blocked");
-check(policy("2.2.29","","","",true).locked,"Legacy installation not detected");
-check(policy("2.2.29","2.2.18","","",true).required==="2.2.29","Older accepted version not gated");
-check(policy("2.2.29","2.2.18","2.2.29","2.2.29",true).completed,"Verified loaded update not acknowledged");
-check(policy("2.2.18","2.2.17","2.2.29","2.2.29",true).locked,"Stale reload bypassed newer required version");
-check(policy("2.2.29","2.2.30","","",true).required==="2.2.30","Downgrade of accepted shell not blocked");
-check(policy("2.2.29","2.2.18","2.2.30","2.2.29",true).locked,"Previously known newer required release incorrectly cleared");
+check(!policy("2.2.30","","","",false).locked,"Fresh installation wrongly blocked");
+check(policy("2.2.30","","","",true).locked,"Legacy installation not detected");
+check(policy("2.2.30","2.2.18","","",true).required==="2.2.30","Older accepted version not gated");
+check(policy("2.2.30","2.2.18","2.2.30","2.2.30",true).completed,"Verified loaded update not acknowledged");
+check(policy("2.2.18","2.2.17","2.2.30","2.2.30",true).locked,"Stale reload bypassed newer required version");
+check(policy("2.2.30","2.2.31","","",true).required==="2.2.31","Downgrade of accepted shell not blocked");
+check(policy("2.2.30","2.2.18","2.2.31","2.2.30",true).locked,"Previously known newer required release incorrectly cleared");
 const existingGate=gateFixture({as_login_cache_profile_v1:"{}",as_entries:"[]"},false);
-check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.29","Returning legacy shortcut not locked on first screen");
+check(existingGate.classes.has("as-update-lock")&&existingGate.values.get("as_staff_update_required_v1")==="2.2.30","Returning legacy shortcut not locked on first screen");
 const failedUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 failedUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
 let gateSyncCalls=0;
 failedUpdate.w.asSettingsSync=async()=>{gateSyncCalls++;throw Error("Unexpected end of JSON input")};
-await failedUpdate.w.asMandatoryUpdate.request("2.2.29");
-check(failedUpdate.loads.length===1&&failedUpdate.values.get("as_staff_update_requested_v1")==="2.2.29"&&failedUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&failedUpdate.values.get("as_cloud_sync_pending")==="1"&&failedUpdate.values.get("as_entries")==="saved records"&&failedUpdate.values.get("as_payments")==="saved payments"&&gateSyncCalls===0,"Failed sync blocked a data-preserving update or touched local work");
+await failedUpdate.w.asMandatoryUpdate.request("2.2.30");
+check(failedUpdate.loads.length===1&&failedUpdate.values.get("as_staff_update_requested_v1")==="2.2.30"&&failedUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&failedUpdate.values.get("as_cloud_sync_pending")==="1"&&failedUpdate.values.get("as_entries")==="saved records"&&failedUpdate.values.get("as_payments")==="saved payments"&&gateSyncCalls===0,"Failed sync blocked a data-preserving update or touched local work");
 const safeUpdate=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 safeUpdate.w.asUpdateSafety=async()=>({needsSync:false,authenticated:true});
-await safeUpdate.w.asMandatoryUpdate.request("2.2.29");
-check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.29"&&safeUpdate.values.get("as_payments")==="saved payments"&&!safeUpdate.values.get("as_staff_update_preserve_pending_v1"),"Safe update did not preserve same path and saved data");
+await safeUpdate.w.asMandatoryUpdate.request("2.2.30");
+check(safeUpdate.loads.length===1&&new URL(safeUpdate.loads[0]).pathname==="/staff"&&safeUpdate.values.get("as_staff_update_requested_v1")==="2.2.30"&&safeUpdate.values.get("as_payments")==="saved payments"&&!safeUpdate.values.get("as_staff_update_preserve_pending_v1"),"Safe update did not preserve same path and saved data");
 const noAuthUpdate=gateFixture({as_entries:"saved"},true);
 noAuthUpdate.w.asUpdateSafety=async()=>({needsSync:true,authenticated:false});
-await noAuthUpdate.w.asMandatoryUpdate.request("2.2.29");
+await noAuthUpdate.w.asMandatoryUpdate.request("2.2.30");
 check(noAuthUpdate.loads.length===1&&noAuthUpdate.values.get("as_staff_update_preserve_pending_v1")==="1"&&noAuthUpdate.values.get("as_entries")==="saved","Pending unauthenticated device cannot install a safe update");
 const failedProtection=gateFixture({as_entries:"saved"},true);
 failedProtection.w.asUpdateSafety=async()=>({needsSync:true,authenticated:true});
 const originalPut=failedProtection.env.localStorage.setItem;
 failedProtection.env.localStorage.setItem=(k,v)=>{if(k==="as_staff_update_preserve_pending_v1")throw Error("storage unavailable");originalPut(k,v)};
-await failedProtection.w.asMandatoryUpdate.request("2.2.29");
+await failedProtection.w.asMandatoryUpdate.request("2.2.30");
 check(failedProtection.loads.length===0&&failedProtection.values.get("as_entries")==="saved","Update reloaded without protecting pending records");
 check(js.includes('localStorage.getItem("as_staff_update_preserve_pending_v1")==="1"')&&js.includes('Photo is saved on this device.')&&js.includes('!result.fileId||!result.url'),"Recovery cache guard or BGL confirmation guard missing");
-check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.29"),"Update gate shell/unknown-offline safety/cache missing");
+check(html.includes('id="mandatoryUpdateGate"')&&html.includes('as-update-login #mainApp')&&sw.includes("./update-gate.js?v=2.2.30"),"Update gate shell/unknown-offline safety/cache missing");
 check(js.includes("window.asUpdateSafety=async")&&js.includes('window.dispatchEvent(new Event("as:staff-auth-ready"))'),"Pending data safety and sign-in recovery missing");
 
 const bglCurrent=vm.runInNewContext('const BGL_UPLOAD_START="2026-12-28T10:04:48.000Z";'+extract("bglQueueIsCurrent")+"\nbglQueueIsCurrent;");
@@ -622,5 +627,5 @@ await import("./verify-staff-sync.mjs");
 await import("./verify-admin-security.mjs");
 await import("./verify-login-model.mjs");
 
-console.log("V2.2.29 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.30 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
