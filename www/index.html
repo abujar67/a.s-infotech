@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.36"></script>
+<script src="update-gate.js?v=2.2.37"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -435,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.36";
+ const version="V2.2.37";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -729,6 +729,29 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected>span{background:#ffffff30!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected>strong{color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card:focus-visible{outline:2px solid #163e7a!important;outline-offset:1px!important}
+</style>
+<style id="compact-entry-status-v2237">
+html body #mainApp#mainApp #deskSyncFooter{container-type:inline-size}
+html body #mainApp#mainApp #deskSyncFooter .sync-status-row{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;width:100%!important;
+}
+html body #mainApp#mainApp #deskSyncFooter .sync-pill{
+  display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;max-width:100%!important;
+  font-size:clamp(7px,2.65cqw,10px)!important;padding:3px 2px!important;gap:2px!important;min-height:27px!important;white-space:nowrap!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+}
+html body #mainApp#mainApp #deskSyncFooter .sync-pill .ui-icon{width:10px!important;height:10px!important}
+html body #mainApp#mainApp #deskSyncFooter .sync-pill-last{background:#eaf4ff!important;color:#1e5b92!important;border-color:#bad3ed!important}
+#entryPositiveMessage{display:none}
+html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage{
+  display:flex!important;flex:1 1 0!important;min-height:0!important;overflow:hidden!important;flex-direction:column;align-items:center;justify-content:center;
+  gap:5px;margin:0!important;padding:0!important;text-align:center;color:#58748a;font:700 clamp(9px,2.8vw,12px)/1.2 Arial,sans-serif;
+}
+html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage strong{
+  color:#1e5385;font:900 clamp(11px,3.4vw,16px)/1.2 Arial,sans-serif;letter-spacing:.4px
+}
+html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage,body.keyboard-open #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage{display:none!important}
+@media(max-height:600px){html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage{display:none!important}}
 </style>
 </head>
 <body>
@@ -1101,9 +1124,10 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
           Unuploaded: <strong id="unuploadedCount">0</strong>
         </span>
 
-        <button type="button" id="syncNowBtn" class="btn btn-sm btn-primary sync-now-btn">
-          Sync Now
-        </button>
+        <span class="sync-pill sync-pill-last">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Last Sync: <strong id="lastSyncCount">—</strong>
+        </span>
       </div>
 
       <div class="desk-meta-chips">
@@ -1128,6 +1152,11 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
         </a>
       </div>
     </footer>
+    <div id="entryPositiveMessage" aria-label="Staff work encouragement">
+      <strong>EVERY ENTRY COUNTS</strong>
+      <span>WORK WITH CARE &bull; SERVE WITH PRIDE</span>
+      <span>ACCURACY FIRST</span>
+    </div>
         <!-- Associate due management -->
     <section id="tabDue" class="tab-panel hidden">
 <div id="quickReportPage" aria-label="Associate report">
@@ -1204,12 +1233,12 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 </script>
 
 
-<script src="background-sync.js?v=2.2.36"></script>
-<script src="script.js?v=2.2.36"></script>
+<script src="background-sync.js?v=2.2.37"></script>
+<script src="script.js?v=2.2.37"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.36-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.37-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>

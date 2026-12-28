@@ -136,6 +136,27 @@
     const cached=readJSON(LOGIN_CACHE_PROFILE_KEY,null);
     return !item&&cached&&syncOwnerScope(cached)===syncOwnerScope(profile)?(localStorage.getItem("as_last_confirmed_sync")||""):"";
   }
+  function verifiedSyncLabel(iso,now=new Date()){
+    const d=new Date(iso||"");
+    if(!Number.isFinite(d.getTime()))return "—";
+    const dateFmt=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric"});
+    if(dateFmt.format(d)!==dateFmt.format(now))return new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit"}).format(d);
+    return new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(d);
+  }
+  function renderEntryLastSync(profile=getCurrentStaff()){
+    const el=document.getElementById("lastSyncCount");if(!el)return;
+    const record=readJSON(STAFF_SYNC_LAST_KEY,null);
+    const verified=record?.scope===syncOwnerScope(profile)?record.verifiedAt:"";
+    el.textContent=verifiedSyncLabel(verified);
+    el.title=verified?new Date(verified).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Waiting for a confirmed server sync";
+  }
+  function recordConfirmedStaffSync(profile){
+    if(!profile?.id||syncOwnerScope(profile)!==syncOwnerScope(getCurrentStaff()))return;
+    const date=new Date(),last=date.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
+    try{localStorage.setItem("as_last_confirmed_sync",last);}catch{}
+    writeSyncMeta(STAFF_SYNC_LAST_KEY,{scope:syncOwnerScope(profile),value:last,verifiedAt:date.toISOString()});
+    renderEntryLastSync(profile);
+  }
   function deriveStaffSyncState({online,active,hasWork,queueKnown,error,last}) {
     if(active)return {state:"pending",label:"SYNCING"};
     if(error)return {state:"failed",label:"FAILED"};
@@ -2159,6 +2180,7 @@
     const syncedCount = entries.filter((entry) => syncedIds.has(String(entry.id))).length;
     document.getElementById("syncedCount").textContent = String(syncedCount);
     document.getElementById("unuploadedCount").textContent = String(entries.length - syncedCount);
+    renderEntryLastSync(current);
     scheduleSyncIndicator();
   }
 
@@ -2485,6 +2507,7 @@ async function handleAgentEntrySubmit(e) {
           }
           // Delete the local Blob only after the server confirms Drive + metadata commit.
           await deleteBglQueueItem(item.id);
+          recordConfirmedStaffSync(uploadProfile);
           try{rememberCurrentBglIds(await getBglQueueItems());}catch{}
           showToast("BGL slip uploaded securely to Google Drive.");
         } catch (error) {
@@ -4579,11 +4602,9 @@ async function handleAgentEntrySubmit(e) {
   }
   async function performStaffSync(options={}) {
     const silent=Boolean(options.silent);
-    const button=document.getElementById("syncNowBtn");
     const currentUser=getCurrentStaff()||{};
     if(!navigator.onLine)throw Error("Offline — connect and retry.");
     if(!currentUser.id||!cloudSessionStorage.getItem(CLOUD_SESSION_KEY))throw Error("Please log in again to sync.");
-    if(button&&!silent){button.disabled=true;button.textContent="Syncing…";}
     try {
       const syncRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
       const syncedEntryIds=new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]).map(String));
@@ -4592,8 +4613,10 @@ async function handleAgentEntrySubmit(e) {
       // remains backward compatible with old pending devices.
       const payments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(payment=>payment&&staffOwnsPendingRecord(payment,currentUser));
       const payload={version:3,syncedAt:new Date().toISOString(),entries,payments};
+      let confirmedRequest=false;
       for (const batch of staffSyncBatches(payload.entries, payload.payments)) {
         await callCloudApi("sync",{version:payload.version,syncedAt:payload.syncedAt,entries:batch.entries,payments:batch.payments});
+        confirmedRequest=true;
       }
       const confirmedNow=confirmedUnchangedEntryIds(payload.entries,readJSON(STORAGE_KEYS.ENTRIES,[]));
       const confirmedEntryIds=new Set([...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]).map(String),...confirmedNow]);
@@ -4609,9 +4632,7 @@ async function handleAgentEntrySubmit(e) {
       clearScopedSyncFailure(currentUser);
       localStorage.removeItem(CLOUD_RETRY_AT_KEY);
       localStorage.removeItem(CLOUD_RETRY_COUNT_KEY);
-      const last=new Date().toLocaleString("en-IN");
-      localStorage.setItem("as_last_confirmed_sync",last);
-      writeSyncMeta(STAFF_SYNC_LAST_KEY,{scope:syncOwnerScope(currentUser),value:last});
+      if(confirmedRequest)recordConfirmedStaffSync(currentUser);
       if(paymentsConfirmed&&syncOwnerScope(getCurrentStaff())===syncOwnerScope(currentUser)){
         const paymentButton=document.getElementById("submitPaymentBtn");
         if(paymentButton?.disabled&&!scopedPendingPaymentIds(currentUser).length)paymentButton.textContent="Synced ✓";
@@ -4624,7 +4645,7 @@ async function handleAgentEntrySubmit(e) {
         if(!remaining.hasWork&&remaining.known)localStorage.removeItem("as_staff_update_preserve_pending_v1");
       }
       await queueStaffBackgroundRetry();
-      if(!silent&&!paymentsConfirmed)showToast("Data saved to Supabase cloud.");
+      if(!silent&&!paymentsConfirmed)showToast(confirmedRequest?"Data saved to Supabase cloud.":"No pending Entry or Payment.");
     }catch(error){
       if(String(error.message||"").toLowerCase().includes("session has expired")){
         cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -4636,7 +4657,6 @@ async function handleAgentEntrySubmit(e) {
       if(!silent)showToast("Sync failed: "+safeSyncReason(error)+". Work stays on this device.","error");
       throw error;
     }finally{
-      if(button&&!silent){button.disabled=false;button.textContent="Sync Now";}
       scheduleSyncIndicator();
     }
   }
@@ -4905,7 +4925,6 @@ async function handleAgentEntrySubmit(e) {
         document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", "false");
       }
     });
-    document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
     document.getElementById("headerSyncNow").addEventListener("click", async(event)=>{
       event.preventDefault();event.stopPropagation();
       if(!navigator.onLine){showToast("Offline — connect and retry.","error");return;}

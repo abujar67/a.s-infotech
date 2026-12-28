@@ -1,6 +1,6 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.36-auto-update";
-importScripts("./background-sync.js?v=2.2.36");
-const VERSIONED = ["./background-sync.js?v=2.2.36","./update-gate.js?v=2.2.36","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.27","./script.js?v=2.2.36","./entry-scroll-fit.js?v=2.2.27"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.37-auto-update";
+importScripts("./background-sync.js?v=2.2.37");
+const VERSIONED = ["./background-sync.js?v=2.2.37","./update-gate.js?v=2.2.37","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.27","./script.js?v=2.2.37","./entry-scroll-fit.js?v=2.2.27"];
 const ASSETS = [
   ...VERSIONED,
   './',
