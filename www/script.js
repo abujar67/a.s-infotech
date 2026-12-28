@@ -3722,6 +3722,7 @@ async function handleAgentEntrySubmit(e) {
     const key = document.getElementById("payAgentSelect").value;
     const box = document.getElementById("payAgentSnapshot");
     if (!key) {
+      paymentAmountEdited=false;
       box.classList.add("hidden");
       box.innerHTML = "";
       const waiveAction = document.getElementById("payAgentWaiveAction");
@@ -3764,6 +3765,7 @@ async function handleAgentEntrySubmit(e) {
     if (amountInput) {
       const dueValue = Math.max(0, Number(s.dueAmount) || 0);
       amountInput.value = dueValue.toFixed(2).replace(/\.00$/, "");
+      paymentAmountEdited=false;
     }
   }
 
@@ -4265,7 +4267,7 @@ async function handleAgentEntrySubmit(e) {
 
 
 
-  let paymentSubmitLocked = false;
+  let paymentSubmitLocked = false,paymentAmountEdited=false;
   let lastPaymentSubmitSignature = "";
   let lastPaymentSubmitAt = 0;
 
@@ -4332,6 +4334,7 @@ async function handleAgentEntrySubmit(e) {
     markPaymentPending(paymentId,staff);
 
     document.getElementById("payAmount").value = "";
+    paymentAmountEdited=false;
     refreshAllViews();
     if(submitButton)submitButton.textContent="Pending Sync…";
     await backgroundMirrorTask;
@@ -4360,11 +4363,8 @@ async function handleAgentEntrySubmit(e) {
     if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#staffSettingsDetail form"))return false;
     const el=document.activeElement;
     if(el?.matches("input,textarea,select,[contenteditable='true']"))return false;
-    const page=document.getElementById("tabPayment"),amount=document.getElementById("payAmount"),select=document.getElementById("payAgentSelect");
-    if(page&&!page.classList.contains("hidden")&&amount?.value){
-      const due=getAgentStatsMap()[select?.value]?.dueAmount;
-      if(due===undefined||Number(amount.value)!==Math.max(0,Number(due)||0))return false;
-    }
+    const page=document.getElementById("tabPayment");
+    if(page&&!page.classList.contains("hidden")&&paymentAmountEdited)return false;
     return true;
   }
 
@@ -4547,11 +4547,7 @@ async function handleAgentEntrySubmit(e) {
     if(document.querySelector(".entry-form .chip-btn.selected,.entry-form .chip-btn.active,.entry-form .status-btn.active"))return false;
     const payment=document.getElementById("tabPayment"),report=document.getElementById("tabDue");
     if(payment&&!payment.classList.contains("hidden")||report&&!report.classList.contains("hidden"))return false;
-    const amount=document.getElementById("payAmount"),select=document.getElementById("payAgentSelect");
-    if(amount?.value){
-      const due=getAgentStatsMap()[select?.value]?.dueAmount;
-      if(due===undefined||Number(amount.value)!==Math.max(0,Number(due)||0))return false;
-    }
+    if(paymentAmountEdited)return false;
     if(document.getElementById("loginPin")?.value)return false;
     return true;
   }
@@ -4999,6 +4995,7 @@ async function handleAgentEntrySubmit(e) {
       document.getElementById("paymentSectionPaid")?.classList.toggle("hidden", section !== "paid");
     });
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
+    document.getElementById("payAmount").addEventListener("input",()=>{paymentAmountEdited=true;});
     document.getElementById("confirmYesBtn").addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
