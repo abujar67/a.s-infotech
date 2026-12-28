@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.38"></script>
+<script src="update-gate.js?v=2.2.39"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -435,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.38";
+ const version="V2.2.39";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -453,7 +453,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 #staffSettingsPanel#staffSettingsPanel .staff-settings-title{font-size:clamp(15px,2.8dvh,22px)!important;margin:0!important;flex:none}
 #staffSettingsPanel#staffSettingsPanel .staff-settings-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:0 3px 5px!important;flex:none}
 #staffSettingsPanel#staffSettingsPanel .staff-settings-card{min-height:0!important;height:clamp(34px,8dvh,65px)!important;padding:3px!important;gap:1px!important;border-radius:13px!important}
-#staffSettingsPanel#staffSettingsPanel .setting-logout{grid-column:1/-1;height:clamp(28px,4.8dvh,38px)!important;flex-direction:row!important;justify-content:center!important;gap:8px!important}
+
 #staffSettingsPanel#staffSettingsPanel .staff-settings-detail:not(.hidden){--gem:#2368a9;flex:1 1 0!important;min-height:0!important;overflow:auto!important;margin:0 3px 5px!important;padding:8px!important;border:2px solid white!important;border-radius:17px!important;background:linear-gradient(145deg,#fff,#e1f0ff 55%,#c4def3)!important;box-shadow:none!important;line-height:1.2!important}
 #staffSettingsDetail[data-theme="health"]{--gem:#087b59!important}#staffSettingsDetail[data-theme="security"]{--gem:#793aa6!important}
 #staffSettingsDetail .ci-title{color:var(--gem);font-weight:900;font-size:clamp(11px,2.8vw,16px);letter-spacing:.07em;margin:0 0 6px}
@@ -695,11 +695,13 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
  text-shadow:none!important;animation:none!important;transition:none!important;color:var(--tile-ink)!important;text-decoration:none!important;
 }
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="profile"]{--tile-ink:#7334a4;--tile-bg:#f3ebfc;--tile-chip:#e8d7f8;--tile-edge:#c6a9e1}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="connection"]{--tile-ink:#1261b1;--tile-bg:#e9f3ff;--tile-chip:#d2e5fa;--tile-edge:#94bce8}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="apphealth"]{--tile-ink:#1261b1;--tile-bg:#e9f3ff;--tile-chip:#d2e5fa;--tile-edge:#94bce8}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="health"]{--tile-ink:#08714b;--tile-bg:#e7f7ee;--tile-chip:#c8efda;--tile-edge:#8dc9aa}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="security"]{--tile-ink:#975f10;--tile-bg:#fff3db;--tile-chip:#ffe8b5;--tile-edge:#e6c47d}
-html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-support{grid-column:1/-1!important;--tile-ink:#08767a;--tile-bg:#e6f6f6;--tile-chip:#c6eaea;--tile-edge:#8cc9cb}
-html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-logout{--tile-ink:#ad2641;--tile-bg:#fff0f2;--tile-chip:#f9d3db;--tile-edge:#e5a2ae;flex-direction:row!important;gap:7px!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card[data-staff-setting="notice"]{--tile-ink:#2352ab;--tile-bg:#edf1ff;--tile-chip:#dce5fc;--tile-edge:#a3b8ec}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-support{--tile-ink:#08767a;--tile-bg:#e6f6f6;--tile-chip:#c6eaea;--tile-edge:#8cc9cb}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-logout{--tile-ink:#ad2641;--tile-bg:#fff0f2;--tile-chip:#f9d3db;--tile-edge:#e5a2ae;grid-column:auto!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>span {
  display:grid!important;place-items:center!important;flex:0 0 auto!important;
  width:clamp(16px,3.7dvh,29px)!important;height:clamp(16px,3.7dvh,29px)!important;
@@ -714,7 +716,6 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
  font:900 clamp(9px,3cqw,13px)/1.08 Arial,sans-serif!important;text-transform:uppercase!important;letter-spacing:-.1px!important;
  color:var(--tile-ink)!important;-webkit-text-fill-color:var(--tile-ink)!important;text-shadow:none!important;margin:0!important;
 }
-html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.setting-logout>span{width:clamp(16px,3.2dvh,23px)!important;height:clamp(16px,3.2dvh,23px)!important;border-radius:6px!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected{background:var(--tile-ink)!important;background-image:none!important;border-color:var(--tile-ink)!important;outline:0!important;box-shadow:none!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected>span{background:#ffffff30!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card.ci-selected>strong{color:#fff!important;-webkit-text-fill-color:#fff!important}
@@ -742,6 +743,11 @@ html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage s
 }
 html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage,body.keyboard-open #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage{display:none!important}
 @media(max-height:600px){html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage{display:none!important}}
+</style>
+<style id="staff-notice-board-v2239">
+#staffSettingsPanel#staffSettingsPanel #staffSettingsDetail[data-theme="notice"]{--gem:#2352ab!important;background:linear-gradient(145deg,#fff,#e9f1ff)!important}
+#staffSettingsDetail[data-theme="notice"] .ci-cell strong{white-space:pre-wrap!important;overflow-wrap:anywhere!important;text-align:left!important;font-weight:600!important}
+#staffSettingsDetail[data-theme="notice"] .ci-cell small{font-weight:800!important;overflow-wrap:anywhere!important}
 </style>
 </head>
 <body>
@@ -1087,10 +1093,12 @@ html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #en
     <section id="staffSettingsPanel" class="tab-panel hidden" aria-label="Settings">
 <h2 class="staff-settings-title">Settings</h2><div class="staff-settings-grid">
 <button type="button" class="staff-settings-card setting-profile" data-staff-setting="profile"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><strong>My Profile</strong></button>
-<button type="button" class="staff-settings-card setting-sync" data-staff-setting="apphealth"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 4.8a5 5 0 0 0-7 0L12 6.4l-1.6-1.6a5 5 0 0 0-7 7L12 21l8.6-9.2a5 5 0 0 0 0-7z"/><path d="M3.5 12h4l2-3.5 3 7 2-3.5h6"/></svg></span><strong>App Health</strong></button>
-<button type="button" class="staff-settings-card setting-health" data-staff-setting="health"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a4 4 0 0 1-1-7.9 7 7 0 0 1 13.2-1A4.6 4.6 0 0 1 18 18"/><path d="M12 19v-9m-3 3 3-3 3 3"/></svg></span><strong>Sync &amp; Connection</strong></button>
+<button type="button" class="staff-settings-card setting-connection" data-staff-setting="connection"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9 17a4 4 0 0 1 6 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg></span><strong>Connection</strong></button>
+<button type="button" class="staff-settings-card setting-health" data-staff-setting="health"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a4 4 0 0 1-1-7.9 7 7 0 0 1 13.2-1A4.6 4.6 0 0 1 18 18"/><path d="M12 19v-9m-3 3 3-3 3 3"/></svg></span><strong>Sync</strong></button>
 <button type="button" class="staff-settings-card setting-profile" data-staff-setting="security"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><strong>Login &amp; Security</strong></button>
+<button type="button" class="staff-settings-card setting-notice" data-staff-setting="notice"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a2 2 0 0 0 2 2h3l10 4V5L8 9H5a2 2 0 0 0-2 2zM8 15l2 5M21 9l1-1M21 15l1 1"/></svg></span><strong>Notice Board</strong></button>
 <a class="staff-settings-card setting-support" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 19c-1 2-3 2-5 2"/></svg></span><strong>Admin Support</strong></a>
+<button type="button" class="staff-settings-card setting-db" data-staff-setting="apphealth"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><strong>DB &amp; App Health</strong></button>
 <button type="button" class="staff-settings-card setting-logout" data-staff-setting="logout"><span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5m5 5H3m12-9h5v18h-5"/></svg></span><strong>Logout</strong></button></div>
 <div id="staffSettingsDetail" class="staff-settings-detail" role="status" aria-live="polite"></div></section>
     <section id="tabProfile" class="tab-panel hidden"><div class="section-header"><div><span class="eyebrow">OPERATOR ACCOUNT</span><h2>Profile</h2><p>View operator details and manage your session.</p></div></div><div class="card"><div id="profileDetails" class="profile-details"></div><div id="profileActions" class="action-row" style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;"><button type="button" id="profileLoginBtn" class="primary-btn hidden">Log In</button><button type="button" id="profileLogoutBtn" class="secondary-btn hidden">Log Out</button></div></div></section>
@@ -1219,12 +1227,12 @@ html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #en
 </script>
 
 
-<script src="background-sync.js?v=2.2.38"></script>
-<script src="script.js?v=2.2.38"></script>
+<script src="background-sync.js?v=2.2.39"></script>
+<script src="script.js?v=2.2.39"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.38-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.39-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1474,7 +1482,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   function draw(theme,title,rows,note="",action=null){
     detail.dataset.theme=theme;panel.querySelectorAll("[data-staff-setting]").forEach(b=>{const active=b.dataset.staffSetting===mode;b.classList.toggle("ci-selected",active);b.setAttribute("aria-pressed",String(active));});const heading=document.createElement("h3");heading.className="ci-title";heading.textContent=title;
     const grid=document.createElement("div");grid.className="ci-grid";
-    for(const [label,value,wide] of rows){const cell=document.createElement("div");cell.className="ci-cell"+(wide?" ci-wide":"");const a=document.createElement("small"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value??"—");if(["Internet","Supabase","Sync status"].includes(label)){const v=String(value).toUpperCase();b.dataset.live=["ONLINE","REACHABLE","UP TO DATE","SYNCED"].includes(v)?"good":["OFFLINE","SYNC FAILED","FAILED"].includes(v)?"bad":"wait";b.textContent="● "+b.textContent;}cell.append(a,b);if(label==="Last confirmed sync"){const age=document.createElement("small");age.className="ci-age";cell.append(age);}grid.append(cell);}
+    for(const [label,value,wide] of rows){const cell=document.createElement("div");cell.className="ci-cell"+(wide?" ci-wide":"");const a=document.createElement("small"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value??"—");if(["Internet","Supabase","Sync status"].includes(label)){const v=String(value).toUpperCase();b.dataset.live=["ONLINE","REACHABLE","API REACHABLE","UP TO DATE","SYNCED"].includes(v)?"good":["OFFLINE","SYNC FAILED","FAILED","CHECK FAILED"].includes(v)?"bad":"wait";b.textContent="● "+b.textContent;}cell.append(a,b);if(label==="Last confirmed sync"){const age=document.createElement("small");age.className="ci-age";cell.append(age);}grid.append(cell);}
     detail.replaceChildren(heading,grid);
     if(note){const p=document.createElement("p");p.className="ci-note";p.textContent=note;detail.append(p);}
     if(action){const b=document.createElement("button");b.type="button";b.className="ci-action";b.textContent=action[0];b.onclick=action[1];detail.append(b);}
@@ -1482,14 +1490,14 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   }
   function profile(){let p={};try{p=JSON.parse(localStorage.getItem("as_current_staff")||"{}")||{}}catch{}draw("profile","◆ STAFF IDENTITY",[["Name",p.name],["Role",p.role],["Bank",p.bankName||p.bank,true],["Branch",p.branchName||p.branch],["Mobile",p.mobileNumber],["Staff ID",p.customId||p.id,true]]);}
   function updateAge(){const el=detail.querySelector(".ci-age");if(!el)return;const raw=el.closest(".ci-cell")?.querySelector("strong")?.textContent;const m=raw?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);if(!m){el.textContent="";return}const date=new Date(+m[3],+m[2]-1,+m[1],(+m[4]%12)+(m[7].toUpperCase()==="PM"?12:0),+m[5],+m[6]);const n=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));el.textContent=n<1?"Just now":n<60?n+" min ago":Math.floor(n/60)+" hr ago";}
-  let healthBusy=false,healthCloud="Not verified";
+  let healthBusy=false;
   function renderSyncHealth(s){
     const note=[s.reason,s.legacyUnknown?"Earlier pending work will be verified on retry.":"",s.heldBgl?String(s.heldBgl)+" earlier BGL photo(s) kept on this device; no upload scheduled.":"",...(s.details||[])].filter(Boolean).join("\n");
-    draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase",s.cloud||healthCloud],["Sync status",s.label],["Pending entry",s.entries],["Pending payment",s.legacyUnknown?"Check pending":s.payments],["Pending BGL",s.bgl??"Unknown"],["Last confirmed sync",s.last||"Not recorded",true]],note||"Pending records remain saved on this device.",[s.hasWork||s.reason?"RETRY SYNC":"SYNC NOW",retrySyncHealth]);
+    draw("health","◆ SYNC STATUS",[["Synced entries",document.getElementById("syncedCount")?.textContent||"—"],["Sync status",s.label],["Pending entry",s.entries],["Pending payment",s.legacyUnknown?"Check pending":s.payments],["Pending BGL",s.bgl??"Unknown"],["Last confirmed sync",s.last||"Not recorded",true]],note||"Pending records remain saved on this device.",[s.hasWork||s.reason?"RETRY SYNC":"SYNC NOW",retrySyncHealth]);
   }
   async function retrySyncHealth(){
     if(healthBusy)return;healthBusy=true;
-    draw("health","◆ CLOUD CONNECTIVITY",[["Sync status","SYNCING"]],"Checking Entry, Payment and BGL photo queue…");
+    draw("health","◆ SYNC STATUS",[["Sync status","SYNCING"]],"Checking Entry, Payment and BGL photo queue…");
     try{await window.asSettingsSync();const s=await window.asSyncSummary();if(mode==="health")renderSyncHealth(s);}
     catch(e){if(mode==="health"){const s=await window.asSyncSummary();renderSyncHealth({...s,reason:s.reason||String(e.message||"Sync could not complete")});}}
     finally{healthBusy=false;}
@@ -1498,12 +1506,30 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   window.addEventListener("as:sync-status",e=>{if(mode==="health"&&!healthBusy&&!panel.classList.contains("hidden"))renderSyncHealth(e.detail);});
   async function health(){
     const t=++token;healthBusy=true;
-    draw("health","◆ CLOUD CONNECTIVITY",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase","Checking…"],["Sync status","Checking…"]]);
-    try{const s=await window.asSettingsHealth();healthCloud=s.cloud;if(t===token&&mode==="health")renderSyncHealth(s);}
-    catch{if(t===token&&mode==="health")draw("health","◆ CLOUD CONNECTIVITY",[["Sync status","NOT VERIFIED"]],"Unable to verify cloud status.",["RETRY",retrySyncHealth]);}
+    draw("health","◆ SYNC STATUS",[["Sync status","Checking…"]]);
+    try{const s=await window.asSyncSummary();if(t===token&&mode==="health")renderSyncHealth(s);}
+    catch{if(t===token&&mode==="health")draw("health","◆ SYNC STATUS",[["Sync status","NOT VERIFIED"]],"Unable to verify cloud status.",["RETRY",retrySyncHealth]);}
     finally{healthBusy=false;}
   }
-  async function apphealth(){const t=++token;draw("apphealth","◆ APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["API response",s.ms],["Database",s.db],["Local data",s.cache],["App status",s.status],["Page load",s.load],["API errors (last 20)",s.errors]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
+  async function apphealth(){const t=++token;draw("apphealth","◆ DB & APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["Database provider","SUPABASE"],["App version",s.version],["API response",s.ms],["Database",s.db],["DB permission",s.permission],["Local data",s.cache],["App storage",s.storage],["Page load",s.load],["API errors (last 20)",s.errors],["App status",s.status,true]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
+  async function connection(){
+    const request=++token;draw("connection","◆ CONNECTION",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase","CHECKING…"]],"Checking connection status…");
+    try{
+      const c=await window.asConnectionInfo();if(request!==token||mode!=="connection")return;
+      draw("connection","◆ CONNECTION",[["Internet",c.internet],["Supabase",c.supabase],["Google Drive",c.drive,true],["Telegram",c.telegram,true],["Google Sheets",c.sheets,true],["Background Sync",c.background,true]],"Configured means server settings exist; Drive upload, Telegram delivery and Sheet export are not tested here.",["CHECK CONNECTION",connection]);
+    }catch(e){if(request===token&&mode==="connection")draw("connection","◆ CONNECTION",[["Status","CHECK FAILED"]],"Connection verification unavailable.",["CHECK AGAIN",connection]);}
+  }
+  async function noticeBoard(){
+    const request=++token;draw("notice","◆ NOTICE BOARD",[],"Checking Staff notices…");
+    try{
+      const result=await window.asNoticeBoard();if(request!==token||mode!=="notice")return;
+      const fmt=value=>{const date=new Date(value||"");return Number.isFinite(+date)?date.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"}):"";
+      };
+      const rows=result.rows.map(n=>[n.title+(n.createdAt?" · "+fmt(n.createdAt):""),n.message,true]);
+      const note=result.live?(rows.length?"Notices published by Admin.":"No active notices."):result.available?"Offline copy · Last checked "+fmt(result.verifiedAt):"No verified notices on this device. Connect to the internet to check.";
+      draw("notice","◆ NOTICE BOARD",rows,note,!result.live?["CHECK AGAIN",noticeBoard]:null);
+    }catch(e){if(request===token&&mode==="notice")draw("notice","◆ NOTICE BOARD",[],"Notice check unavailable.",["CHECK AGAIN",noticeBoard]);}
+  }
   function security(note=""){draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Personal · 4 digits"]],note||"Change your own PIN securely. Admin can still reset it if forgotten.",["CHANGE PIN",changePin]);}
   function changePin(){
     draw("security","◆ CHANGE PIN",[],"Current PIN is required. Keep your new PIN private.");
@@ -1537,9 +1563,9 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     if(!navigator.onLine){status.textContent="Connect to the internet to change PIN.";status.style.color="#b42318";}
     requestAnimationFrame(fit);
   }
-  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="logout"){window.asStaffLogout?.();}});
+  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="connection")connection();else if(mode==="notice")noticeBoard();else if(mode==="logout"){window.asStaffLogout?.();}});
   window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);
-  ["online","offline"].forEach(x=>window.addEventListener(x,()=>{if(mode==="health"&&!panel.classList.contains("hidden"))health()}));
+  ["online","offline"].forEach(x=>window.addEventListener(x,()=>{if(mode==="health"&&!panel.classList.contains("hidden"))health();if(mode==="connection"&&!panel.classList.contains("hidden"))connection();if(navigator.onLine&&mode==="notice"&&!panel.classList.contains("hidden"))noticeBoard()}));
   profile();
 
 })();

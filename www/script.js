@@ -4509,24 +4509,56 @@ async function handleAgentEntrySubmit(e) {
   }
 
   window.asAppHealth = async () => {
-    let ms="—",db="Not verified",status="Offline",note="Internet connection required for cloud check.";
+    let ms="—",db="Not verified",permission="Not verified",status="Offline",note="Internet connection required for cloud check.";
     if(navigator.onLine){
       const start=performance.now();
-      try { await callCloudApi("dataRevision", {}); ms=Math.round(performance.now()-start)+" ms";db="Read OK";status="Check passed";note="Read-only API check; not a full database audit."; }
-      catch(e){ms=Math.round(performance.now()-start)+" ms";status="Check failed";note=String(e?.message||"API unavailable").slice(0,150);}
+      try {
+        const result=await callCloudApi("staffAppHealth",{});
+        ms=Math.round(performance.now()-start)+" ms";
+        db=result.databaseRead?"Read OK":"Read failed";
+        permission=result.metaRead?"META READ OK":result.metaPermissionDenied?"READ DENIED":"CHECK FAILED";
+        status=result.databaseRead&&result.metaRead?"Check passed":"Check failed";
+        note="Read-only API and Staff lock permission check; write permissions are not tested.";
+      }catch(e){ms=Math.round(performance.now()-start)+" ms";status="Check failed";note=String(e?.message||"API unavailable").slice(0,150);}
     }
-    let cache="Unavailable";
+    let cache="Unavailable",storage="Unavailable";
     try{let bytes=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("as_"))bytes+=2*(k.length+(localStorage.getItem(k)||"").length);}cache=(bytes/1048576).toFixed(2)+" MB";}catch{}
+    try{const estimate=await navigator.storage?.estimate?.();if(Number.isFinite(estimate?.usage))storage=(estimate.usage/1048576).toFixed(2)+" MB";}catch{}
     const nav=performance.getEntriesByType("navigation")[0];
     const load=nav&&nav.domContentLoadedEventEnd>0?(nav.domContentLoadedEventEnd/1000).toFixed(2)+" s":"Unavailable";
-    const history=readPerformanceHistory();
-    return {ms,db,cache,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note:note+" Local data excludes IndexedDB and image cache."};
+    const history=readPerformanceHistory(),version=window.asMandatoryUpdate?.current||"Unknown";
+    return {ms,db,permission,cache,storage,version,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note:note+" Local data excludes IndexedDB/cache; App storage is the browser's origin estimate."};
+  };
+  window.asNoticeBoard=async()=>{
+    const profile=getCurrentStaff(),scope=snapshotScope(profile),key="as_staff_notice_cache_v1";
+    if(!profile?.id||String(profile.role||"").toUpperCase()!=="STAFF")throw Error("Sign in as Staff to view notices.");
+    const cached=readJSON(key,null),saved=cached?.scope===scope&&Array.isArray(cached.rows)?cached:null;
+    if(navigator.onLine){
+      try{
+        const r=await callCloudApi("staffNoticeList",{});
+        if(!Array.isArray(r.rows))throw Error("Invalid notice response.");
+        if(snapshotScope(getCurrentStaff())!==scope)throw Error("Staff session changed.");
+        const rows=r.rows.slice(0,1000).filter(n=>n&&typeof n.title==="string"&&typeof n.message==="string");
+        const verifiedAt=new Date().toISOString();writeSyncMeta(key,{scope,rows,verifiedAt});
+        return {rows,verifiedAt,live:true,available:true};
+      }catch(e){if(snapshotScope(getCurrentStaff())!==scope)throw Error("Staff session changed.");}
+    }
+    return {rows:saved?.rows||[],verifiedAt:saved?.verifiedAt||"",live:false,available:Boolean(saved)};
   };
   window.asSyncSummary=()=>staffSyncSummary();
-  window.asSettingsHealth=async()=>{
-    let cloud="Not verified";
-    try{if(navigator.onLine){await callCloudApi("dataRevision",{});cloud="Reachable";}else cloud="Offline";}catch{}
-    return {...await staffSyncSummary(),cloud};
+  window.asConnectionInfo=async()=>{
+    const online=Boolean(navigator.onLine);
+    const result={internet:online?"ONLINE":"OFFLINE",supabase:online?"NOT VERIFIED":"OFFLINE",
+      drive:"NOT VERIFIED",telegram:"NOT VERIFIED",sheets:"ADMIN ONLY",background:("SyncManager" in window&&navigator.serviceWorker)?"SUPPORTED":"APP OPEN REQUIRED"};
+    if(!online)return result;
+    try{
+      const data=await callCloudApi("staffAppHealth",{});
+      result.supabase="API REACHABLE";
+      const state=value=>value===true?"CONFIGURED · NOT VERIFIED":value===false?"NOT CONFIGURED":"NOT VERIFIED";
+      result.drive=state(data.connections?.driveConfigured);result.telegram=state(data.connections?.telegramConfigured);
+      result.sheets=data.connections?.sheetsConfigured===true?"ADMIN ONLY · CONFIGURED":"ADMIN ONLY";
+    }catch{result.supabase="CHECK FAILED";}
+    return result;
   };
   window.asChangeOwnPin = async (oldPin,newPin,confirmation) => {
     if (APP_MODE!=="staff" || String(getCurrentStaff()?.role||"").toUpperCase()!=="STAFF") throw Error("Sign in as Staff to change your PIN.");

@@ -3,6 +3,7 @@ import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotificati
 import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
 import { failedLoginDetails, loginDeviceDetails } from "./login-model.mjs";
 import { BglUploadError, makeBglDrive, uploadStaffBgl } from "./bgl-drive.mjs";
+import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -352,6 +353,39 @@ async function main(req:Request){
       return json({success:true,before,rows:[...grouped.values()]});
     }
     if(action==="me")return json({success:true,profile:user});
+    // Notice Board is isolated from record sync and only writable by Admin.
+    if(["staffNoticeList","adminNoticeList","adminNoticePublish","adminNoticeArchive"].includes(action)){
+      if(action==="staffNoticeList"){
+        if(admin||user.role!=="STAFF")return json({success:false,message:"Staff access required."},403);
+        try{return json({success:true,rows:await readNotices(db,user)});}catch(error){if(error instanceof NoticeError)return json({success:false,message:error.message},error.status);throw error;}
+      }
+      if(!admin)return requireAdmin();
+      try{
+        if(action==="adminNoticeArchive"){
+          const result=await archiveNotice(db,body.data?.id,user);
+          if(result.archived)await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"ADMIN",action:"ADMIN_NOTICE_ARCHIVED",record_id:body.data.id,details_json:{noticeId:body.data.id}});
+          return json({success:true,...result});
+        }
+        const {data,error}=await db.from("app_records").select("payload_json").eq("collection","staff").limit(1000);
+        if(error)throw error;const scopes=noticeScopes((data||[]).map((r:any)=>r.payload_json));
+        if(action==="adminNoticeList")return json({success:true,rows:await readNotices(db,user,true),scopes});
+        const result=await publishNotice(db,body.data||{},scopes,user);
+        if(result.created)await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"ADMIN",action:"ADMIN_NOTICE_PUBLISHED",record_id:result.notice.id,details_json:{noticeId:result.notice.id,audience:result.notice.audience,bankName:result.notice.bankName,branchName:result.notice.branchName}});
+        return json({success:true,...result});
+      }catch(error){if(error instanceof NoticeError)return json({success:false,message:error.message},error.status);throw error;}
+    }
+    if(action==="staffAppHealth"){
+      if(admin||user.role!=="STAFF")return json({success:false,message:"Staff access required."},403);
+      // Probe only the authenticated Staff lock key; no writes, no contents.
+      const [audit,meta]=await Promise.all([
+        db.from("app_audit_log").select("id").limit(1),
+        db.from("app_meta").select("meta_key").eq("meta_key","staff_entry_lock:"+session.account_id).maybeSingle()
+      ]);
+      const driveConfigured=["GOOGLE_DRIVE_CLIENT_ID","GOOGLE_DRIVE_CLIENT_SECRET","GOOGLE_DRIVE_REFRESH_TOKEN"].every(k=>Boolean(Deno.env.get(k)));
+      const telegramConfigured=["TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID"].every(k=>Boolean(Deno.env.get(k)));
+      const sheetsConfigured=Boolean(Deno.env.get("GOOGLE_SHEET_ID"))&&(driveConfigured||Boolean(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON"))||Boolean(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL")&&Deno.env.get("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY")));
+      return json({success:true,databaseRead:!audit.error,metaRead:!meta.error,metaPermissionDenied:meta.error?.code==="42501",connections:{driveConfigured,telegramConfigured,sheetsConfigured}});
+    }
     if(action==="dataRevision"){
       const {data}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
       return json({success:true,revision:String(data?.id||0)});
