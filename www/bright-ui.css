@@ -1,0 +1,26 @@
+/* Lightweight bright theme: colors only; layout, scroll and data logic stay intact. */
+html body{background:#fff!important}
+html body .app-container *,html body .app-container *::before,html body .app-container *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body .app-container .card,html body .app-container .staff-settings-card,html body .app-container .app-header,html body .app-container .bottom-nav{background:linear-gradient(155deg,#fff,#eaf5ff)!important;border-color:#a8cfe9!important;box-shadow:0 2px 4px #174d7820!important}
+html body .app-header #brandHeading,html body .app-header #operatorName{color:#122f5a!important;-webkit-text-fill-color:#122f5a!important}
+html body .app-header #headerBranch{color:#234d7a!important;-webkit-text-fill-color:#234d7a!important}
+html body .app-header #operatorLogoutAction{background:#f0f7ff!important;border-color:#c5dff2!important}
+html body .app-container .card input,html body .app-container .card select,html body .app-container .card textarea{background:#fff!important;box-shadow:0 1px 2px #174d7818!important}
+html body .app-container .nav-item:not(.active){background:linear-gradient(#fff,#e3f1ff)!important;border-color:#c7e1f5!important;box-shadow:0 2px 3px #123b641f!important}
+html body #mainApp#mainApp .entry-form:not(.hidden){background:linear-gradient(140deg,#fff,#edf7ff)!important}
+html body #mainApp#mainApp .entry-form .form-title{color:#102e55!important}
+html body #mainApp#mainApp .entry-form .chip-btn{background:linear-gradient(#fff,#b9edff)!important;border-color:#009fdb!important;color:#0b3766!important;box-shadow:0 2px 3px #16618a2b!important}
+html body #mainApp#mainApp .entry-form .chip-btn.active,html body #mainApp#mainApp .entry-form .chip-btn.selected{background:#087cdb!important;color:#fff!important}
+html body #mainApp#mainApp .entry-form .status-btn{background:linear-gradient(#fff,#d5ecff)!important;border-color:#82bdeb!important;color:#143869!important;box-shadow:0 2px 3px #17517b22!important}
+html body #mainApp#mainApp .entry-form .status-btn.active[data-status="Executed"],html body #mainApp#mainApp .entry-form .status-btn.selected[data-status="Executed"]{background:#dcfce7!important;border-color:#16a34a!important;color:#08732d!important}
+html body #mainApp#mainApp .entry-form .status-btn.active[data-status="Rejected"],html body #mainApp#mainApp .entry-form .status-btn.selected[data-status="Rejected"]{background:#ffe4e6!important;border-color:#fb455e!important;color:#aa1235!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon{background:none!important;background-image:none!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon::before,html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon::after{content:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon svg{color:var(--ink)!important;stroke:currentColor!important;filter:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card{box-shadow:inset 0 1px 1px #fff,0 2px 3px #173b622b!important}
+html body #mainApp#mainApp #tabEntry#tabEntry:has(#formAgentEntry:not(.hidden)) [data-entry-type=agent] .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry:has(#formBankEntry:not(.hidden)) [data-entry-type=bank] .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry:has(#formBglEntry:not(.hidden)) [data-entry-type=bgl] .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry:has(#formExpenseEntry:not(.hidden)) [data-entry-type=expense] .entry-type-icon svg{color:#fff1a8!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form:not(.hidden)>:is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){background:linear-gradient(#1cc638,#078022)!important;color:#fff!important;box-shadow:0 2px 3px #087d1940!important}
+html body #mainApp#mainApp .desk-daily-grid>*{background:linear-gradient(#fff,#eaf5ff)!important;box-shadow:0 1px 3px #123b6422!important}
+html body #mainApp#mainApp #paymentHistoryList table.payment-data-table thead th{background:#d7efff!important}
+html body #mainApp#mainApp .staff-settings-card{background:linear-gradient(#fff,#e7f3ff)!important;box-shadow:0 2px 4px #174d7825!important}
+@media(prefers-reduced-motion:reduce){html body .app-container *,html body .app-container *::before,html body .app-container *::after{transition:none!important}}
