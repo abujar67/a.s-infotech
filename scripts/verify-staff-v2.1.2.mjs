@@ -632,7 +632,7 @@ check(metaFns.acknowledgePayments(["first"],scope)===1&&metaFns.scopedPendingPay
 check(metaFns.scopedPendingPaymentIds({...scope,id:"B"}).length===0,"Pending payment status leaked across Staff accounts");
 check(js.includes("Pending work may not have reached the cloud")&&js.includes("if(!window.confirm(message))return;")&&js.includes("local data stays saved"),"Logout pending warning missing");
 check(js.includes("Payment saved on this device · Pending Cloud Sync.")&&js.includes("Payment synced successfully."),"Payment confirmation labels missing");
-check(html.includes("compact-header-sync-status")&&html.includes("RETRY SYNC")&&html.includes("Pending BGL"),"Sync status/Retry or BGL details missing");
+check(html.includes('id="headerSyncStatus"')&&html.includes("RETRY SYNC")&&html.includes("Pending BGL"),"Sync status/Retry or BGL details missing");
 
 // Cancellation must preserve the local session and every pending record.
 let logoutCalls=0,removedKeys=[],confirmMessage="";
