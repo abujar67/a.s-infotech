@@ -4632,7 +4632,10 @@ async function handleAgentEntrySubmit(e) {
       const payments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(payment=>payment&&staffOwnsPendingRecord(payment,currentUser));
       const payload={version:3,syncedAt:new Date().toISOString(),entries,payments};
       let confirmedRequest=false;
-      for (const batch of staffSyncBatches(payload.entries, payload.payments)) {
+      // An empty queue still needs an authenticated cloud acknowledgement.
+      const batches=staffSyncBatches(payload.entries,payload.payments);
+      if(!batches.length)batches.push({entries:[],payments:[]});
+      for (const batch of batches) {
         await callCloudApi("sync",{version:payload.version,syncedAt:payload.syncedAt,entries:batch.entries,payments:batch.payments});
         confirmedRequest=true;
       }
@@ -4663,7 +4666,7 @@ async function handleAgentEntrySubmit(e) {
         if(!remaining.hasWork&&remaining.known)localStorage.removeItem("as_staff_update_preserve_pending_v1");
       }
       await queueStaffBackgroundRetry();
-      if(!silent&&!paymentsConfirmed)showToast(confirmedRequest?"Data saved to Supabase cloud.":"No pending Entry or Payment.");
+      if(!silent&&!paymentsConfirmed)showToast(payload.entries.length||payload.payments.length?"Data saved to Supabase cloud.":"Cloud sync verified. No pending Entry or Payment.");
     }catch(error){
       if(String(error.message||"").toLowerCase().includes("session has expired")){
         cloudSessionStorage.removeItem(CLOUD_SESSION_KEY);
