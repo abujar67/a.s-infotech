@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
 import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
 import { failedLoginDetails, loginDeviceDetails } from "./login-model.mjs";
-import { BglUploadError, makeBglDrive, uploadStaffBgl } from "./bgl-drive.mjs";
+import { BglUploadError, makeBglDrive, readStaffBglRaw, uploadStaffBgl } from "./bgl-drive.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
@@ -12,7 +12,7 @@ const SESSION_HOURS = 12;
 const authSecret = () => { const value=Deno.env.get("AUTH_LOOKUP_SECRET")||""; if(value.length<32) throw new Error("AUTH_LOOKUP_SECRET must contain at least 32 characters."); return value; };
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" }
+  status, headers: { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-bgl-upload, x-bgl-entry-id, x-bgl-file-name", "Access-Control-Allow-Methods":"POST, OPTIONS" }
 });
 const norm = (v: unknown) => String(v ?? "").trim().replace(/\s+/g," ").toLowerCase();
 const mobile = (v: unknown) => String(v ?? "").replace(/\D/g,"").slice(-10);
@@ -171,13 +171,14 @@ async function readBglMultipart(req:Request){
 }
 
 async function main(req:Request){
-  if(req.method==="OPTIONS")return new Response("ok",{headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"}});
+  if(req.method==="OPTIONS")return new Response("ok",{headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-bgl-upload, x-bgl-entry-id, x-bgl-file-name","Access-Control-Allow-Methods":"POST, OPTIONS"}});
   const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!url||!service)return json({success:false,message:"Supabase server configuration is missing."},503);
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const multipart=/^multipart\/form-data\b/i.test(req.headers.get("content-type")||"");
+  const rawBgl=req.headers.get("x-bgl-upload")==="1" && /^application\/octet-stream\b/i.test(req.headers.get("content-type")||"");
   let body:any;
-  if(multipart)body={action:"staffBglDriveUpload"};
+  if(multipart||rawBgl)body={action:"staffBglDriveUpload"};
   else try{body=await req.json();}catch{return json({success:false,message:"Invalid JSON request."},400);}
   const action=String(body?.action||"");
   const fail=(e:any)=>json({success:false,message:String(e?.message||e||"Request failed").slice(0,500)},500);
@@ -751,15 +752,15 @@ async function main(req:Request){
       }
     }
     if(action==="staffBglDriveUpload"){
-      if(!multipart||req.method!=="POST")return json({success:false,message:"BGL upload requires multipart POST."},400);
+      if((!multipart&&!rawBgl)||req.method!=="POST")return json({success:false,message:"BGL upload requires authenticated binary POST."},400);
       if(admin||user.role!=="STAFF")return json({success:false,message:"Staff BGL upload access required."},403);
-      let stage="FORM_PARSE";
+      let stage=rawBgl?"BINARY_READ":"FORM_PARSE";
       try{
         const length=Number(req.headers.get("content-length")||0);
         if(length>6*1024*1024)return json({success:false,message:"BGL file exceeds 5 MB."},413);
         // Parse the small authenticated multipart body in memory, avoiding
         // runtime FormData temporary-file handling. Never persist raw bytes.
-        const form=await readBglMultipart(req);
+        const form=rawBgl?await readStaffBglRaw(req):await readBglMultipart(req);
         if(form.action!=="staffBglDriveUpload")return json({success:false,message:"Invalid BGL upload request."},400);
         const id=form.entryId;
         const file=form.file;

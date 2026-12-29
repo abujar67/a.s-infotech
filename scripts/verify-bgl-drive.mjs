@@ -1,8 +1,25 @@
 import assert from "node:assert/strict";
-import { BGL_UPLOAD_START, BglUploadError, validateBglRow, identifyBglMime, makeBglDrive, uploadStaffBgl } from "../supabase/functions/app-api/bgl-drive.mjs";
+import { BGL_UPLOAD_START, BglUploadError, validateBglRow, identifyBglMime, makeBglDrive, readStaffBglRaw, uploadStaffBgl } from "../supabase/functions/app-api/bgl-drive.mjs";
 const user={id:"staff-A",role:"STAFF",bankName:"Union Bank of India",branchName:"SURI",mobileNumber:"9000000000"};
 const photo=new Blob([new Uint8Array([255,216,255,224,0,4,1,2,3,4,255,217])],{type:"image/jpeg"});
 Object.defineProperty(photo,"name",{value:"fixture.jpg"});
+
+const rawRequest=(entryId="bgl-test",blob=photo,extra={})=>new Request("https://test.invalid/upload",{
+ method:"POST",
+ headers:{"Content-Type":"application/octet-stream","X-BGL-Upload":"1",
+  "X-BGL-Entry-ID":encodeURIComponent(entryId),
+  "X-BGL-File-Name":encodeURIComponent("fixture.jpg"),...extra},
+ body:blob
+});
+const rawUpload=await readStaffBglRaw(rawRequest());
+assert.equal(rawUpload.id,"bgl-test");
+assert.equal(rawUpload.file.name,"fixture.jpg");
+assert.equal(rawUpload.file.size,photo.size);
+assert.deepEqual([...new Uint8Array(await rawUpload.file.arrayBuffer())],[...new Uint8Array(await photo.arrayBuffer())]);
+await assert.rejects(()=>readStaffBglRaw(rawRequest("",photo,{"X-BGL-Entry-ID":""})),e=>e instanceof BglUploadError&&e.status===400);
+await assert.rejects(()=>readStaffBglRaw(rawRequest("bgl-test",new Blob([]))),e=>e instanceof BglUploadError&&e.status===400);
+await assert.rejects(()=>readStaffBglRaw(rawRequest("bgl-test",new Blob([new Uint8Array(5*1024*1024+1)]))),e=>e instanceof BglUploadError&&e.status===413);
+await assert.rejects(()=>readStaffBglRaw(rawRequest("bgl-test",photo,{"Content-Type":"multipart/form-data"})),e=>e instanceof BglUploadError&&e.status===400);
 const initial={record_id:"bgl-test",staff_id:user.id,bank_name:user.bankName,branch_name:user.branchName,record_type:"bgl",created_at:"2026-12-28T10:05:00Z",updated_at:"v1",payload_json:{id:"bgl-test",type:"bgl",staffId:user.id,bankName:user.bankName,branchName:user.branchName,bglAmount:100,bglDeposit:80,slipName:"fixture.jpg"}};
 assert.equal(identifyBglMime(new Uint8Array(await photo.arrayBuffer()))[0],"image/jpeg");
 assert.throws(()=>identifyBglMime(new Uint8Array([1,2,3,4])),BglUploadError);
@@ -28,4 +45,4 @@ await assert.rejects(()=>uploadStaffBgl({...request,commitMetadata:async()=>fals
 assert.equal(uploads,1);assert.equal(current.payload_json.bglPhotoFileId,undefined);
 await uploadStaffBgl({...request,commitMetadata:async(row,next)=>{current={...row,payload_json:next,updated_at:"v2"};return true;}});
 assert.equal(uploads,1,"Retry must reuse the reserved Drive file after failed database acknowledgement");
-console.log("BGL Drive: owner/branch/cutoff, MIME, idempotent reserved ID, concurrent edit CAS, no binary persistence and retry checks passed.");
+console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempotent ID, concurrent edit CAS, no binary persistence and retry checks passed.");

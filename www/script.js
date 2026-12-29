@@ -2469,14 +2469,19 @@ async function handleAgentEntrySubmit(e) {
           if(normalizeKey(entry.bankName||entry.bank)!==normalizeKey(uploadProfile.bankName||uploadProfile.bank)||normalizeKey(entry.branchName||entry.branch).replace(/\s+branch$/i,"")!==normalizeKey(uploadProfile.branchName||uploadProfile.branch).replace(/\s+branch$/i,""))continue;
           // Ensure the entry and its bank/branch scope have reached Supabase before photo upload.
           if (!readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String).includes(String(item.id))) continue;
-          const form = new FormData();
-          form.append("action","staffBglDriveUpload");
-          form.append("entryId", String(item.id));
-          form.append("file", item.file, String(item.name || "BGL-slip"));
+          // Keep the IndexedDB photo Blob until the server confirms Drive + DB.
+          // Raw binary avoids iOS/Supabase multipart boundary mismatches.
           const response = await fetch(SUPABASE_API_URL, {
             method: "POST",
-            headers: { "Authorization": "Bearer " + uploadToken, "apikey": SUPABASE_PUBLISHABLE_KEY },
-            body: form,
+            headers: {
+              "Authorization": "Bearer " + uploadToken,
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Content-Type": "application/octet-stream",
+              "X-BGL-Upload": "1",
+              "X-BGL-Entry-ID": encodeURIComponent(String(item.id)),
+              "X-BGL-File-Name": encodeURIComponent(String(item.name || "BGL-slip").slice(0,160))
+            },
+            body: item.file,
             cache: "no-store",
             signal: AbortSignal.timeout(120000)
           });

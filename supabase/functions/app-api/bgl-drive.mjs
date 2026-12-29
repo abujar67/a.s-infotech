@@ -96,6 +96,37 @@ export function makeBglDrive({fetcher=fetch,env,rootId}){
  }
  return {token,generateId,folder,upload,rootId};
 }
+// Transfer authenticated BGL binary bytes directly to bypass multipart
+// boundary handling. Never persist raw images in the database or logs.
+export async function readStaffBglRaw(req){
+ const rejectRaw=(message,status=400)=>{throw new BglUploadError(message+". Saved photo remains pending.",status)};
+ if(String(req.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/octet-stream")rejectRaw("Invalid BGL binary request");
+ const encodedId=String(req.headers.get("x-bgl-entry-id")||""),encodedName=String(req.headers.get("x-bgl-file-name")||"BGL-slip");
+ if(!encodedId||encodedId.length>512||encodedName.length>800)rejectRaw("Invalid BGL upload headers");
+ let id,name;
+ try{id=decodeURIComponent(encodedId);name=decodeURIComponent(encodedName)}catch{rejectRaw("Invalid BGL upload headers")}
+ if(!id||id.length>200)rejectRaw("Invalid BGL entry reference");
+ const declared=Number(req.headers.get("content-length")||0);
+ if(Number.isFinite(declared)&&declared>LIMIT)rejectRaw("BGL photo exceeds 5 MB",413);
+ if(!req.body)rejectRaw("BGL photo body missing");
+ const reader=req.body.getReader(),chunks=[];
+ let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   total+=value.length;
+   if(total>LIMIT){await reader.cancel();rejectRaw("BGL photo exceeds 5 MB",413)}
+   chunks.push(value);
+  }
+ }finally{reader.releaseLock()}
+ if(total<1)rejectRaw("BGL photo body missing");
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
+ return {id,file:{name:safeName(name)||"BGL-slip",size:total,
+  arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};
+}
+
 export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage=()=>{}}){
  onStage("VALIDATE_FILE");
  id=clean(id);if(!id||id.length>200||!file||typeof file.arrayBuffer!=="function"||!Number.isFinite(file.size)||file.size<1||file.size>LIMIT)reject("Select a BGL photo or PDF up to 5 MB.");
