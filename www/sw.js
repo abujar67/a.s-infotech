@@ -2,7 +2,6 @@ const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.46-auto-update";
 importScripts("./background-sync.js?v=2.2.46");
 const VERSIONED = ["./background-sync.js?v=2.2.46","./update-gate.js?v=2.2.46","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.46","./script.js?v=2.2.46","./entry-scroll-fit.js?v=2.2.46","./bright-ui.css?v=2.2.46"];
 const ASSETS = [
-  "./bright-ui.css?v=2.2.46",
   ...VERSIONED,
   './',
   './index.html',
