@@ -28,6 +28,30 @@
       position:fixed!important;top:var(--entry-save-top)!important;left:var(--entry-save-left)!important;width:var(--entry-save-width)!important;
       bottom:auto!important;right:auto!important;margin:0!important;z-index:1000!important;transform:none!important;
     }
+
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card{
+      --p:#8b5cf6;--pale:#e9d5ff;--edge:#c4b5fd;--ink:#60328d;--deep:#581c87;--light:#d8b4fe;
+      position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+      width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;max-height:40px!important;
+      padding:2px 3px!important;gap:3px!important;border-radius:11px!important;border:1px solid var(--edge)!important;
+      background:linear-gradient(155deg,#fff,var(--pale) 48%,var(--edge))!important;color:var(--ink)!important;
+      box-shadow:inset 0 2px 2px #fff,0 3px 5px color-mix(in srgb,var(--p) 22%,transparent)!important;overflow:hidden!important;
+    }
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card[data-entry-type=bank]{--p:#0891b2;--pale:#cffafe;--edge:#a5dce9;--ink:#185c73;--deep:#155e75;--light:#67e8f9}
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card[data-entry-type=bgl]{--p:#d97706;--pale:#fef3c7;--edge:#edce94;--ink:#895315;--deep:#92400e;--light:#fde68a}
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card[data-entry-type=expense]{--p:#db2777;--pale:#fce7f3;--edge:#edb5d0;--ink:#94335f;--deep:#9d174d;--light:#fda4af}
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon{display:grid!important;place-items:center!important;position:static!important;width:20px!important;height:20px!important;min-width:0!important;flex:0 0 20px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:color-mix(in srgb,var(--p) 15%,transparent)!important;box-shadow:none!important;color:inherit!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon svg{width:15px!important;height:15px!important;stroke:currentColor!important;fill:none!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-name{display:block!important;position:static!important;min-width:0!important;width:auto!important;margin:0!important;padding:0!important;font-size:10px!important;font-weight:800!important;line-height:1!important;text-transform:uppercase!important;color:inherit!important;white-space:nowrap!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card :is(.entry-type-note,.entry-type-arrow){display:none!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry:has(#formAgentEntry:not(.hidden)) [data-entry-type=agent],
+    html body #mainApp#mainApp #tabEntry#tabEntry:has(#formBankEntry:not(.hidden)) [data-entry-type=bank],
+    html body #mainApp#mainApp #tabEntry#tabEntry:has(#formBglEntry:not(.hidden)) [data-entry-type=bgl],
+    html body #mainApp#mainApp #tabEntry#tabEntry:has(#formExpenseEntry:not(.hidden)) [data-entry-type=expense]{
+      background:linear-gradient(155deg,var(--light),var(--p) 43%,var(--deep))!important;color:white!important;border-color:white!important;
+      box-shadow:inset 0 2px 3px #ffffffb0,0 3px 7px var(--p)!important;
+    }
   }`;
   document.head.appendChild(style);
   function setVar(name,value){if(root.style.getPropertyValue(name)!==value)root.style.setProperty(name,value);}
