@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.44"></script>
+<script src="update-gate.js?v=2.2.45"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="ui-refresh.css?v=2.2.27" />
   <link rel="stylesheet" href="crystal.css?v=2.2.7" />
   <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.44" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.45" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
@@ -435,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.44";
+ const version="V2.2.45";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -795,7 +795,17 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel #staffSettings
 #staffSettingsDetail .ci-action{margin-top:3px!important;padding:4px!important;font:800 clamp(9px,2.5cqw,11px)/1.15 Arial,sans-serif!important;min-height:24px!important;border-radius:6px!important}
 #staffSettingsDetail .ci-age{font-size:8px!important;line-height:1!important;margin-top:1px!important}
 </style>
-<style>html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th{padding-left:0!important;padding-right:0!important;letter-spacing:-.15px!important;text-overflow:clip!important;white-space:nowrap!important}html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th:nth-child(3),html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th:nth-child(4),html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th:nth-child(5){font-stretch:condensed!important}</style></head>
+<style>html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th{padding-left:0!important;padding-right:0!important;letter-spacing:-.15px!important;text-overflow:clip!important;white-space:nowrap!important}html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th:nth-child(3),html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th:nth-child(4),html body #mainApp#mainApp #tabPayment#tabPayment #paymentHistoryList table.payment-data-table thead th:nth-child(5){font-stretch:condensed!important}</style><style id="bright-lightweight-staff">
+html body .app-container *,html body .app-container *::before,html body .app-container *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body .app-container .card,html body .app-container .staff-settings-card,html body .app-container .app-header,html body .app-container .bottom-nav{background:#f1f8ff!important;border-color:#b5d3eb!important;box-shadow:0 2px 4px #174d7820!important}
+html body .app-container .card input,html body .app-container .card select{background:#fff!important;box-shadow:0 1px 2px #174d7818!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon{background:none!important;background-image:none!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon::before,html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon::after{content:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card .entry-type-icon svg{color:var(--ink)!important;stroke:currentColor!important;filter:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker .entry-type-card{box-shadow:inset 0 1px 1px #fff,0 2px 3px #173b622b!important}
+html body #mainApp#mainApp #tabEntry#tabEntry:has(#formAgentEntry:not(.hidden)) [data-entry-type=agent] .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry:has(#formBankEntry:not(.hidden)) [data-entry-type=bank] .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry:has(#formBglEntry:not(.hidden)) [data-entry-type=bgl] .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry:has(#formExpenseEntry:not(.hidden)) [data-entry-type=expense] .entry-type-icon svg{color:#fff1a8!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form:not(.hidden)>:is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){background:linear-gradient(#19bd32,#087d19)!important;color:#fff!important;box-shadow:0 2px 3px #087d1940!important}
+</style></head>
 <body>
   <div class="app-container">
     <!-- Top Header -->
@@ -1273,12 +1283,12 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel #staffSettings
 </script>
 
 
-<script src="background-sync.js?v=2.2.44"></script>
-<script src="script.js?v=2.2.44"></script>
-<script src="entry-scroll-fit.js?v=2.2.44"></script>
+<script src="background-sync.js?v=2.2.45"></script>
+<script src="script.js?v=2.2.45"></script>
+<script src="entry-scroll-fit.js?v=2.2.45"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.44-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.45-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
