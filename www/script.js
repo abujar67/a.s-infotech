@@ -3823,7 +3823,7 @@ async function handleAgentEntrySubmit(e) {
     const palette={executed:"#159447",rejected:"#ff1738",previous:"#ff1738",amount:"#1672e8",paid:"#159447",waived:"#b88600",due:"#ff1738"};
     const ink=numeric===0?"#000000":palette[kind]||"#000000";
     const cls=kind==="due"?"payment-due-value":kind==="previous"?"payment-prev-value":"";
-    return '<td class="'+cls+'" style="text-align:center;color:'+ink+'!important;-webkit-text-fill-color:'+ink+'!important;font-weight:'+(kind==="due"?900:800)+'">'+((kind==='executed'||kind==='rejected')?String(numeric):formatMoney(numeric))+'</td>';
+    return '<td class="'+cls+'" style="text-align:center;color:'+ink+'!important;-webkit-text-fill-color:'+ink+'!important;font-weight:'+(kind==="due"?900:800)+'">'+((kind==='executed'||kind==='rejected'||kind==='total')?String(numeric):formatMoney(numeric))+'</td>';
   }
 
   function renderPaymentTab() {
@@ -3911,25 +3911,26 @@ async function handleAgentEntrySubmit(e) {
       historyEl.innerHTML = `
         <div class="payment-table-wrap">
           <table class="payment-data-table" style="width:100%;table-layout:fixed;border-collapse:collapse">
-            <colgroup><col style="width:22%"><col style="width:7%"><col style="width:7%"><col style="width:12.8%"><col style="width:12.8%"><col style="width:12.8%"><col style="width:12.8%"><col style="width:12.8%"></colgroup>
-            <thead><tr><th style="text-align:center!important;padding-left:0">Name</th><th title="This Week Executed">Exe</th><th title="This Week Rejected">Rej</th><th title="Previous Due">P.Due</th><th title="This Week Amount">Amt.</th><th>Paid</th><th>Waive</th><th title="Total Due">T.Due</th></tr></thead>
+            <colgroup><col style="width:20%"><col style="width:11%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:14%"></colgroup>
+            <thead><tr><th style="text-align:center!important;padding-left:0">Name</th><th title="Previous Due">P.Due</th><th title="This Week Executed">Exe</th><th title="This Week Rejected">Rej</th><th title="Total Entries">Tot.</th><th title="This Week Amount">Amt.</th><th>Paid</th><th>Waive</th><th title="Total Due">T.Due</th></tr></thead>
             <tbody>${visibleRows.length ? visibleRows.map((row,index) => `
               <tr>
                 <td class="payment-name-cell" style="text-align:left;padding-left:6px;white-space:normal;overflow-wrap:anywhere">${String(index+1).padStart(2,"0")}. ${escapeHtml(row.name)}</td>
+                ${weeklyPaymentValueCell(row.previous,"previous")}
                 ${weeklyPaymentValueCell(row.executed,"executed")}
                 ${weeklyPaymentValueCell(row.rejected,"rejected")}
-                ${weeklyPaymentValueCell(row.previous,"previous")}
+                ${weeklyPaymentValueCell(row.executed+row.rejected,"total")}
                 ${weeklyPaymentValueCell(row.amount,"amount")}
                 ${weeklyPaymentValueCell(row.paid,"paid")}
                 ${weeklyPaymentValueCell(row.waived,"waived")}
                 ${weeklyPaymentValueCell(row.due,"due")}
-              </tr>`).join("") : '<tr class="payment-empty-row"><td colspan="8" style="text-align:center">No weekly activity found.</td></tr>'}</tbody>
+              </tr>`).join("") : '<tr class="payment-empty-row"><td colspan="9" style="text-align:center">No weekly activity found.</td></tr>'}</tbody>
           </table>
         </div>
         <div class="payment-weekly-total" role="group" aria-label="Weekly totals from ${week.start} to ${week.end}">
           <table class="payment-total-table" aria-label="Weekly aggregate for all associates">
-            <colgroup><col style="width:22%"><col style="width:7%"><col style="width:7%"><col style="width:12.8%"><col style="width:12.8%"><col style="width:12.8%"><col style="width:12.8%"><col style="width:12.8%"></colgroup>
-            <tbody><tr><th scope="row">TOTAL</th>${weeklyPaymentValueCell(weeklyTotals.executed,"executed")}${weeklyPaymentValueCell(weeklyTotals.rejected,"rejected")}${weeklyPaymentValueCell(weeklyTotals.previous,"previous")}${weeklyPaymentValueCell(weeklyTotals.amount,"amount")}${weeklyPaymentValueCell(weeklyTotals.paid,"paid")}${weeklyPaymentValueCell(weeklyTotals.waived,"waived")}${weeklyPaymentValueCell(weeklyTotals.due,"due")}</tr></tbody>
+            <colgroup><col style="width:20%"><col style="width:11%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:14%"></colgroup>
+            <tbody><tr><th scope="row">TOTAL</th>${weeklyPaymentValueCell(weeklyTotals.previous,"previous")}${weeklyPaymentValueCell(weeklyTotals.executed,"executed")}${weeklyPaymentValueCell(weeklyTotals.rejected,"rejected")}${weeklyPaymentValueCell(weeklyTotals.executed+weeklyTotals.rejected,"total")}${weeklyPaymentValueCell(weeklyTotals.amount,"amount")}${weeklyPaymentValueCell(weeklyTotals.paid,"paid")}${weeklyPaymentValueCell(weeklyTotals.waived,"waived")}${weeklyPaymentValueCell(weeklyTotals.due,"due")}</tr></tbody>
           </table>
         </div>`;
     }
