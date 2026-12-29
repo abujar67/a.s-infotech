@@ -2,7 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
 import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
 import { failedLoginDetails, loginDeviceDetails } from "./login-model.mjs";
-import { BglUploadError, makeBglDrive, readStaffBglRaw, uploadStaffBgl } from "./bgl-drive.mjs";
+import { BGL_UPLOAD_START, BglUploadError, identifyBglMime, makeBglDrive, readStaffBglRaw, uploadStaffBgl, validateBglRow } from "./bgl-drive.mjs";
+import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
@@ -75,13 +76,18 @@ async function telegramSendPhoto(dataUrl:string,caption:string){
  if(!bot||!chat||!/^data:image\/[^;]+;base64,/i.test(dataUrl))return false;
  try{const m=dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/i);if(!m)return false;const bytes=fromB64(m[2]);const form=new FormData();form.append("chat_id",chat);form.append("caption",caption);form.append("photo",new Blob([bytes],{type:m[1]}),"BGL_Slip");const r=await fetch("https://api.telegram.org/bot"+bot+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});return r.ok;}catch{return false;}
 }
-async function sendEntryNotification(value:any,user:any){
+function entryNotificationText(value:any,user:any,verifiedSlip=false){
   const kind=String(value.type||"").toLowerCase(),title=kind==="agent"?"Associate":kind==="bank"?"Bank":kind==="bgl"?"BGL":kind==="expense"||kind==="expenses"?"Expenses":kind;
-  const msg=(kind==="agent"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Associate\n":kind==="bank"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Bank\n":kind==="bgl"?"🧾 A.S. INFOTECH\nBGL SLIP UPLOADED\n":"💰 A.S. INFOTECH\nEXPENSE ENTRY\n")+("Date: "+(value.dateKey||"—")+"\nCustomer: "+(value.customerName||"—")+"\nWork: "+(value.workDetail||value.workDetails||"—")+"\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\nStatus: "+(value.status||"—")+"\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0)+"\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\n":"Category: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\n")+"Bank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||"");
+  const msg=(kind==="agent"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Associate\n":kind==="bank"?"🆕 A.S. INFOTECH\nNEW ENTRY\nType: Bank\n":kind==="bgl"?(verifiedSlip?"🧾 A.S. INFOTECH\nBGL SLIP UPLOADED\n":"🧾 A.S. INFOTECH\nBGL ENTRY SAVED\n"):"💰 A.S. INFOTECH\nEXPENSE ENTRY\n")+("Date: "+(value.dateKey||"—")+"\nCustomer: "+(value.customerName||"—")+"\nWork: "+(value.workDetail||value.workDetails||"—")+"\n")+(kind==="agent"?"Associate: "+(value.agentName||"—")+"\nStatus: "+(value.status||"—")+"\n":kind==="bgl"?"BGL Amount: ₹"+(value.bglAmount||0)+"\nDeposit: ₹"+(value.bglDeposit||0)+"\n":kind==="bank"?"Amount: ₹"+(value.amount||0)+"\n":"Category: "+(value.category||value.expenseCategory||"—")+"\nAmount: ₹"+(value.amount||value.total||0)+"\n")+"Bank: "+(value.bankName||user.bankName||"")+"\nBranch: "+(value.branchName||user.branchName||"")+"\nStaff: "+(value.staffName||user.name||"");
 
+  return msg;
+}
+async function sendEntryNotification(value:any,user:any){
+  const kind=String(value.type||"").toLowerCase();
   const photo=kind==="bgl"?String(value.slipData||value.slipImage||value.slipBase64||""):"";
+  const msg=entryNotificationText(value,user,Boolean(photo));
   const sent=photo?await telegramSendPhoto(photo,msg.slice(0,1024)):false;
-  if(!sent)await telegramNotify(msg);
+  if(!sent)await telegramNotify(entryNotificationText(value,user));
 }
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
@@ -789,6 +795,29 @@ async function main(req:Request){
         };
         const drive=makeBglDrive({env:(name:string)=>Deno.env.get(name)||"",rootId:"1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI"});
         const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage:(phase:string)=>{stage=phase;}});
+        // The original validated bytes are still available here. Send only
+        // after private Drive and database metadata have been confirmed, and
+        // never expose the file publicly or make Telegram failure fail sync.
+        await backgroundNotification(async()=>{
+          const row=await readRow(id);
+          const value=validateBglRow(row,user,id);
+          if(value.bglPhotoFileId!==result.fileId)return;
+          const bytes=new Uint8Array(await file.arrayBuffer());
+          const [mime]=identifyBglMime(bytes);
+          const key="bgl.telegram.photo."+await sha(id);
+          const claim=async()=>{
+            const {error}=await db.from("app_meta").insert({meta_key:key,meta_value:{status:"sending",recordId:id,fileId:result.fileId,at:new Date().toISOString()}});
+            if(error?.code==="23505")return false;
+            if(error)throw error;
+            return true;
+          };
+          const finish=async(delivery:any)=>{
+            const {error}=await db.from("app_meta").update({meta_value:{...delivery,recordId:id,fileId:result.fileId,at:new Date().toISOString()},updated_at:new Date().toISOString()}).eq("meta_key",key);
+            if(error)throw error;
+          };
+          const delivery=await deliverVerifiedBglSlip({env:(name:string)=>Deno.env.get(name)||"",claim,finish,bytes,mime,name:result.name||file.name,caption:entryNotificationText(value,user,true)});
+          if(!["sent","already_claimed"].includes(delivery.status))console.warn("BGL Telegram delivery not confirmed",{status:delivery.status});
+        });
         return json({success:true,...result});
       }catch(error){
         if(error instanceof BglUploadError)return json({success:false,message:error.message,pendingRetained:true},error.status);
@@ -812,7 +841,12 @@ async function main(req:Request){
           }
           const totals=await commitStaffSync(db,groups,user,async rows=>{
             await backgroundNotification(async()=>{
-              for(const row of rows)await sendEntryNotification(row.payload_json||{},user);
+              for(const row of rows){
+                const value=row.payload_json||{};
+                // New Staff slips have a separate authenticated upload; send
+                // one combined caption + photo after that upload succeeds.
+                if(!waitForBglSlip(value,BGL_UPLOAD_START))await sendEntryNotification(value,user);
+              }
             });
           });
           const {error:auditError}=await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"STAFF",action:"STAFF_DATA_SYNC",details_json:totals});
