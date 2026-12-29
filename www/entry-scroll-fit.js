@@ -5,6 +5,24 @@
   if (!entry || !main || !nav) return;
   const root = document.documentElement;
   const editable = 'input:not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]),textarea,select';
+  const style = document.createElement("style");
+  style.textContent = `
+  @media(max-width:700px){
+    html body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden){
+      min-height:0!important;height:auto!important;padding:8px!important;gap:5px!important;
+    }
+    html body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > .form-title{margin:0!important;padding-bottom:4px!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){
+      height:42px!important;min-height:42px!important;max-height:42px!important;
+    }
+    html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)){padding-bottom:62px!important;scroll-padding-bottom:62px!important}
+    html.entry-keyboard-open body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){
+      position:fixed!important;top:var(--entry-save-top)!important;left:var(--entry-save-left)!important;width:var(--entry-save-width)!important;
+      bottom:auto!important;right:auto!important;margin:0!important;z-index:1000!important;transform:none!important;
+    }
+  }`;
+  document.head.appendChild(style);
+  function setVar(name,value){if(root.style.getPropertyValue(name)!==value)root.style.setProperty(name,value);}
   let queued = false;
   let wasVisible = false;
   let lastFullHeight = window.visualViewport?.height || window.innerHeight;
@@ -14,7 +32,7 @@
     const viewBottom = viewTop + (viewport?.height || window.innerHeight);
     const mainRect = main.getBoundingClientRect(), r = field.getBoundingClientRect();
     const top = Math.max(mainRect.top, viewTop) + 8;
-    const bottom = Math.min(mainRect.bottom, viewBottom) - 10;
+    const bottom = Math.min(mainRect.bottom, viewBottom) - 62;
     if (bottom <= top || !r.height) return;
     let targetBottom = r.bottom;
     if (field.id === "agentNameInput") {
@@ -39,7 +57,7 @@
     const viewport = window.visualViewport;
     const height = viewport?.height || window.innerHeight;
     const mobile = window.matchMedia("(max-width:700px)").matches;
-    const keyboard = mobile && editing && (document.body.classList.contains("keyboard-open") || height < Math.max(window.innerHeight,lastFullHeight) - 80);
+    const keyboard = mobile && visible && (editing || root.classList.contains("entry-keyboard-open")) && (document.body.classList.contains("keyboard-open") || height < Math.max(window.innerHeight,lastFullHeight) - 80);
     if (!editing && !document.body.classList.contains("keyboard-open")) lastFullHeight = height;
     const nextHeight = keyboard ? Math.max(100, Math.floor(height + (viewport?.offsetTop || 0)))+"px" : "";
     if (nextHeight !== measuredHeight) {
@@ -52,7 +70,14 @@
     root.classList.toggle("entry-screen-fits",fits);
     if (fits && main.scrollTop) main.scrollTop=0;
     if (keyboard) {
-      revealField(field,viewport);
+      const form=entry.querySelector(".entry-form:not(.hidden)");
+      if(form){
+        const rect=form.getBoundingClientRect();
+        setVar("--entry-save-top",Math.max(0,Math.floor((viewport?.offsetTop||0)+height-48))+"px");
+        setVar("--entry-save-left",Math.round(rect.left+8)+"px");
+        setVar("--entry-save-width",Math.max(0,Math.round(rect.width-16))+"px");
+      }
+      if(editing) revealField(field,viewport);
       // Android IME animation often finishes after the first viewport event.
       // A second pass keeps the focused control visible without altering data.
     }
