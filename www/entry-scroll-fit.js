@@ -41,7 +41,7 @@
     const mobile = window.matchMedia("(max-width:700px)").matches;
     const keyboard = mobile && editing && (document.body.classList.contains("keyboard-open") || height < Math.max(window.innerHeight,lastFullHeight) - 80);
     if (!editing && !document.body.classList.contains("keyboard-open")) lastFullHeight = height;
-    const nextHeight = keyboard ? Math.max(100, Math.floor(height))+"px" : "";
+    const nextHeight = keyboard ? Math.max(100, Math.floor(height + (viewport?.offsetTop || 0)))+"px" : "";
     if (nextHeight !== measuredHeight) {
       measuredHeight = nextHeight;
       if (nextHeight) root.style.setProperty("--entry-visible-height",nextHeight);
@@ -51,7 +51,11 @@
     const fits = visible && !editing && !keyboard && main.scrollHeight <= main.clientHeight + 1;
     root.classList.toggle("entry-screen-fits",fits);
     if (fits && main.scrollTop) main.scrollTop=0;
-    if (keyboard) revealField(field,viewport);
+    if (keyboard) {
+      revealField(field,viewport);
+      // Android IME animation often finishes after the first viewport event.
+      // A second pass keeps the focused control visible without altering data.
+    }
   }
   function schedule() {
     // Keyboard resize can temporarily suspend animation frames. A coalesced
