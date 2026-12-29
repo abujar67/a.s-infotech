@@ -4518,7 +4518,7 @@ async function handleAgentEntrySubmit(e) {
         db=result.databaseRead?"Read OK":"Read failed";
         permission=result.metaRead?"META READ OK":result.metaPermissionDenied?"READ DENIED":"CHECK FAILED";
         status=result.databaseRead&&result.metaRead?"Check passed":"Check failed";
-        note="Read-only API and Staff lock permission check; write permissions are not tested.";
+        note="Read-only DB check; writes not tested.";
       }catch(e){ms=Math.round(performance.now()-start)+" ms";status="Check failed";note=String(e?.message||"API unavailable").slice(0,150);}
     }
     let cache="Unavailable",storage="Unavailable";
@@ -4527,7 +4527,7 @@ async function handleAgentEntrySubmit(e) {
     const nav=performance.getEntriesByType("navigation")[0];
     const load=nav&&nav.domContentLoadedEventEnd>0?(nav.domContentLoadedEventEnd/1000).toFixed(2)+" s":"Unavailable";
     const history=readPerformanceHistory(),version=window.asMandatoryUpdate?.current||"Unknown";
-    return {ms,db,permission,cache,storage,version,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note:note+" Local data excludes IndexedDB/cache; App storage is the browser's origin estimate."};
+    return {ms,db,permission,cache,storage,version,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note:note+" Local data excludes IndexedDB/cache; App storage is estimated."};
   };
   window.asNoticeBoard=async()=>{
     const profile=getCurrentStaff(),scope=snapshotScope(profile),key="as_staff_notice_cache_v1";

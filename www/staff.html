@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.39"></script>
+<script src="update-gate.js?v=2.2.40"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -435,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.39";
+ const version="V2.2.40";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -748,6 +748,34 @@ html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #en
 #staffSettingsPanel#staffSettingsPanel #staffSettingsDetail[data-theme="notice"]{--gem:#2352ab!important;background:linear-gradient(145deg,#fff,#e9f1ff)!important}
 #staffSettingsDetail[data-theme="notice"] .ci-cell strong{white-space:pre-wrap!important;overflow-wrap:anywhere!important;text-align:left!important;font-weight:600!important}
 #staffSettingsDetail[data-theme="notice"] .ci-cell small{font-weight:800!important;overflow-wrap:anywhere!important}
+</style>
+<style id="settings-no-page-scroll-v2240">
+/* Keep the eight equal tiles and the fixed bottom nav; only Settings shrinks. */
+html body #mainApp#mainApp:has(#staffSettingsPanel:not(.hidden)){overflow:hidden!important;overscroll-behavior:none!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel:not(.hidden){
+  padding:3px 6px 3px!important;gap:4px!important;margin:0!important;overflow:hidden!important;flex:0 1 auto!important;min-height:0!important;box-sizing:border-box!important;container-type:inline-size;
+}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-title{font-size:clamp(13px,2.4dvh,19px)!important;line-height:1.12!important;margin:0!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-grid{gap:4px!important;padding:0 2px 2px!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card{
+  height:var(--settings-tile-height,clamp(30px,5.5dvh,44px))!important;min-height:0!important;max-height:var(--settings-tile-height,44px)!important;
+  border-radius:10px!important;padding:2px!important;gap:1px!important;
+}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>span{
+  width:clamp(13px,2.7dvh,20px)!important;height:clamp(13px,2.7dvh,20px)!important;padding:1px!important;border-radius:5px!important
+}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>strong{font:900 clamp(8px,2.8cqw,11px)/1.02 Arial,sans-serif!important}
+html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel #staffSettingsDetail:not(.hidden){
+  padding:5px!important;margin:0 2px 0!important;border-radius:12px!important;line-height:1.12!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+}
+#staffSettingsDetail .ci-title{font-size:clamp(10px,2.75cqw,13px)!important;margin:0 0 3px!important;letter-spacing:.02em!important}
+#staffSettingsDetail .ci-grid{gap:3px!important}
+#staffSettingsDetail .ci-cell{padding:3px 5px!important;border-radius:6px!important;line-height:1.1!important}
+#staffSettingsDetail .ci-cell small{font-size:clamp(7px,2.15cqw,8.5px)!important;line-height:1.12!important}
+#staffSettingsDetail .ci-cell strong{font-size:clamp(9px,2.55cqw,12px)!important;line-height:1.1!important}
+#staffSettingsDetail .ci-note{font-size:clamp(8px,2.3cqw,10px)!important;line-height:1.16!important;margin:3px 0 0!important}
+#staffSettingsDetail .ci-action{margin-top:3px!important;padding:4px!important;font:800 clamp(9px,2.5cqw,11px)/1.15 Arial,sans-serif!important;min-height:24px!important;border-radius:6px!important}
+#staffSettingsDetail .ci-age{font-size:8px!important;line-height:1!important;margin-top:1px!important}
 </style>
 </head>
 <body>
@@ -1227,12 +1255,12 @@ html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #en
 </script>
 
 
-<script src="background-sync.js?v=2.2.39"></script>
-<script src="script.js?v=2.2.39"></script>
+<script src="background-sync.js?v=2.2.40"></script>
+<script src="script.js?v=2.2.40"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.39-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.40-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
@@ -1478,7 +1506,15 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
   let mode="",token=0;
   const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
-  function fit(){if(panel.classList.contains("hidden"))return;const nav=document.getElementById("bottomNav");const h=Math.floor(nav.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");}}
+  function fit(){
+    if(panel.classList.contains("hidden"))return;
+    const nav=document.getElementById("bottomNav"),main=document.getElementById("mainApp");
+    if(!nav||!main)return;
+    if(main.scrollTop)main.scrollTop=0;
+    const top=panel.getBoundingClientRect().top,bottom=Math.min(nav.getBoundingClientRect().top-4,main.getBoundingClientRect().bottom-(parseFloat(getComputedStyle(main).paddingBottom)||0));
+    const h=Math.floor(bottom-top);
+    if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");panel.style.setProperty("--settings-tile-height",Math.max(30,Math.min(44,Math.floor((h-300)/4)))+"px");}
+  }
   function draw(theme,title,rows,note="",action=null){
     detail.dataset.theme=theme;panel.querySelectorAll("[data-staff-setting]").forEach(b=>{const active=b.dataset.staffSetting===mode;b.classList.toggle("ci-selected",active);b.setAttribute("aria-pressed",String(active));});const heading=document.createElement("h3");heading.className="ci-title";heading.textContent=title;
     const grid=document.createElement("div");grid.className="ci-grid";
@@ -1511,12 +1547,12 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     catch{if(t===token&&mode==="health")draw("health","◆ SYNC STATUS",[["Sync status","NOT VERIFIED"]],"Unable to verify cloud status.",["RETRY",retrySyncHealth]);}
     finally{healthBusy=false;}
   }
-  async function apphealth(){const t=++token;draw("apphealth","◆ DB & APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ APP HEALTH",[["Database provider","SUPABASE"],["App version",s.version],["API response",s.ms],["Database",s.db],["DB permission",s.permission],["Local data",s.cache],["App storage",s.storage],["Page load",s.load],["API errors (last 20)",s.errors],["App status",s.status,true]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
+  async function apphealth(){const t=++token;draw("apphealth","◆ DB & APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ DB & APP HEALTH",[["Database provider","SUPABASE"],["App version",s.version],["API response",s.ms],["Database",s.db],["DB permission",s.permission],["Local data",s.cache],["App storage",s.storage],["Page load",s.load],["API errors (last 20)",s.errors],["App status",s.status]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
   async function connection(){
     const request=++token;draw("connection","◆ CONNECTION",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase","CHECKING…"]],"Checking connection status…");
     try{
       const c=await window.asConnectionInfo();if(request!==token||mode!=="connection")return;
-      draw("connection","◆ CONNECTION",[["Internet",c.internet],["Supabase",c.supabase],["Google Drive",c.drive,true],["Telegram",c.telegram,true],["Google Sheets",c.sheets,true],["Background Sync",c.background,true]],"Configured means server settings exist; Drive upload, Telegram delivery and Sheet export are not tested here.",["CHECK CONNECTION",connection]);
+      draw("connection","◆ CONNECTION",[["Internet",c.internet],["Supabase",c.supabase],["Google Drive",c.drive,true],["Telegram",c.telegram,true],["Google Sheets",c.sheets,true],["Background Sync",c.background,true]],"Configured ≠ delivery verified. Drive, Telegram and Sheets are not live-tested here.",["CHECK CONNECTION",connection]);
     }catch(e){if(request===token&&mode==="connection")draw("connection","◆ CONNECTION",[["Status","CHECK FAILED"]],"Connection verification unavailable.",["CHECK AGAIN",connection]);}
   }
   async function noticeBoard(){
