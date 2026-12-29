@@ -4528,10 +4528,10 @@ async function handleAgentEntrySubmit(e) {
         const result=await callCloudApi("staffAppHealth",{});
         ms=Math.round(performance.now()-start)+" ms";
         const probes=Object.entries(result.checks||{}),passed=probes.filter(([,v])=>v==="READ OK").length,failed=probes.filter(([,v])=>v!=="READ OK");
-        db=probes.length?passed+"/"+probes.length+" READ OK":result.databaseRead?"Read OK":"Read failed";
+        db=probes.length?passed+"/"+probes.length+" READ OK":result.databaseRead?"LIMITED READ OK":"Read failed";
         permission=failed.some(([,v])=>v==="DENIED")?"READ DENIED":!result.metaRead||failed.length?"CHECK FAILED":"READ CHECK ONLY";
         status=result.databaseRead&&result.metaRead?"Check passed":"Check failed";
-        note=failed.length?"Read issue: "+failed.map(([k,v])=>k+" "+v).join(", ")+". Writes not tested.":"DB reads checked; writes not tested.";
+        note=!probes.length?"Limited legacy backend check; extended checks not deployed. Writes not tested.":failed.length?"Read issue: "+failed.map(([k,v])=>k+" "+v).join(", ")+". Writes not tested.":"DB reads checked; writes not tested.";
       }catch(e){ms=Math.round(performance.now()-start)+" ms";status="Check failed";note="Cloud check unavailable; saved work retained.";}
     }
     update=await versionResult;
@@ -4569,7 +4569,9 @@ async function handleAgentEntrySubmit(e) {
     else{try{const registration=await navigator.serviceWorker.getRegistration();result.background=("SyncManager" in window&&registration?.active&&registration.sync)?"READY · OS CONTROLLED":"APP OPEN REQUIRED";}catch{}}
     if(!online)return result;
     try{
-      const data=await callCloudApi("staffConnectionCheck",{});
+      let data;
+      try{data=await callCloudApi("staffConnectionCheck",{});}
+      catch(e){if(e.status!==501)throw e;data=await callCloudApi("staffAppHealth",{});}
       result.supabase="API REACHABLE";
       const state=value=>value===true?"CONFIGURED · NOT VERIFIED":value===false?"NOT CONFIGURED":"NOT VERIFIED";
       const live=data.liveConnections||{};
