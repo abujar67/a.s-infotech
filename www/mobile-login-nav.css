@@ -690,3 +690,26 @@ html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#age
 html body[data-as-app-mode="staff"] #mainApp#mainApp #tabEntry#tabEntry :is(#agentWorkChips,#bankWorkChips) > .chip-btn:active {
   transform:translateY(1px)!important;
 }
+
+/* Consistent staff entry form/save baseline (mobile only). */
+@media(max-width:700px){
+  html body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden){
+    min-height:398px!important;
+    box-sizing:border-box!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry > :is(#formAgentEntry,#formBankEntry,#formBglEntry,#formExpenseEntry):not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){
+    width:100%!important;
+    min-height:50px!important;
+    margin-top:auto!important;
+    align-self:end!important;
+    flex-shrink:0!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry > #formBglEntry:not(.hidden) > #submitBglEntryBtn,
+  html body #mainApp#mainApp #tabEntry#tabEntry > #formExpenseEntry:not(.hidden) > #submitExpenseEntryBtn{
+    grid-column:1/-1!important;
+  }
+  html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)){
+    scroll-padding-bottom:22px!important;
+    overscroll-behavior-y:contain!important;
+  }
+}
