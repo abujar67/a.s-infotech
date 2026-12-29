@@ -145,8 +145,12 @@ async function readBglMultipart(req:Request){
   const marker=enc.encode("--"+boundary),sep=enc.encode("\r\n--"+boundary),headerEnd=enc.encode("\r\n\r\n");
   const at=(needle:Uint8Array,i:number)=>i>=0&&i+needle.length<=bytes.length&&needle.every((v,j)=>bytes[i+j]===v);
   const find=(needle:Uint8Array,start:number,end=bytes.length)=>{for(let i=start;i+needle.length<=end;i++)if(bytes[i]===needle[0]&&at(needle,i))return i;return -1;};
-  if(!at(marker,0))throw invalid("OPENING_BOUNDARY");
-  let pos=marker.length,action="",entryId="",file:File|undefined;const seen=new Set<string>();
+  // Some gateways prepend a MIME preamble. Accept only the declared boundary
+  // followed by CRLF, within a bounded preamble; never infer a different boundary.
+  let opening=at(marker,0)?0:find(marker,0,Math.min(bytes.length,8192));
+  if(opening<0||!at(enc.encode("\r\n"),opening+marker.length))throw invalid("OPENING_BOUNDARY");
+  
+  let pos=opening+marker.length,action="",entryId="",file:File|undefined;const seen=new Set<string>();
   for(let count=0;count<4;count++){
     if(at(enc.encode("--"),pos)){if(!file||!action||!entryId)throw invalid("MISSING_FIELDS");return {action,entryId,file};}
     if(!at(enc.encode("\r\n"),pos))throw invalid("PART_LINE");pos+=2;
