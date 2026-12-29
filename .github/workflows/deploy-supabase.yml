@@ -4,7 +4,10 @@ on:
   push:
     paths:
       - 'supabase/**'
-      - 'scripts/verify-staff-v2.1.2.mjs'
+      - 'scripts/verify-bgl-drive.mjs'
+      - 'scripts/verify-staff-sync.mjs'
+      - 'scripts/verify-admin-security.mjs'
+      - 'scripts/verify-login-model.mjs'
       - '.github/workflows/deploy-supabase.yml'
   workflow_dispatch:
 
