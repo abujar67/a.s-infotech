@@ -582,7 +582,10 @@
         staffDataLoadedForSession = false;
         updateAuthUI();
       }
-      throw new Error(result && result.message ? result.message : "Supabase service rejected the request (HTTP " + response.status + ").");
+      const error=new Error(result && result.message ? result.message : "Supabase service rejected the request (HTTP " + response.status + ").");
+      error.status=response.status;
+      error.pendingRetained=result?.pendingRetained===true;
+      throw error;
     }
     return result;
   }
@@ -4630,35 +4633,54 @@ async function handleAgentEntrySubmit(e) {
     if(!currentUser.id||!cloudSessionStorage.getItem(CLOUD_SESSION_KEY))throw Error("Please log in again to sync.");
     try {
       const syncRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
+      const syncToken=cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
       const syncedEntryIds=new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]).map(String));
       const entries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(entry=>entry&&!entry.isLegacy&&String(entry.staffId||"")!=="LEGACY"&&staffOwnsPendingRecord(entry,currentUser)&&!syncedEntryIds.has(String(entry.id)));
       // Existing Staff payments are immutable server-side; resending their IDs
       // remains backward compatible with old pending devices.
       const payments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(payment=>payment&&staffOwnsPendingRecord(payment,currentUser));
       const payload={version:3,syncedAt:new Date().toISOString(),entries,payments};
-      let confirmedRequest=false;
+      let paymentsConfirmed=0;
+      const confirmedNow=new Set();
       // An empty queue still needs an authenticated cloud acknowledgement.
       const batches=staffSyncBatches(payload.entries,payload.payments);
       if(!batches.length)batches.push({entries:[],payments:[]});
-      for (const batch of batches) {
+      const sessionStillCurrent=()=>cloudSessionStorage.getItem(CLOUD_SESSION_KEY)===syncToken&&syncOwnerScope(getCurrentStaff())===syncOwnerScope(currentUser);
+      const send=async batch=>{
+        if(!sessionStillCurrent())throw Error("Staff session changed. Pending work retained.");
         await callCloudApi("sync",{version:payload.version,syncedAt:payload.syncedAt,entries:batch.entries,payments:batch.payments});
-        confirmedRequest=true;
+      };
+      const onConfirmed=batch=>{
+        if(!sessionStillCurrent())throw Error("Staff session changed. Pending work retained.");
+        const ids=confirmedUnchangedEntryIds(batch.entries,readJSON(STORAGE_KEYS.ENTRIES,[]));
+        const confirmedEntryIds=new Set([...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]).map(String),...ids]);
+        writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[...confirmedEntryIds]);
+        ids.forEach(id=>confirmedNow.add(id));
+        paymentsConfirmed+=acknowledgePayments(batch.payments.map(p=>p.id),currentUser);
+        recordConfirmedStaffSync(currentUser);
+      };
+      // A stale edit must not prevent other valid entries or payments.
+      // Each successful server response acknowledges exactly its own IDs.
+      let result;
+      if(window.AsStaffBackgroundSync?.deliverBatches){
+        result=await window.AsStaffBackgroundSync.deliverBatches(batches,{send,onConfirmed});
+      }else{
+        // Safe fallback for a temporarily mixed cached shell.
+        for (const batch of batches){await send(batch);onConfirmed(batch);}
+        result={error:null};
       }
-      const confirmedNow=confirmedUnchangedEntryIds(payload.entries,readJSON(STORAGE_KEYS.ENTRIES,[]));
-      const confirmedEntryIds=new Set([...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]).map(String),...confirmedNow]);
-      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[...confirmedEntryIds]);
-      const paymentsConfirmed=acknowledgePayments(payload.payments.map(p=>p.id),currentUser);
       updateCounters();
-      if(localStorage.getItem(CLOUD_LOCAL_REVISION_KEY)===syncRevision&&confirmedNow.length===payload.entries.length&&!scopedPendingPaymentIds(currentUser).length){
+      if(!result.error&&localStorage.getItem(CLOUD_LOCAL_REVISION_KEY)===syncRevision&&confirmedNow.size===payload.entries.length&&!scopedPendingPaymentIds(currentUser).length){
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
       }else{
         localStorage.setItem(CLOUD_SYNC_PENDING_KEY,"1");
         queueCloudAutoSync();
       }
-      clearScopedSyncFailure(currentUser);
-      localStorage.removeItem(CLOUD_RETRY_AT_KEY);
-      localStorage.removeItem(CLOUD_RETRY_COUNT_KEY);
-      if(confirmedRequest)recordConfirmedStaffSync(currentUser);
+      if(!result.error){
+        clearScopedSyncFailure(currentUser);
+        localStorage.removeItem(CLOUD_RETRY_AT_KEY);
+        localStorage.removeItem(CLOUD_RETRY_COUNT_KEY);
+      }
       if(paymentsConfirmed&&syncOwnerScope(getCurrentStaff())===syncOwnerScope(currentUser)){
         const paymentButton=document.getElementById("submitPaymentBtn");
         if(paymentButton?.disabled&&!scopedPendingPaymentIds(currentUser).length)paymentButton.textContent="Synced ✓";
@@ -4671,6 +4693,7 @@ async function handleAgentEntrySubmit(e) {
         if(!remaining.hasWork&&remaining.known)localStorage.removeItem("as_staff_update_preserve_pending_v1");
       }
       await queueStaffBackgroundRetry();
+      if(result.error)throw result.error;
       if(!silent&&!paymentsConfirmed)showToast(payload.entries.length||payload.payments.length?"Data saved to Supabase cloud.":"Cloud sync verified. No pending Entry or Payment.");
     }catch(error){
       if(String(error.message||"").toLowerCase().includes("session has expired")){

@@ -1,6 +1,6 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.51-auto-update";
-importScripts("./background-sync.js?v=2.2.51");
-const VERSIONED = ["./background-sync.js?v=2.2.51","./update-gate.js?v=2.2.51","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.51","./script.js?v=2.2.51","./entry-scroll-fit.js?v=2.2.51","./bright-ui.css?v=2.2.51","./staff-legacy-layout.css?v=2.2.51","./staff-report-ui.js?v=2.2.51","./staff-settings-ui.js?v=2.2.51"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.52-auto-update";
+importScripts("./background-sync.js?v=2.2.52");
+const VERSIONED = ["./background-sync.js?v=2.2.52","./update-gate.js?v=2.2.52","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.52","./script.js?v=2.2.52","./entry-scroll-fit.js?v=2.2.52","./bright-ui.css?v=2.2.52","./staff-legacy-layout.css?v=2.2.52","./staff-report-ui.js?v=2.2.52","./staff-settings-ui.js?v=2.2.52"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -96,7 +96,7 @@ async function bgRequest(token,body,jsonBody,timeout=25000,extraHeaders={}){
   try{
     const response=await fetch(BG_API,{method:"POST",headers:{Authorization:"Bearer "+token,apikey:BG_KEY,...(jsonBody?{"Content-Type":"application/json"}:{}),...extraHeaders},body:jsonBody?JSON.stringify(body):body,cache:"no-store",signal:controller.signal});
     let data;try{data=await response.json();}catch{}
-    if(!response.ok||data?.success!==true){const error=Error("Background sync not confirmed");error.status=response.status;throw error;}
+    if(!response.ok||data?.success!==true){const error=Error(data?.message||"Background sync not confirmed");error.status=response.status;error.pendingRetained=data?.pendingRetained===true;throw error;}
     return data;
   }finally{clearTimeout(timer);}
 }

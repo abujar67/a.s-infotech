@@ -41,23 +41,60 @@
   function batches(entries,payments,size=40){
     const out=[];for(let i=0;i<Math.max(entries.length,payments.length);i+=size)out.push({entries:entries.slice(i,i+size),payments:payments.slice(i,i+size)});return out;
   }
+  // Only explicit record rejection responses may be isolated. Never fan out
+  // on authentication, network, quota, database permission or server failures.
+  const isolatable=e=>e?.pendingRetained===true&&[400,403,409,423].includes(Number(e.status))&&!/bank and branch are not assigned/i.test(String(e.message||""));
+  function splitBatch(batch){
+    const entries=batch.entries||[],payments=batch.payments||[];
+    if(entries.length&&payments.length)return [{entries,payments:[]},{entries:[],payments}];
+    const list=entries.length?entries:payments,key=entries.length?"entries":"payments";
+    if(list.length<2)return [];
+    const middle=Math.ceil(list.length/2);
+    return [list.slice(0,middle),list.slice(middle)].map(rows=>({entries:[],payments:[],[key]:rows}));
+  }
+  async function deliverBatches(batches,{send,onConfirmed=()=>{},maxRequests=48}){
+    const queue=batches.slice(),rejected=[];let requests=0,firstError=null;
+    // Breadth-first isolation lets unrelated batches and payments proceed
+    // before narrowing an invalid entry. Cap calls to avoid retry storms.
+    while(queue.length&&requests<maxRequests){
+      const batch=queue.shift();requests++;
+      try{await send(batch);}
+      catch(error){
+        if(!isolatable(error))throw error;
+        if(!firstError)firstError=error;
+        const parts=splitBatch(batch);
+        if(parts.length)queue.push(...parts);else rejected.push({batch,error});
+        continue;
+      }
+      await onConfirmed(batch);
+    }
+    return {error:rejected[0]?.error||(queue.length?(firstError||Error("More pending records will be retried.")):null),rejected,remaining:queue,requests};
+  }
   // The worker acknowledges only the mirror. Actual local records and slip
   // blobs remain until the foreground verifies the existing server receipts.
   async function flush({read=readJob,clear=clearIf,disable=disableIf,send,upload,getSlip,notify=()=>{}}){
     const job=await read();if(!job?.token||!job.scope||!job.revision)return false;
     const current=async()=>{const latest=await read();if(!latest||latest.revision!==job.revision||latest.token!==job.token)throw Error("Background queue changed; retain newer work");};
     try{
-      for(const batch of batches(job.entries||[],job.payments||[])){
-        await current();await send(batch,job.token);
-      }
+      const unconfirmed=new Set((job.entries||[]).map(r=>String(r.id)));
+      let confirmed=0;
+      const result=await deliverBatches(batches(job.entries||[],job.payments||[]),{
+        send:async batch=>{await current();await send(batch,job.token);},
+        onConfirmed:batch=>{confirmed+=batch.entries.length+batch.payments.length;for(const row of batch.entries)unconfirmed.delete(String(row.id));}
+      });
+      let photoError=null;
       for(const id of job.bglIds||[]){
+        if(unconfirmed.has(String(id)))continue;
         await current();const slip=await getSlip(id);
-        if(!slip)throw Error("Saved BGL slip not available to background worker");
+        if(!slip){photoError=photoError||Error("Saved BGL slip not available to background worker");continue;}
         if(!Number.isFinite(Date.parse(slip.queuedAt||""))||Date.parse(slip.queuedAt)<ACTIVE_BGL_START)continue;
-        await upload(id,slip,job.token);
+        try{await upload(id,slip,job.token);confirmed++;}
+        catch(e){if(e?.status===401)throw e;photoError=photoError||e;}
       }
-      await current();await clear(job.revision);await notify();return true;
+      await current();
+      if(result.error||photoError){if(confirmed)await notify();throw result.error||photoError;}
+      await clear(job.revision);await notify();return true;
     }catch(e){if(e?.status===401){await disable(job.revision);return false;}throw e;}
   }
-  globalThis.AsStaffBackgroundSync={TAG,LOCK,readJob,saveJob,clearJob,clearIf,disableIf,flush,batches};
+  globalThis.AsStaffBackgroundSync={TAG,LOCK,readJob,saveJob,clearJob,clearIf,disableIf,flush,batches,deliverBatches};
 })();
