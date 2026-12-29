@@ -96,24 +96,34 @@ export function makeBglDrive({fetcher=fetch,env,rootId}){
  }
  return {token,generateId,folder,upload,rootId};
 }
-export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive}){
+export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage=()=>{}}){
+ onStage("VALIDATE_FILE");
  id=clean(id);if(!id||id.length>200||!file||typeof file.arrayBuffer!=="function"||!Number.isFinite(file.size)||file.size<1||file.size>LIMIT)reject("Select a BGL photo or PDF up to 5 MB.");
+ onStage("READ_ENTRY");
  let row=await readRow(id);let value=validateBglRow(row,user,id);
+ onStage("READ_PHOTO");
  const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length!==file.size)reject("Incomplete slip data.");
+ onStage("CHECK_PHOTO");
  const [mime,extension]=identifyBglMime(bytes),hash=await digest(bytes);
  const existing=()=>{if(!value.bglPhotoFileId)return null;if(value.bglPhotoHash!==hash)reject("This BGL entry already has a different or unverified slip. Contact Admin; local photo retained.",409);
  return {fileId:value.bglPhotoFileId,url:"https://drive.google.com/file/d/"+encodeURIComponent(value.bglPhotoFileId)+"/view",name:value.slipName||safeName(file.name)||"BGL."+extension};};
  const prior=existing();
+ onStage("DRIVE_AUTH");
  await drive.token();
  // Do not accept a client-selected destination: use the authenticated staff's
  // verified bank/branch, inside the already assigned private Drive root.
+ onStage("DRIVE_BANK_FOLDER");
  const bankFolder=await drive.folder(drive.rootId,clean(user.bankName||user.bank),reserve);
+ onStage("DRIVE_BRANCH_FOLDER");
  const branchFolder=await drive.folder(bankFolder,clean(user.branchName||user.branch),reserve);
  const name=safeName(value.slipName||file.name)||"BGL."+extension;
  const key="bgl.drive.file."+await hashText(id);
+ onStage("RESERVE_PHOTO");
  const meta=await reserve(key,{kind:"slip",recordId:id,hash,folder:branchFolder,owner:clean(user.id)},drive.generateId);
  if(prior&&prior.fileId!==meta.id)reject("Existing BGL link is not a verified upload reservation. Contact Admin; local photo retained.",409);
+ onStage("DRIVE_UPLOAD");
  const uploaded=await drive.upload({fileId:meta.id,folderId:branchFolder,name,mime,bytes,hash});
+ onStage("CONFIRM_DATABASE");
  for(let i=0;i<3;i++){
   row=await readRow(id);value=validateBglRow(row,user,id);
   const already=existing();if(already){if(already.fileId!==uploaded.fileId)reject("BGL link changed during upload. Contact Admin.",409);return already;}
