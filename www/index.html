@@ -569,8 +569,8 @@ window.asFitWeeklyPaymentCell=function(cell,max){
   const ctx=canvas.getContext("2d");if(!ctx)return;
   const available=cell.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0)-1;
   let size=max;
-  for(;size>7;size-=.25){ctx.font=style.fontWeight+" "+size+"px "+style.fontFamily;if(ctx.measureText(cell.textContent.trim()).width<=available)break;}
-  cell.style.setProperty("font-size",Math.max(7,size)+"px","important");
+  for(;size>6;size-=.25){ctx.font=style.fontWeight+" "+size+"px "+style.fontFamily;if(ctx.measureText(cell.textContent.trim()).width<=available)break;}
+  cell.style.setProperty("font-size",Math.max(6,size)+"px","important");
 };
 </script>
 <script id="payment-weekly-column-sync-v226">
@@ -584,7 +584,7 @@ window.asFitWeeklyPaymentCell=function(cell,max){
     if(!source||!target||!footer||!wrap) return;
     const headers=Array.from(source.querySelectorAll('thead tr:first-child > th'));
     const cells=Array.from(target.querySelectorAll('tbody tr:first-child > *'));
-    if(headers.length!==8||cells.length!==8)return;
+    if(headers.length!==9||cells.length!==9)return;
     const positions=headers.map(h=>h.getBoundingClientRect());
     const left=positions[0].left;
     const right=positions[positions.length-1].right;
