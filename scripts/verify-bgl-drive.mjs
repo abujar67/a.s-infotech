@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {newDeliveryJob,processBglDelivery,dueDelivery} from "../supabase/functions/app-api/bgl-telegram-outbox.mjs";
 import {deliverVerifiedBglSlip,waitForBglSlip} from "../supabase/functions/app-api/bgl-telegram.mjs";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
@@ -81,7 +82,8 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  assert.equal(waitForBglSlip({...newSlip,timestamp:"2026-12-27T10:00:00Z"},BGL_UPLOAD_START),false);
  assert.equal(waitForBglSlip({...newSlip,type:"bank"},BGL_UPLOAD_START),false);
  const apiSource=readFileSync(new URL("../supabase/functions/app-api/index.ts",import.meta.url),"utf8");
- assert.ok(apiSource.indexOf("const result=await uploadStaffBgl")<apiSource.indexOf("const delivery=await deliverVerifiedBglSlip"));
+ assert.ok(apiSource.indexOf("const result=await uploadStaffBgl")<apiSource.indexOf("const job=await ensureBglTelegramJob(db,id,result.fileId)"));
+ assert.ok(apiSource.includes("await scheduleBglTelegramDrain(db)")&&apiSource.includes("runBglTelegramJob(db,job,file)"));
  assert.ok(apiSource.includes("if(!waitForBglSlip(value,BGL_UPLOAD_START))await sendEntryNotification"));
  const bytes=new Uint8Array(await photo.arrayBuffer()),saved=[],requests=[];
  let claimed=false;
@@ -112,3 +114,36 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  assert.equal(unclear.status,"unknown");assert.equal(attempts,1);
  assert.equal((await deliverVerifiedBglSlip(base)).status,"already_claimed");
  console.log("BGL Telegram: real multipart photo/caption, PDF attachment, explicit rejection document fallback, concurrent claim and ambiguous-delivery deduplication verified; no real Telegram requests.");
+
+ // Durable outbox retry and private Drive read, using synthetic fixture only.
+ let outNow=Date.parse("2026-12-29T13:00:00Z"),seqOut=0,sendCalls=0,loadCalls=0;
+ let outRow={meta_key:"fixture-outbox",meta_value:newDeliveryJob("bgl-test","fixture-id",outNow),updated_at:"0"};
+ const cas=async(old,next)=>{if(old.updated_at!==outRow.updated_at||old.meta_value.status!==outRow.meta_value.status)return null;outRow={...outRow,meta_value:structuredClone(next),updated_at:String(++seqOut)};return structuredClone(outRow);};
+ const validPhoto={bytes,mime:"image/jpeg",name:"fixture.jpg",caption:"BGL fixture"};
+ const outDeps={cas,clock:()=>outNow,loadSlip:async()=>{loadCalls++;return validPhoto;},
+  deliver:args=>deliverVerifiedBglSlip({...base,...args,fetcher:async()=>{sendCalls++;return new Response(JSON.stringify({ok:true,result:{message_id:125}}),{status:200});}})};
+ // A crash or download error before the send retains the durable intent.
+ assert.equal(await processBglDelivery({...outDeps,row:structuredClone(outRow),loadSlip:async()=>{throw Error("Drive temporarily offline");}}),"pre_send_retry");
+ assert.equal(outRow.meta_value.status,"pending");assert.equal(sendCalls,0);assert.equal(dueDelivery(outRow.meta_value,outNow),false);
+ outNow+=60000;
+ const snapshotOut=structuredClone(outRow);
+ await Promise.all([processBglDelivery({...outDeps,row:snapshotOut}),processBglDelivery({...outDeps,row:snapshotOut})]);
+ assert.equal(sendCalls,1);assert.equal(outRow.meta_value.status,"sent");assert.equal(outRow.meta_value.messageId,125);
+ // An explicit rejection can safely be retried. Unknown results cannot.
+ outRow={...outRow,meta_value:newDeliveryJob("bgl-test2","fixture-id2",outNow),updated_at:String(++seqOut)};
+ const rejected=await processBglDelivery({...outDeps,row:structuredClone(outRow),deliver:args=>deliverVerifiedBglSlip({...base,...args,fetcher:async()=>new Response(JSON.stringify({ok:false,error_code:403}),{status:403})})});
+ assert.equal(rejected,"rejected");assert.equal(outRow.meta_value.status,"pending");assert.equal(outRow.meta_value.attempts,1);
+ outNow+=60000;
+ await processBglDelivery({...outDeps,row:structuredClone(outRow),deliver:args=>deliverVerifiedBglSlip({...base,...args,fetcher:async()=>{throw Error("ambiguous");}})});
+ assert.equal(outRow.meta_value.status,"unknown");assert.equal(dueDelivery(outRow.meta_value,outNow+86400000),false);
+ const fileHash=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
+ const mockDrive=makeBglDrive({env:()=> "fixture-secret",rootId:"root",fetcher:async url=>{
+  if(String(url).includes("oauth2.googleapis.com"))return new Response(JSON.stringify({access_token:"fixture-access"}),{status:200});
+  if(String(url).includes("alt=media"))return new Response(bytes,{status:200});
+  return new Response(JSON.stringify({id:"fixture-id",parents:["fixture-folder"],size:String(bytes.length),appProperties:{bglSha256:fileHash},name:"fixture.jpg"}),{status:200});
+ }});
+ await mockDrive.token();
+ const downloaded=await mockDrive.download({fileId:"fixture-id",folderId:"fixture-folder",hash:fileHash});
+ assert.deepEqual([...downloaded.bytes],[...bytes]);assert.equal(downloaded.mime,"image/jpeg");
+ await assert.rejects(()=>mockDrive.download({fileId:"fixture-id",folderId:"other-folder",hash:fileHash}),e=>e.status===409);
+ console.log("BGL Telegram durable outbox: pre-send failure recovery, explicit rejection retry, unknown delivery hold, concurrent CAS and verified private Drive download passed.");

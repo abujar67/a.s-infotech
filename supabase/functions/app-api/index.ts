@@ -4,6 +4,7 @@ import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEn
 import { failedLoginDetails, loginDeviceDetails } from "./login-model.mjs";
 import { BGL_UPLOAD_START, BglUploadError, identifyBglMime, makeBglDrive, readStaffBglRaw, uploadStaffBgl, validateBglRow } from "./bgl-drive.mjs";
 import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
+import { BGL_TELEGRAM_PREFIX, BGL_TELEGRAM_RECOVERY_START, newDeliveryJob, processBglDelivery } from "./bgl-telegram-outbox.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
@@ -89,6 +90,96 @@ async function sendEntryNotification(value:any,user:any){
   const sent=photo?await telegramSendPhoto(photo,msg.slice(0,1024)):false;
   if(!sent)await telegramNotify(entryNotificationText(value,user));
 }
+
+// The outbox is separate from Staff sync; only IDs, state and timestamps
+// are stored. The photo remains in the existing private Drive folder.
+const bglDriveRoot="1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI";
+const bglEnv=(name:string)=>Deno.env.get(name)||"";
+const bglTelegramFields="meta_key,meta_value,updated_at";
+async function readBglTelegramJob(db:any,key:string){
+ const {data,error}=await db.from("app_meta").select(bglTelegramFields).eq("meta_key",key).maybeSingle();
+ if(error)throw error;return data;
+}
+async function casBglTelegramJob(db:any,row:any,value:any){
+ const {data,error}=await db.from("app_meta").update({meta_value:value,updated_at:new Date().toISOString()})
+  .eq("meta_key",row.meta_key).eq("updated_at",row.updated_at).eq("meta_value->>status",row.meta_value.status).select(bglTelegramFields).maybeSingle();
+ if(error)throw error;return data;
+}
+async function ensureBglTelegramJob(db:any,recordId:string,fileId:string){
+ const key=BGL_TELEGRAM_PREFIX+await sha(recordId);
+ let row=await readBglTelegramJob(db,key);
+ if(!row){
+  const {error}=await db.from("app_meta").insert({meta_key:key,meta_value:newDeliveryJob(recordId,fileId),updated_at:new Date().toISOString()});
+  if(error&&error.code!=="23505")throw error;
+  row=await readBglTelegramJob(db,key);
+ }else if(row.meta_value?.recordId===recordId&&row.meta_value?.fileId===fileId&&row.meta_value?.status==="rejected"&&row.meta_value?.attempts===undefined){
+  // Recover known-rejected claims from the previous backend only. An unknown
+  // or claimed send may have been delivered, so it cannot be resent blindly.
+  const recovered=await casBglTelegramJob(db,row,{...newDeliveryJob(recordId,fileId),attempts:1,lastOutcome:"legacy_rejection"});
+  if(recovered)row=recovered;
+ }
+ return row?.meta_value?.fileId===fileId&&row?.meta_value?.recordId===recordId?row:null;
+}
+async function readBglSlipForTelegram(db:any,job:any,sourceFile:any){
+ const {data:row,error}=await db.from("app_records").select("record_id,staff_id,bank_name,branch_name,record_type,payload_json,created_at")
+  .eq("collection","entries").eq("record_id",job.recordId).maybeSingle();
+ if(error)throw error;
+ const value=row?.payload_json||{},hash=String(value.bglPhotoHash||"");
+ if(!row||String(value.type||row.record_type).toLowerCase()!=="bgl"||value.bglPhotoFileId!==job.fileId||!hash||!row.staff_id)throw Error("BGL receipt unavailable");
+ const reserveKey="bgl.drive.file."+await sha(String(job.recordId));
+ const {data:reservation,error:reserveError}=await db.from("app_meta").select("meta_value").eq("meta_key",reserveKey).maybeSingle();
+ if(reserveError)throw reserveError;
+ const reserved=reservation?.meta_value;
+ if(reserved?.id!==job.fileId||reserved?.recordId!==job.recordId||reserved?.hash!==hash||reserved?.owner!==String(row.staff_id)||!reserved?.folder)throw Error("BGL reservation not verified");
+ let bytes:Uint8Array,mime:string,name:string;
+ if(sourceFile){
+  bytes=new Uint8Array(await sourceFile.arrayBuffer());
+  if(hex(await crypto.subtle.digest("SHA-256",bytes))!==hash)throw Error("BGL source photo changed");
+  [mime]=identifyBglMime(bytes);name=String(value.slipName||sourceFile.name||"BGL-slip");
+ }else{
+  const drive=makeBglDrive({env:bglEnv,rootId:bglDriveRoot});
+  await drive.token();
+  const downloaded=await drive.download({fileId:job.fileId,folderId:reserved.folder,hash});
+  bytes=downloaded.bytes;mime=downloaded.mime;name=String(value.slipName||downloaded.name||"BGL-slip");
+ }
+ return {bytes,mime,name,caption:entryNotificationText(value,{name:value.staffName,bankName:row.bank_name,branchName:row.branch_name},true)};
+}
+async function runBglTelegramJob(db:any,row:any,sourceFile:any=null){
+ if(!row)return;
+ const result=await processBglDelivery({row,cas:(old:any,next:any)=>casBglTelegramJob(db,old,next),loadSlip:(job:any)=>readBglSlipForTelegram(db,job,sourceFile),
+  deliver:(args:any)=>deliverVerifiedBglSlip({env:bglEnv,...args})});
+ if(!["sent","already_claimed","not_due"].includes(result))console.warn("BGL Telegram queue result",{status:result});
+}
+let bglLastDrain=0,bglLastRecovery=0;
+async function drainBglTelegramQueue(db:any){
+ const now=Date.now();
+ // Reconcile a small recent window for receipts saved while a previous
+ // worker stopped before creating its claim. Never scan old pre-launch data.
+ if(now-bglLastRecovery>=5*60000){
+  bglLastRecovery=now;
+  try{
+   const since=new Date(Math.max(Date.parse(BGL_TELEGRAM_RECOVERY_START),now-48*3600000)).toISOString();
+   const {data,error}=await db.from("app_records").select("record_id,payload_json,created_at").eq("collection","entries").eq("record_type","bgl")
+    .gte("created_at",since).not("payload_json->>bglPhotoFileId","is",null).order("created_at",{ascending:false}).limit(12);
+   if(error)throw error;
+   for(const row of data||[]){
+    const fileId=String(row.payload_json?.bglPhotoFileId||"");
+    if(fileId)await ensureBglTelegramJob(db,String(row.record_id),fileId);
+   }
+  }catch{console.warn("BGL Telegram receipt reconciliation paused");}
+ }
+ const {data,error}=await db.from("app_meta").select(bglTelegramFields).like("meta_key",BGL_TELEGRAM_PREFIX+"%")
+  .eq("meta_value->>status","pending").lte("meta_value->>nextAt",new Date(now).toISOString()).order("updated_at",{ascending:true}).limit(2);
+ if(error)throw error;
+ // A slow Drive or Telegram API cannot delay an Entry or status response.
+ for(const job of data||[]){try{await runBglTelegramJob(db,job);}catch{console.warn("BGL Telegram queue item paused");}}
+}
+async function scheduleBglTelegramDrain(db:any){
+ if(typeof (globalThis as any).EdgeRuntime?.waitUntil!=="function"||Date.now()-bglLastDrain<30000)return;
+ bglLastDrain=Date.now();
+ await backgroundNotification(()=>drainBglTelegramQueue(db));
+}
+
 async function sheetAccess(){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
  if(!id)throw new Error("GOOGLE_SHEET_ID is not configured.");
@@ -434,6 +525,7 @@ async function main(req:Request){
       return json({success:true,databaseRead:!audit.error,metaRead:!meta.error,metaPermissionDenied:meta.error?.code==="42501",connections:{driveConfigured,telegramConfigured,sheetsConfigured}});
     }
     if(action==="dataRevision"){
+      await scheduleBglTelegramDrain(db);
       const {data}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
       return json({success:true,revision:String(data?.id||0)});
     }
@@ -795,29 +887,12 @@ async function main(req:Request){
         };
         const drive=makeBglDrive({env:(name:string)=>Deno.env.get(name)||"",rootId:"1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI"});
         const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage:(phase:string)=>{stage=phase;}});
-        // The original validated bytes are still available here. Send only
-        // after private Drive and database metadata have been confirmed, and
-        // never expose the file publicly or make Telegram failure fail sync.
-        await backgroundNotification(async()=>{
-          const row=await readRow(id);
-          const value=validateBglRow(row,user,id);
-          if(value.bglPhotoFileId!==result.fileId)return;
-          const bytes=new Uint8Array(await file.arrayBuffer());
-          const [mime]=identifyBglMime(bytes);
-          const key="bgl.telegram.photo."+await sha(id);
-          const claim=async()=>{
-            const {error}=await db.from("app_meta").insert({meta_key:key,meta_value:{status:"sending",recordId:id,fileId:result.fileId,at:new Date().toISOString()}});
-            if(error?.code==="23505")return false;
-            if(error)throw error;
-            return true;
-          };
-          const finish=async(delivery:any)=>{
-            const {error}=await db.from("app_meta").update({meta_value:{...delivery,recordId:id,fileId:result.fileId,at:new Date().toISOString()},updated_at:new Date().toISOString()}).eq("meta_key",key);
-            if(error)throw error;
-          };
-          const delivery=await deliverVerifiedBglSlip({env:(name:string)=>Deno.env.get(name)||"",claim,finish,bytes,mime,name:result.name||file.name,caption:entryNotificationText(value,user,true)});
-          if(!["sent","already_claimed"].includes(delivery.status))console.warn("BGL Telegram delivery not confirmed",{status:delivery.status});
-        });
+        // Persist delivery intent before acknowledging the photo. A Telegram
+        // outage or worker termination never undoes the Drive/Entry receipt.
+        try{
+          const job=await ensureBglTelegramJob(db,id,result.fileId);
+          await backgroundNotification(()=>runBglTelegramJob(db,job,file));
+        }catch{console.warn("BGL Telegram enqueue paused; recent receipt reconciliation will retry");}
         return json({success:true,...result});
       }catch(error){
         if(error instanceof BglUploadError)return json({success:false,message:error.message,pendingRetained:true},error.status);
@@ -851,6 +926,7 @@ async function main(req:Request){
           });
           const {error:auditError}=await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"STAFF",action:"STAFF_DATA_SYNC",details_json:totals});
           if(auditError)throw auditError;
+          await scheduleBglTelegramDrain(db);
           return json({success:true,totals});
         }catch(error){
           if(error instanceof StaffSyncError||error instanceof SecurityActionError)return json({success:false,message:error.message,pendingRetained:true},error.status);

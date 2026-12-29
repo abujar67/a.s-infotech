@@ -94,7 +94,21 @@ export function makeBglDrive({fetcher=fetch,env,rootId}){
   if(!valid(f))reject("Drive did not confirm the complete photo. Saved slip remains pending.",502);
   return {fileId,url:"https://drive.google.com/file/d/"+encodeURIComponent(fileId)+"/view",name};
  }
- return {token,generateId,folder,upload,rootId};
+ // Retrieve only a known verified private file, with the original hash
+ // and reserved folder. Never use an arbitrary URL or public sharing.
+ async function download({fileId,folderId,hash}){
+  const meta=await get(fileId);
+  const size=Number(meta?.size);
+  if(!meta||meta.id!==fileId||meta.trashed||!meta.parents?.includes(folderId)||meta.appProperties?.bglSha256!==hash||!Number.isFinite(size)||size<1||size>LIMIT)reject("Private BGL file verification failed.",409);
+  const response=await fetcher(api+"/"+encodeURIComponent(fileId)+"?alt=media&supportsAllDrives=true",{headers:{Authorization:"Bearer "+access},signal:AbortSignal.timeout(25000)});
+  if(!response.ok||!response.body)reject("Private BGL file could not be read.",502);
+  const reader=response.body.getReader(),chunks=[];let total=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>LIMIT){await reader.cancel();reject("BGL file exceeds limit.",413);}chunks.push(value);}}finally{reader.releaseLock();}
+  const bytes=new Uint8Array(total);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
+  if(total!==size||await digest(bytes)!==hash)reject("Private BGL file content does not match the saved slip.",409);
+  return {bytes,name:meta.name,mime:identifyBglMime(bytes)[0]};
+ }
+ return {token,generateId,folder,upload,download,rootId};
 }
 // Transfer authenticated BGL binary bytes directly to bypass multipart
 // boundary handling. Never persist raw images in the database or logs.
