@@ -744,8 +744,10 @@ async function main(req:Request){
         return json({success:true,...result});
       }catch(error){
         if(error instanceof BglUploadError)return json({success:false,message:error.message,pendingRetained:true},error.status);
-        console.warn("BGL upload request failed without deleting pending work");
-        return json({success:false,message:"BGL upload could not be confirmed. Photo stays on this device.",pendingRetained:true},502);
+        const code=String((error as any)?.code||"");
+        const safeCode=/^[A-Z0-9]{5,12}$/.test(code)?code:"UNEXPECTED";
+        console.warn("BGL upload request failed", {code:safeCode,kind:error instanceof Error?error.name:"DatabaseOrServiceError"});
+        return json({success:false,message:"BGL upload could not be confirmed ("+safeCode+"). Photo stays on this device.",pendingRetained:true},502);
       }
     }
     if(action==="sync"||action==="adminSync"){
