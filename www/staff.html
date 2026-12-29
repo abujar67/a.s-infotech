@@ -8,13 +8,13 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.47"></script>
+<script src="update-gate.js?v=2.2.48"></script>
 
   <link rel="stylesheet" href="style.css?v=2.2.27" />
   <link rel="stylesheet" href="ui-refresh.css?v=2.2.27" />
   <link rel="stylesheet" href="crystal.css?v=2.2.7" />
   <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.47" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.48" />
   
 
 
@@ -61,7 +61,7 @@
 
 <script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.47";
+ const version="V2.2.48";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -152,8 +152,8 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 
 
 
-<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.47" />
-<link rel="stylesheet" href="bright-ui.css?v=2.2.47" />
+<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.48" />
+<link rel="stylesheet" href="bright-ui.css?v=2.2.48" />
 </head>
 <body>
   <div class="app-container">
@@ -632,357 +632,16 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 </script>
 
 
-<script src="background-sync.js?v=2.2.47"></script>
-<script src="script.js?v=2.2.47"></script>
-<script src="entry-scroll-fit.js?v=2.2.47"></script>
+<script src="background-sync.js?v=2.2.48"></script>
+<script src="script.js?v=2.2.48"></script>
+<script src="entry-scroll-fit.js?v=2.2.48"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.47-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.48-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
-<script>
-(function () {
-  "use strict";
-  const panel = document.getElementById("tabDue");
-  const picker = document.getElementById("quickReportDate");
-  const grid = document.getElementById("quickReportGrid");
-  const totals = document.getElementById("quickReportTotals");
-  let userSelectedDate = false, lastData = "", lastSelected = "", reportPage = 0;
-  const pager=document.getElementById("quickReportPager"), prev=document.getElementById("quickReportPrev"), next=document.getElementById("quickReportNext"), pageLabel=document.getElementById("quickReportPageLabel");
-  const searchInput = document.getElementById("staffReportSearchInput");
-  const searchResults = document.getElementById("staffReportSearchResults");
-  function reportTypeLabel(type) { return type==="agent" ? "ASSOCIATE" : type==="bank" ? "BANK" : type==="bgl" ? "BGL" : type==="expense" ? "EXPENSES" : "ENTRY"; }
-  function reportAmount(entry) {
-    if (entry.type==="bank") return "₹"+(Number(entry.amount)||0).toLocaleString("en-IN");
-    if (entry.type==="bgl") return "₹"+(Number(entry.bglAmount)||0).toLocaleString("en-IN");
-    if (entry.type==="expense") return "₹"+(Number(entry.total)||Number(entry.expenses)||0).toLocaleString("en-IN");
-    return "";
-  }
-  function searchMatches(entry, query) {
-    if (!query) return true;
-    const type=reportTypeLabel(entry.type).toLowerCase();
-    const searchable=[
-      type,
-      entry.type==="agent" ? String(entry.agentName||"").toLowerCase() : "",
-      entry.type==="bank" ? String(entry.bankName||entry.bank||"").toLowerCase() : "",
-      entry.type==="bank" ? String(entry.branchName||entry.branch||"").toLowerCase() : ""
-    ];
-    return searchable.some(value=>value.includes(query));
-  }
-  function renderSearchRows(rows) {
-    searchResults.replaceChildren();
-    const limited=rows.slice(0,20);
-    if (!limited.length) { const empty=document.createElement("div"); empty.className="quick-report-empty"; empty.textContent="No matching entries."; searchResults.appendChild(empty); return; }
-    limited.forEach((entry,index)=>{
-      const rejected=String(entry.status||"").toLowerCase()==="rejected"||String(entry.status||"").toLowerCase()==="reject";
-      const row=document.createElement("div"); row.className="staff-report-result-row"; row.tabIndex=0; row.setAttribute("role","button");
-      const bar=document.createElement("span"); bar.className="staff-report-status-bar "+(rejected?"is-rejected":"is-executed"); bar.setAttribute("aria-hidden","true");
-      const text=document.createElement("div"); text.className="staff-report-result-text";
-      const line1=document.createElement("strong");
-      const customer=entry.customerName||reportTypeLabel(entry.type);
-      const work=(entry.workDetails||[]).join(", ")||reportTypeLabel(entry.type);
-      line1.textContent=(index+1)+". "+customer+" - "+work;
-      const line2=document.createElement("small");
-      const owner=entry.type==="agent"?(entry.agentName||"Associate"):reportTypeLabel(entry.type);
-      line2.textContent=owner+" - EDIT";
-      text.append(line1,line2); row.append(bar,text);
-      const openEdit=()=>{if(window.asEditEntryRecord) window.asEditEntryRecord(entry.id);};
-      row.addEventListener("click",openEdit); row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openEdit();}});
-      searchResults.appendChild(row);
-    });
-  }
-  function localDate() {
-    const d = new Date();
-    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  }
-  function reportEntryDateKey(entry) {
-    const raw=String(entry && (entry.dateKey||entry.date||entry.entryDate)||"").trim();
-    const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if(iso) return iso[1]+"-"+iso[2]+"-"+iso[3];
-    const indian=raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-    if(indian) return indian[3]+"-"+indian[2].padStart(2,"0")+"-"+indian[1].padStart(2,"0");
-    const timestamp=String(entry && (entry.timestamp||entry.createdAt)||"").slice(0,10);
-    return /^\d{4}-\d{2}-\d{2}$/.test(timestamp)?timestamp:"";
-  }
-  function records() {
-    try {
-      const data=JSON.parse(localStorage.getItem("as_entries")||"[]");
-      if (!Array.isArray(data)) return [];
-      const now=new Date(); now.setHours(0,0,0,0);
-      const start=new Date(now); start.setDate(start.getDate()-6);
-      const min=start.getFullYear()+"-"+String(start.getMonth()+1).padStart(2,"0")+"-"+String(start.getDate()).padStart(2,"0");
-      const max=localDate();
-      return data.filter(e=>e&&typeof e==="object").map(e=>({...e,dateKey:reportEntryDateKey(e)})).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.dateKey)&&e.dateKey>=min&&e.dateKey<=max);
-    } catch (_) { return []; }
-  }
-  function latestDate(all) {
-    return all.map(e=>String(e.dateKey||"")).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop()||localDate();
-  }
-  function countText(n) { return String(n).padStart(2,"0"); }
-  function resizePanel() {
-    if (panel.classList.contains("hidden")) return;
-    const nav=document.getElementById("bottomNav"), bounds=panel.getBoundingClientRect();
-    const bottom=nav&&!nav.classList.contains("hidden")?nav.getBoundingClientRect().top:window.innerHeight;
-    const available=Math.max(0,Math.floor(Math.min(bottom,window.innerHeight)-bounds.top-8)); panel.style.setProperty("height",available+"px","important"); panel.style.setProperty("max-height",available+"px","important");
-  }
-  function render(force) {
-    if(panel.classList.contains("hidden")) return;
-    const raw=localStorage.getItem("as_entries")||"[]", all=records();
-    picker.max=localDate();
-    const shiftDate=(key,n)=>{const d=new Date(key+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
-    const todayWeekday=new Date(picker.max+"T12:00:00").getDay();
-    picker.min=shiftDate(picker.max,-((todayWeekday+6)%7));
-    const availableDates=[...new Set(all.map(e=>String(e.dateKey||"")).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=picker.min&&d<=picker.max))].sort();
-    if(!userSelectedDate || !availableDates.includes(picker.value)) picker.value=availableDates.at(-1)||picker.max;
-    const date=picker.value||localDate();
-    resizePanel();
-    if(!force&&raw===lastData&&date===lastSelected) return;
-    if(lastSelected!==date) reportPage=0;
-    lastData=raw; lastSelected=date;
-    const query=String(searchInput?.value||"").trim().toLowerCase();
-    const searching=Boolean(query);
-    const activeDate=date;
-    if(searching && picker.value!==activeDate) picker.value=activeDate;
-    const day=all.filter(e=>String(e.dateKey||"")===activeDate);
-    const filtered=day.filter(entry=>searchMatches(entry,query));
-    if(searchResults){
-      searchResults.classList.toggle("hidden",!searching);
-      grid.classList.toggle("hidden",searching);
-      if(searching) renderSearchRows(filtered);
-    }
-    const editHost=document.getElementById("staffLastDayEditList");
-    if(editHost){
-      const editable=day.slice().sort((a,b)=>new Date(b.timestamp||b.dateKey)-new Date(a.timestamp||a.dateKey));
-      editHost.replaceChildren();
-      if(!editable.length){
-        const empty=document.createElement("div"); empty.className="quick-report-empty"; empty.textContent="No entries for this date."; editHost.appendChild(empty);
-      } else editable.forEach((entry,index)=>{
-        const row=document.createElement("div"); row.className="staff-edit-row";
-        const text=document.createElement("span"); text.className="staff-edit-text";
-        const type=String(entry.type||"").toUpperCase();
-        text.textContent=(index+1)+". "+type+" · "+(entry.customerName||entry.agentName||"Entry");
-        const button=document.createElement("button"); button.type="button"; button.className="staff-edit-btn"; button.textContent="EDIT";
-        button.addEventListener("click",(event)=>{event.preventDefault();event.stopPropagation();if(window.asEditEntryRecord) window.asEditEntryRecord(entry.id);});
-        row.append(text,button); editHost.appendChild(row);
-      });
-    }
-    const agents=day.filter(e=>e.type==="agent");
-    const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
-    const associateEntries=agents.length-rejected;
-    const counts=[["EXECUTED ENTRY",associateEntries],["REJECT ENTRY",rejected],["TOTAL ENTRY",agents.length]];
-    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJECT ENTRY")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
-    const shortLabels=["EXE","REJ","TOT"];
-    Array.from(totals.children).forEach((el,i)=>{if(shortLabels[i])el.textContent=shortLabels[i]+" "+el.textContent.trim().split(/\s+/).pop();});
-    const nav=document.createElement("div");nav.className="report-date-nav";
-    const dateText=document.createElement("strong");dateText.textContent=date.split("-").reverse().join("-");
-    const makeDateButton=(n,label)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-label",n<0?"Previous date":"Next date");const target=availableDates[availableDates.indexOf(date)+n];button.disabled=!target||!availableDates.includes(date);button.onclick=()=>{if(!target||!availableDates.includes(date))return;userSelectedDate=true;picker.value=target;reportPage=0;render(true);};return button;};
-    nav.append(makeDateButton(-1,"PREV"),dateText,makeDateButton(1,"NEXT"));totals.append(nav);
-
-    const groups=new Map();
-    agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
-    const items=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
-    grid.replaceChildren();
-    const pageSize=window.innerHeight<=680?10:12, pages=Math.max(1,Math.ceil(items.length/pageSize));
-    reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
-    pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
-    const banks=day.filter(e=>e.type==="bank");
-    const showBank=true, showBgl=true, bglWide=(shown.length+1)%2===0;
-    const cardCount=shown.length+1+Number(showBgl);
-    grid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
-    grid.style.gridTemplateRows=bglWide?"repeat("+Math.max(1,(shown.length+1)/2)+", minmax(0, 1fr)) clamp(28px, 5dvh, 42px)":"repeat("+Math.max(1,Math.ceil(cardCount/2))+", minmax(0, 1fr))";
-    shown.forEach((item,localIndex)=>{const index=reportPage*pageSize+localIndex;
-      const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
-      const button=document.createElement("button");button.type="button";button.className="quick-report-card pearl-report"+(bad?" pearl-rejected":"");button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Open details");
-      const serial=document.createElement("span");serial.className="pearl-serial";serial.textContent=countText(index+1)+".";serial.setAttribute("aria-hidden","true");
-      const title=document.createElement("span");title.className="pearl-name";title.textContent=item.name;
-      title.style.setProperty("--associate-ink", "hsl(" + Math.round((index * 137.508) % 360) + " 88% 31%)");
-      const info=document.createElement("span");info.className="pearl-counts";
-      [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="pearl-value "+cl;v.dataset.label=({qt:"Tot.",qr:"Rej.",qe:"Exe."})[cl];v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
-      button.append(serial,title,info);button.dataset.detailName=item.name;button.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAssociateDetails(item,date);});grid.appendChild(button);
-    });
-    if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card pearl-report";const title=document.createElement("span");title.className="pearl-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="pearl-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);for(const [label,value,cl] of [["Tot.",banks.length,"qt"],["Amt.","₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2}),"qe"]]){const v=document.createElement("span");v.className="pearl-value "+cl;v.dataset.label=label;v.textContent=value;info.appendChild(v);}card.append(title,info);card.addEventListener("click",()=>openAssociateDetails({name:"BANK"},date,true));grid.appendChild(card);}
-    if(showBgl){
-      const rows=day.filter(e=>e.type==="bgl");
-      const card=document.createElement("div");card.className="quick-report-card quick-bgl-card pearl-report"+(bglWide?" bgl-wide":"");
-      const title=document.createElement("span");title.className="pearl-name";title.textContent=bglWide?"BGL":"BGL & EXP";
-      const info=document.createElement("span");info.className="pearl-counts";
-      for(const [label,key] of [["AMT","bglAmount"],["DEP","bglDeposit"],["EXP","expense"]]){
-        const cell=document.createElement("span");cell.className="pearl-value "+({AMT:"qt",DEP:"qe",EXP:"qr"})[label];cell.dataset.label=label[0]+label.slice(1).toLowerCase()+".";
-        cell.textContent="₹"+(key==="expense"?day.filter(e=>e.type==="expense").reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||0),0):rows.reduce((sum,e)=>sum+(Number(e[key])||0),0)).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
-      }
-      card.append(title,info);grid.appendChild(card);
-    }
-  }
-  function openAssociateDetails(item,date,isBank=false) {
-    const old=document.getElementById("asAssociateDetails");if(old)old.remove();
-    const host=document.createElement("section");host.id="asAssociateDetails";host.setAttribute("aria-label",item.name+" details");
-    const make=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e;};
-    const back=make("button","‹ BACK","ad-back");back.onclick=()=>host.remove();
-    const title=make("h2",item.name,"ad-title"), day=make("div",date,"ad-date"), stats=make("div","","ad-stats"), list=make("div","","ad-list"), actions=make("div","","ad-actions");
-    const edit=make("button","EDIT ENTRY"), share=make("button","SHARE REPORT");let editing=false;
-    const refresh=()=>{const rows=records().filter(e=>e.dateKey===date&&(isBank?e.type==="bank":e.type==="agent"&&String(e.agentName||"").trim().toLowerCase()===item.name.trim().toLowerCase()));const bad=rows.filter(e=>/^reject/i.test(e.status||"")).length;
-      stats.replaceChildren(...(isBank?[["TOTAL",rows.length],["AMOUNT","₹"+rows.reduce((a,e)=>a+(Number(e.amount)||0),0)]]:[["TOTAL",rows.length],["REJECT",bad],["EXECUTED",rows.length-bad]]).map(([k,v])=>make("span",k+" "+v)));
-      list.replaceChildren();const half=Math.ceil(rows.length/2);for(const part of [rows.slice(0,half),rows.slice(half)]){const col=make("div","","ad-col");part.forEach(e=>{const row=make("div","","ad-row");const name=make("span",String(rows.indexOf(e)+1).padStart(2,"0")+". "+(e.customerName||"—"),/^reject/i.test(e.status||"")?"ad-red":"ad-green");row.append(name);if(editing){const b=make("button","EDIT");b.onclick=()=>window.asEditEntryRecord?.(e.id);row.append(b);}col.append(row);});list.append(col);}
-    };
-    edit.onclick=()=>{editing=!editing;edit.textContent=editing?"CLOSE EDIT":"EDIT ENTRY";refresh();};share.onclick=()=>shareReport(item,date);actions.append(edit);if(!isBank)actions.append(share);host.append(back,title,day,stats,list,actions);document.body.append(host);const bounds=panel.getBoundingClientRect();host.style.top=bounds.top+"px";host.style.bottom=Math.max(0,innerHeight-bounds.bottom)+"px";refresh();
-    // The detail overlay observes actual edits, not a 600ms full-data poll.
-    let lastDetailRows=localStorage.getItem("as_entries")||"";
-    const watcher=new MutationObserver(()=>{if(panel.classList.contains("hidden"))closeDetail();});
-    const closeDetail=()=>{
-      watcher.disconnect();
-      window.removeEventListener("as:records-changed",updateDetail);
-      window.removeEventListener("storage",updateDetail);
-      host.remove();
-    };
-    const updateDetail=()=>{
-      if(!host.isConnected||panel.classList.contains("hidden")){closeDetail();return;}
-      const rows=localStorage.getItem("as_entries")||"";
-      if(rows===lastDetailRows)return;
-      lastDetailRows=rows;
-      refresh();
-    };
-    watcher.observe(panel,{attributes:true,attributeFilter:["class"]});
-    window.addEventListener("as:records-changed",updateDetail);
-    window.addEventListener("storage",updateDetail);
-    back.onclick=closeDetail;
-  }
-  async function shareReport(item,date) {
-    if (typeof window.shareQuickAssociateReport !== "function") {
-      alert("Report is loading. Please refresh the app and try again.");
-      return;
-    }
-    await window.shareQuickAssociateReport(item.name, date);
-  }
-  document.addEventListener("click",e=>{const card=e.target.closest?.("#quickReportGrid .quick-report-card:not(.quick-bgl-card)");if(!card)return;e.preventDefault();e.stopImmediatePropagation();openAssociateDetails({name:card.dataset.detailName||"BANK"},picker.value,card.classList.contains("quick-bank-card"));},true);
-  picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
-  searchInput?.addEventListener("input",()=>render(true));
-  prev.addEventListener("click",()=>{reportPage=Math.max(0,reportPage-1);render(true);}); next.addEventListener("click",()=>{reportPage++;render(true);});
-  // Match index.html: avoid blocking navigation with a forced full cloud reload.
-  let reportPaintQueued=false, reportPaintNeedsForce=false;
-  const queueReportPaint=(force=true)=>{
-    if(panel.classList.contains("hidden"))return;
-    reportPaintNeedsForce=reportPaintNeedsForce||force;
-    if(reportPaintQueued)return;
-    reportPaintQueued=true;
-    requestAnimationFrame(()=>window.setTimeout(()=>{
-      reportPaintQueued=false;
-      const shouldForce=reportPaintNeedsForce;
-      reportPaintNeedsForce=false;
-      if(!document.hidden&&!panel.classList.contains("hidden"))render(shouldForce);
-    },0));
-  };
-  new MutationObserver(()=>queueReportPaint(true)).observe(panel,{attributes:true,attributeFilter:["class"]});
-  window.addEventListener("as:records-changed",()=>queueReportPaint(true));
-  window.addEventListener("resize",()=>queueReportPaint(true));
-  window.setInterval(()=>{if(!document.hidden&&!panel.classList.contains("hidden"))queueReportPaint(false);},15000);
-})();
-</script>
-<script>
-(function () {
-  "use strict";
-  const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
-  let mode="",token=0;
-  const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
-  function fit(){
-    if(panel.classList.contains("hidden"))return;
-    const nav=document.getElementById("bottomNav"),main=document.getElementById("mainApp");
-    if(!nav||!main)return;
-    if(main.scrollTop)main.scrollTop=0;
-    const top=panel.getBoundingClientRect().top,bottom=Math.min(nav.getBoundingClientRect().top-4,main.getBoundingClientRect().bottom-(parseFloat(getComputedStyle(main).paddingBottom)||0));
-    const h=Math.floor(bottom-top);
-    if(h>0){panel.style.setProperty("height",h+"px","important");panel.style.setProperty("max-height",h+"px","important");panel.style.setProperty("--settings-tile-height",Math.max(30,Math.min(44,Math.floor((h-300)/4)))+"px");}
-  }
-  function draw(theme,title,rows,note="",action=null){
-    detail.dataset.theme=theme;panel.querySelectorAll("[data-staff-setting]").forEach(b=>{const active=b.dataset.staffSetting===mode;b.classList.toggle("ci-selected",active);b.setAttribute("aria-pressed",String(active));});const heading=document.createElement("h3");heading.className="ci-title";heading.textContent=title;
-    const grid=document.createElement("div");grid.className="ci-grid";
-    for(const [label,value,wide] of rows){const cell=document.createElement("div");cell.className="ci-cell"+(wide?" ci-wide":"");const a=document.createElement("small"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value??"—");if(["Internet","Supabase","Sync status"].includes(label)){const v=String(value).toUpperCase();b.dataset.live=["ONLINE","REACHABLE","API REACHABLE","UP TO DATE","SYNCED"].includes(v)?"good":["OFFLINE","SYNC FAILED","FAILED","CHECK FAILED"].includes(v)?"bad":"wait";b.textContent="● "+b.textContent;}cell.append(a,b);if(label==="Last confirmed sync"){const age=document.createElement("small");age.className="ci-age";cell.append(age);}grid.append(cell);}
-    detail.replaceChildren(heading,grid);
-    if(note){const p=document.createElement("p");p.className="ci-note";p.textContent=note;detail.append(p);}
-    if(action){const b=document.createElement("button");b.type="button";b.className="ci-action";b.textContent=action[0];b.onclick=action[1];detail.append(b);}
-    detail.classList.remove("hidden");updateAge();requestAnimationFrame(fit);
-  }
-  function profile(){let p={};try{p=JSON.parse(localStorage.getItem("as_current_staff")||"{}")||{}}catch{}draw("profile","◆ STAFF IDENTITY",[["Name",p.name],["Role",p.role],["Bank",p.bankName||p.bank,true],["Branch",p.branchName||p.branch],["Mobile",p.mobileNumber],["Staff ID",p.customId||p.id,true]]);}
-  function updateAge(){const el=detail.querySelector(".ci-age");if(!el)return;const raw=el.closest(".ci-cell")?.querySelector("strong")?.textContent;const m=raw?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);if(!m){el.textContent="";return}const date=new Date(+m[3],+m[2]-1,+m[1],(+m[4]%12)+(m[7].toUpperCase()==="PM"?12:0),+m[5],+m[6]);const n=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));el.textContent=n<1?"Just now":n<60?n+" min ago":Math.floor(n/60)+" hr ago";}
-  let healthBusy=false;
-  function renderSyncHealth(s){
-    const note=[s.reason,s.legacyUnknown?"Earlier pending work will be verified on retry.":"",s.heldBgl?String(s.heldBgl)+" earlier BGL photo(s) kept on this device; no upload scheduled.":"",...(s.details||[])].filter(Boolean).join("\n");
-    draw("health","◆ SYNC STATUS",[["Synced entries",document.getElementById("syncedCount")?.textContent||"—"],["Sync status",s.label],["Pending entry",s.entries],["Pending payment",s.legacyUnknown?"Check pending":s.payments],["Pending BGL",s.bgl??"Unknown"],["Last confirmed sync",s.last||"Not recorded",true]],note||"Pending records remain saved on this device.",[s.hasWork||s.reason?"RETRY SYNC":"SYNC NOW",retrySyncHealth]);
-  }
-  async function retrySyncHealth(){
-    if(healthBusy)return;healthBusy=true;
-    draw("health","◆ SYNC STATUS",[["Sync status","SYNCING"]],"Checking Entry, Payment and BGL photo queue…");
-    try{await window.asSettingsSync();const s=await window.asSyncSummary();if(mode==="health")renderSyncHealth(s);}
-    catch(e){if(mode==="health"){const s=await window.asSyncSummary();renderSyncHealth({...s,reason:s.reason||String(e.message||"Sync could not complete")});}}
-    finally{healthBusy=false;}
-  }
-  setInterval(()=>{if(mode==="health"&&!panel.classList.contains("hidden"))updateAge()},30000);
-  window.addEventListener("as:sync-status",e=>{if(mode==="health"&&!healthBusy&&!panel.classList.contains("hidden"))renderSyncHealth(e.detail);});
-  async function health(){
-    const t=++token;healthBusy=true;
-    draw("health","◆ SYNC STATUS",[["Sync status","Checking…"]]);
-    try{const s=await window.asSyncSummary();if(t===token&&mode==="health")renderSyncHealth(s);}
-    catch{if(t===token&&mode==="health")draw("health","◆ SYNC STATUS",[["Sync status","NOT VERIFIED"]],"Unable to verify cloud status.",["RETRY",retrySyncHealth]);}
-    finally{healthBusy=false;}
-  }
-  async function apphealth(){const t=++token;draw("apphealth","◆ DB & APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ DB & APP HEALTH",[["Database provider","SUPABASE"],["App version",s.version],["API response",s.ms],["Database",s.db],["DB permission",s.permission],["Local data",s.cache],["App storage",s.storage],["Page load",s.load],["API errors (last 20)",s.errors],["App status",s.status]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
-  async function connection(){
-    const request=++token;draw("connection","◆ CONNECTION",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase","CHECKING…"]],"Checking connection status…");
-    try{
-      const c=await window.asConnectionInfo();if(request!==token||mode!=="connection")return;
-      draw("connection","◆ CONNECTION",[["Internet",c.internet],["Supabase",c.supabase],["Google Drive",c.drive,true],["Telegram",c.telegram,true],["Google Sheets",c.sheets,true],["Background Sync",c.background,true]],"Configured ≠ delivery verified. Drive, Telegram and Sheets are not live-tested here.",["CHECK CONNECTION",connection]);
-    }catch(e){if(request===token&&mode==="connection")draw("connection","◆ CONNECTION",[["Status","CHECK FAILED"]],"Connection verification unavailable.",["CHECK AGAIN",connection]);}
-  }
-  async function noticeBoard(){
-    const request=++token;draw("notice","◆ NOTICE BOARD",[],"Checking Staff notices…");
-    try{
-      const result=await window.asNoticeBoard();if(request!==token||mode!=="notice")return;
-      const fmt=value=>{const date=new Date(value||"");return Number.isFinite(+date)?date.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"}):"";
-      };
-      const rows=result.rows.map(n=>[n.title+(n.createdAt?" · "+fmt(n.createdAt):""),n.message,true]);
-      const note=result.live?(rows.length?"Notices published by Admin.":"No active notices."):result.available?"Offline copy · Last checked "+fmt(result.verifiedAt):"No verified notices on this device. Connect to the internet to check.";
-      draw("notice","◆ NOTICE BOARD",rows,note,!result.live?["CHECK AGAIN",noticeBoard]:null);
-    }catch(e){if(request===token&&mode==="notice")draw("notice","◆ NOTICE BOARD",[],"Notice check unavailable.",["CHECK AGAIN",noticeBoard]);}
-  }
-  function security(note=""){draw("security","◆ SECURE ACCESS",[["Session",localStorage.getItem("as_current_staff")?"Signed in":"Signed out"],["PIN","Personal · 4 digits"]],note||"Change your own PIN securely. Admin can still reset it if forgotten.",["CHANGE PIN",changePin]);}
-  function changePin(){
-    draw("security","◆ CHANGE PIN",[],"Current PIN is required. Keep your new PIN private.");
-    detail.querySelector(".ci-grid")?.remove();
-    const form=document.createElement("form");form.autocomplete="off";form.style.cssText="display:grid;gap:7px;margin-top:7px;";
-    const input=(label,autocomplete)=>{
-      const row=document.createElement("label");row.style.cssText="display:grid;grid-template-columns:minmax(88px,1fr) minmax(0,1fr);align-items:center;gap:6px;font-size:11px;font-weight:800;color:#334155;";
-      const title=document.createElement("span");title.textContent=label;
-      const field=document.createElement("input");
-      field.type="password";field.inputMode="numeric";field.autocomplete=autocomplete;field.maxLength=4;field.minLength=4;field.pattern="[0-9]{4}";field.required=true;field.setAttribute("aria-label",label);
-      field.style.cssText="height:34px;width:100%;min-width:0;text-align:center;letter-spacing:.35em;border-radius:8px;font-size:16px;background:#fff;color:#1e293b;box-sizing:border-box;";
-      field.addEventListener("input",()=>{field.value=field.value.replace(/[^0-9]/g,"").slice(0,4);});
-      row.append(title,field);form.append(row);return field;
-    };
-    const oldPin=input("CURRENT PIN","current-password"),newPin=input("NEW PIN","new-password"),confirmPin=input("CONFIRM PIN","new-password");
-    const status=document.createElement("p");status.className="ci-note";status.setAttribute("role","status");status.setAttribute("aria-live","polite");form.append(status);
-    const actions=document.createElement("div");actions.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:7px;";
-    const cancel=document.createElement("button");cancel.type="button";cancel.className="ci-action";cancel.textContent="CANCEL";cancel.style.background="#64748b";cancel.onclick=()=>security();
-    const save=document.createElement("button");save.type="submit";save.className="ci-action";save.textContent="SAVE PIN";
-    actions.append(cancel,save);form.append(actions);detail.append(form);
-    form.addEventListener("submit",async ev=>{
-      ev.preventDefault();if(save.disabled)return;
-      if(!navigator.onLine){status.textContent="Connect to the internet first.";status.style.color="#b42318";return;}
-      if(newPin.value!==confirmPin.value){status.textContent="New PIN and confirmation do not match.";status.style.color="#b42318";confirmPin.value="";confirmPin.focus();return;}
-      if(oldPin.value===newPin.value){status.textContent="Choose a different new PIN.";status.style.color="#b42318";return;}
-      const oldValue=oldPin.value,newValue=newPin.value,confirmation=confirmPin.value;
-      oldPin.value=newPin.value=confirmPin.value="";save.disabled=cancel.disabled=true;save.textContent="SAVING…";status.textContent="Verifying securely…";status.style.color="#345674";
-      try{const result=await window.asChangeOwnPin(oldValue,newValue,confirmation);if(form.isConnected&&mode==="security")security(result.message||"PIN changed successfully.");}
-      catch(err){if(form.isConnected){status.textContent=String(err?.message||"PIN change could not be confirmed.");status.style.color="#b42318";save.disabled=cancel.disabled=false;save.textContent="SAVE PIN";}}
-    });
-    if(!navigator.onLine){status.textContent="Connect to the internet to change PIN.";status.style.color="#b42318";}
-    requestAnimationFrame(fit);
-  }
-  document.addEventListener("click",e=>{const nav=e.target.closest?.("#bottomNav [data-tab]");if(nav){token++;mode="";if(nav.dataset.tab==="settings"){mode="profile";profile();requestAnimationFrame(fit)}return}const b=e.target.closest?.("#staffSettingsPanel [data-staff-setting]");if(!b)return;token++;mode=b.dataset.staffSetting;if(mode==="profile")profile();else if(mode==="health")health();else if(mode==="security")security();else if(mode==="apphealth")apphealth();else if(mode==="connection")connection();else if(mode==="notice")noticeBoard();else if(mode==="logout"){window.asStaffLogout?.();}});
-  window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);
-  ["online","offline"].forEach(x=>window.addEventListener(x,()=>{if(mode==="health"&&!panel.classList.contains("hidden"))health();if(mode==="connection"&&!panel.classList.contains("hidden"))connection();if(navigator.onLine&&mode==="notice"&&!panel.classList.contains("hidden"))noticeBoard()}));
-  profile();
-
-})();
-</script>
+<script src="staff-report-ui.js?v=2.2.48"></script>
+<script src="staff-settings-ui.js?v=2.2.48"></script>
 <script>
 (function(){
   const refresh=document.getElementById("adminHeaderRefresh");
