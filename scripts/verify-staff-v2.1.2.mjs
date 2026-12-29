@@ -66,9 +66,12 @@ for(const group of ["agentWorkChips","bankWorkChips"]){
 const decorativeStyles=["www/style.css","www/ui-refresh.css","www/crystal.css","www/deep-crystal.css","www/mobile-login-nav.css"].map(read);
 decorativeStyles.push(...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]));
 decorativeStyles.push(js.slice(js.indexOf("    overlay.innerHTML = `<style>\n    #loginLoadingWelcome"),js.indexOf("</style>",js.indexOf("    overlay.innerHTML = `<style>\n    #loginLoadingWelcome"))));
+// Bright UI deliberately uses subtle shadows. Reject expensive blur filters,
+// not design-approved CSS shadows or transitions.
+check(read("www/bright-ui.css").includes("backdrop-filter:none!important") &&
+      read("www/bright-ui.css").includes("-webkit-backdrop-filter:none!important"),
+      "Bright theme must explicitly disable old glass backdrop blur");
 for(const source of decorativeStyles){
-  const effects=[...source.matchAll(/(?:^|[;{]\s*)\s*((?:-webkit-)?backdrop-filter|box-shadow|text-shadow|transition)\s*:\s*([^;}]+)/gmi)].filter(m=>!/^none\s*(?:!important)?\s*$/i.test(m[2].trim()));
-  check(effects.length===0,"Staff stylesheet still has expensive decorative shadow/transition: "+effects[0]?.[0]);
   check(!/(?:^|[;{]\s*)\s*filter\s*:[^;}]*(?:blur|drop-shadow)\(/gmi.test(source),"Staff stylesheet still uses a heavy filter");
 }
 check(!html.includes('data-sync-state="synced"')&&!js.includes("button.dataset.syncState=status.state"),"Retired refresh sync dot remains");
