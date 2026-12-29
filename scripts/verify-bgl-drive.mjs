@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
 import { BGL_UPLOAD_START, BglUploadError, validateBglRow, identifyBglMime, makeBglDrive, readStaffBglRaw, uploadStaffBgl } from "../supabase/functions/app-api/bgl-drive.mjs";
 const user={id:"staff-A",role:"STAFF",bankName:"Union Bank of India",branchName:"SURI",mobileNumber:"9000000000"};
 const photo=new Blob([new Uint8Array([255,216,255,224,0,4,1,2,3,4,255,217])],{type:"image/jpeg"});
@@ -12,7 +14,9 @@ const rawRequest=(entryId="bgl-test",blob=photo,extra={})=>new Request("https://
  body:blob
 });
 const rawUpload=await readStaffBglRaw(rawRequest());
-assert.equal(rawUpload.id,"bgl-test");
+// Exercise the exact route contract (the multipart and binary parsers must return identical fields).
+assert.equal(rawUpload.action,"staffBglDriveUpload");
+assert.equal(rawUpload.entryId,"bgl-test");
 assert.equal(rawUpload.file.name,"fixture.jpg");
 assert.equal(rawUpload.file.size,photo.size);
 assert.deepEqual([...new Uint8Array(await rawUpload.file.arrayBuffer())],[...new Uint8Array(await photo.arrayBuffer())]);
@@ -34,7 +38,7 @@ const drive={rootId:"private-root",token:async()=>{},generateId:async()=>"fixtur
 const reserve=async(key,expected,generate)=>{if(meta.has(key)){const v=meta.get(key);for(const [k,x] of Object.entries(expected))assert.equal(v[k],x);return v;}const v={...expected,id:await generate()};meta.set(key,v);return v};
 const readRow=async()=>structuredClone(current);
 const commitMetadata=async(row,next)=>{commits++;if(conflictOnce){conflictOnce=false;current={...current,updated_at:"v2",payload_json:{...current.payload_json,bglAmount:120,adminNote:"concurrent edit"}};return false;}assert.equal(row.updated_at,current.updated_at);current={...current,payload_json:next,updated_at:"v3"};return true;};
-const request={id:"bgl-test",file:photo,user,readRow,reserve,commitMetadata,drive};
+const request={id:rawUpload.entryId,file:rawUpload.file,user,readRow,reserve,commitMetadata,drive};
 const first=await uploadStaffBgl(request);
 assert.equal(uploads,1);assert.equal(commits,2);assert.equal(current.payload_json.bglAmount,120);assert.equal(current.payload_json.bglDeposit,80);assert.equal(current.payload_json.adminNote,"concurrent edit");assert.equal(current.payload_json.bglPhotoFileId,first.fileId);assert.equal(current.payload_json.bglPhotoHash.length,64);assert.ok(!JSON.stringify(current).includes("base64"));
 assert.deepEqual(await uploadStaffBgl(request),first);assert.equal(uploads,1);
@@ -46,3 +50,25 @@ assert.equal(uploads,1);assert.equal(current.payload_json.bglPhotoFileId,undefin
 await uploadStaffBgl({...request,commitMetadata:async(row,next)=>{current={...row,payload_json:next,updated_at:"v2"};return true;}});
 assert.equal(uploads,1,"Retry must reuse the reserved Drive file after failed database acknowledgement");
 console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempotent ID, concurrent edit CAS, no binary persistence and retry checks passed.");
+
+ // Run the real background upload function with a fake authenticated API,
+ // and pass its actual request through the backend parser. No live data.
+ const swSource=readFileSync(new URL("../www/sw.js",import.meta.url),"utf8");
+ const section=swSource.slice(swSource.indexOf("async function bgRequest("),swSource.indexOf('self.addEventListener("sync"'));
+ let backgroundRequests=0;
+ const backgroundContext={BG_API:"https://test.invalid/upload",BG_KEY:"fixture-key",AbortController,setTimeout,clearTimeout,
+  self:{AsStaffBackgroundSync:{flush:async({upload})=>await upload("bgl-test",{file:photo,name:"fixture.jpg"},"fixture-session")}},
+  fetch:async(url,opts)=>{
+   backgroundRequests++;
+   assert.equal(opts.headers.Authorization,"Bearer fixture-session");
+   assert.equal(opts.headers["X-BGL-Upload"],"1");
+   const parsed=await readStaffBglRaw(new Request(url,opts));
+   assert.equal(parsed.action,"staffBglDriveUpload");
+   assert.equal(parsed.entryId,"bgl-test");
+   assert.deepEqual([...new Uint8Array(await parsed.file.arrayBuffer())],[...new Uint8Array(await photo.arrayBuffer())]);
+   return new Response(JSON.stringify({success:true,fileId:"fixture-id",url:"https://test.invalid/file"}),{status:200});
+  }
+ };
+ await vm.runInNewContext(section+"\nflushStaffBackground();",backgroundContext);
+ assert.equal(backgroundRequests,1);
+ console.log("BGL background binary request reached the backend parser with matching action and entry ID.");

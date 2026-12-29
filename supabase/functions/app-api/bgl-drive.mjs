@@ -123,7 +123,7 @@ export async function readStaffBglRaw(req){
  if(total<1)rejectRaw("BGL photo body missing");
  const bytes=new Uint8Array(total);let offset=0;
  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
- return {id,file:{name:safeName(name)||"BGL-slip",size:total,
+ return {action:"staffBglDriveUpload",entryId:id,file:{name:safeName(name)||"BGL-slip",size:total,
   arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};
 }
 

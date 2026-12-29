@@ -1,6 +1,6 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.50-auto-update";
-importScripts("./background-sync.js?v=2.2.50");
-const VERSIONED = ["./background-sync.js?v=2.2.50","./update-gate.js?v=2.2.50","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.50","./script.js?v=2.2.50","./entry-scroll-fit.js?v=2.2.50","./bright-ui.css?v=2.2.50","./staff-legacy-layout.css?v=2.2.50","./staff-report-ui.js?v=2.2.50","./staff-settings-ui.js?v=2.2.50"];
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.51-auto-update";
+importScripts("./background-sync.js?v=2.2.51");
+const VERSIONED = ["./background-sync.js?v=2.2.51","./update-gate.js?v=2.2.51","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.51","./script.js?v=2.2.51","./entry-scroll-fit.js?v=2.2.51","./bright-ui.css?v=2.2.51","./staff-legacy-layout.css?v=2.2.51","./staff-report-ui.js?v=2.2.51","./staff-settings-ui.js?v=2.2.51"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -91,10 +91,10 @@ self.addEventListener('fetch', (event) => {
 /* One-shot browser-managed background retry; no direct DB access. */
 const BG_API="https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api";
 const BG_KEY="sb_publishable_b9YLHw8mtMsks_2RMGtTZQ_dRTCZKuY";
-async function bgRequest(token,body,jsonBody,timeout=25000){
+async function bgRequest(token,body,jsonBody,timeout=25000,extraHeaders={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
   try{
-    const response=await fetch(BG_API,{method:"POST",headers:{Authorization:"Bearer "+token,apikey:BG_KEY,...(jsonBody?{"Content-Type":"application/json"}:{})},body:jsonBody?JSON.stringify(body):body,cache:"no-store",signal:controller.signal});
+    const response=await fetch(BG_API,{method:"POST",headers:{Authorization:"Bearer "+token,apikey:BG_KEY,...(jsonBody?{"Content-Type":"application/json"}:{}),...extraHeaders},body:jsonBody?JSON.stringify(body):body,cache:"no-store",signal:controller.signal});
     let data;try{data=await response.json();}catch{}
     if(!response.ok||data?.success!==true){const error=Error("Background sync not confirmed");error.status=response.status;throw error;}
     return data;
@@ -115,8 +115,12 @@ async function flushStaffBackground(){
     send:(batch,token)=>bgRequest(token,{action:"sync",data:{version:3,syncedAt:new Date().toISOString(),...batch}},true,15000),
     getSlip:readBackgroundSlip,
     upload:async(id,slip,token)=>{
-      const form=new FormData();form.append("action","staffBglDriveUpload");form.append("entryId",String(id));form.append("file",slip.file,String(slip.name||"BGL-slip"));
-      const result=await bgRequest(token,form,false,25000);
+      // Same authenticated raw binary protocol as foreground BGL uploads.
+      const result=await bgRequest(token,slip.file,false,120000,{
+        "Content-Type":"application/octet-stream","X-BGL-Upload":"1",
+        "X-BGL-Entry-ID":encodeURIComponent(String(id)),
+        "X-BGL-File-Name":encodeURIComponent(String(slip.name||"BGL-slip").slice(0,160))
+      });
       if(!result.fileId||!result.url)throw Error("BGL receipt unverified");
       // Leave the original blob and local entry for the foreground's existing
       // verified receipt path. Server file reservations prevent duplicates.
