@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.40"></script>
+<script src="update-gate.js?v=2.2.41"></script>
 <style id="staff-sync-detail-note">
 #staffSettingsDetail .ci-note{white-space:pre-line}
 </style>
@@ -435,7 +435,7 @@ html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-he
 html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header.app-header #headerBranch{width:auto!important;max-width:100%!important;text-overflow:clip!important;font-size:var(--v93-branch-size,8px)!important}
 </style><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.40";
+ const version="V2.2.41";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -766,10 +766,10 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-setting
 }
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel .staff-settings-card>strong{font:900 clamp(8px,2.8cqw,11px)/1.02 Arial,sans-serif!important}
 html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel #staffSettingsDetail:not(.hidden){
-  padding:5px!important;margin:0 2px 0!important;border-radius:12px!important;line-height:1.12!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+  padding:4px!important;margin:0 2px 0!important;border-radius:12px!important;line-height:1.12!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
 }
 #staffSettingsDetail .ci-title{font-size:clamp(10px,2.75cqw,13px)!important;margin:0 0 3px!important;letter-spacing:.02em!important}
-#staffSettingsDetail .ci-grid{gap:3px!important}
+#staffSettingsDetail .ci-grid{gap:2px!important}
 #staffSettingsDetail .ci-cell{padding:3px 5px!important;border-radius:6px!important;line-height:1.1!important}
 #staffSettingsDetail .ci-cell small{font-size:clamp(7px,2.15cqw,8.5px)!important;line-height:1.12!important}
 #staffSettingsDetail .ci-cell strong{font-size:clamp(9px,2.55cqw,12px)!important;line-height:1.1!important}
@@ -1255,12 +1255,12 @@ html body #mainApp#mainApp #staffSettingsPanel#staffSettingsPanel #staffSettings
 </script>
 
 
-<script src="background-sync.js?v=2.2.40"></script>
-<script src="script.js?v=2.2.40"></script>
+<script src="background-sync.js?v=2.2.41"></script>
+<script src="script.js?v=2.2.41"></script>
 <script src="entry-scroll-fit.js?v=2.2.27"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.40-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.41-auto-update').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 <script>
