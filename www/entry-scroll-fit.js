@@ -8,6 +8,14 @@
   const style = document.createElement("style");
   style.textContent = `
   @media(max-width:700px){
+    html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker:has(~ .entry-form:not(.hidden)) .entry-type-card{
+      min-height:40px!important;height:40px!important;flex-direction:row!important;gap:3px!important;padding:2px!important;
+    }
+    html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon{width:22px!important;height:22px!important;flex:0 0 22px!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon svg{width:16px!important;height:16px!important}
+    html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-name{font-size:11px!important}
+    html:not(.entry-keyboard-open) body #mainApp#mainApp:has(#tabEntry:not(.hidden)){overflow-y:hidden!important}
+
     html body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden){
       min-height:0!important;height:auto!important;padding:8px!important;gap:5px!important;
     }
@@ -101,5 +109,11 @@
   window.visualViewport?.addEventListener("scroll", schedule);
   document.addEventListener("focusin", schedule);
   document.addEventListener("focusout", schedule);
+  entry.querySelectorAll('input:not([type="file"]):not([type="hidden"]):not([type="date"])').forEach(input=>{
+    input.setAttribute("enterkeyhint","done");
+    input.addEventListener("keydown",event=>{
+      if(event.key==="Enter"&&!event.isComposing){event.preventDefault();input.blur();schedule();}
+    });
+  });
   schedule();
 })();
