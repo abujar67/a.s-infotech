@@ -113,7 +113,7 @@ check(js.includes("deleteBglQueueItem(item.id)") && js.includes('result.success 
 check(!js.includes("desk-period-tab") && !js.includes("deskDateMode"), "Desk period handlers must be removed");
 check(js.includes("const weeklyTotals =") && js.includes("class=\"payment-weekly-total\""), "Weekly fixed total missing");
 check(html.includes("grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,4fr)!important")&&html.includes("min-width:max-content!important"),"Report date navigator has incorrect tracks");
-check(html.includes("payment-weekly-fixed-footer-v224") && staff.includes("payment-weekly-fixed-footer-v224"), "Fixed total layout missing");
+check(layoutCss.includes("#paymentHistoryList") && layoutCss.includes(".payment-weekly-total") && staff.includes("payment-total-table"), "Fixed total layout missing");
 check(js.includes("snapshot?.entries") && js.includes("snapshot?.payments"),
       "Desk snapshot optimization missing");
 check(js.includes("staffSession ? 30000 : 60000"), "Staff refresh throttling missing");
@@ -353,7 +353,7 @@ const manifest=JSON.parse(read("www/manifest.json"));
 check(manifest.start_url==="./index.html"&&manifest.scope==="./"&&manifest.display==="standalone","Installed app identity changed");
 check(manifest.icons.every(icon=>icon.src.includes("?v=2.2.8")),"Manifest icon refresh version missing");
 check(sw.includes("./staff.html")&&sw.includes("manifest.json?v=2.2.8"),"Offline shell/manifest not cached");
-check(html.includes('payment-weekly-column-alignment-v226')&&html.includes('payment-weekly-column-sync-v226'),"Pinned weekly payment total alignment missing");
+check(layoutCss.includes(".payment-total-table") && layoutCss.includes("table-layout:fixed!important")&&html.includes('payment-weekly-column-sync-v226'),"Pinned weekly payment total alignment missing");
 check(html.includes('const shortLabels=["EXE","REJ","TOT"]')&&html.includes("reportEntryDateKey(e)"),"Report labels/date normalization differ");
 const gate=read("www/update-gate.js");
 check(gate.includes('next.searchParams.set("appv"')&&gate.includes('worker.addEventListener("statechange"')&&gate.includes('put("as_staff_update_preserve_pending_v1","1")')&&!html.includes('data-staff-setting="update"')&&gate.includes("setInterval(()=>tick(),15000)"),"Safe installed-app refresh missing");
@@ -389,7 +389,7 @@ const openingRows=historyFn([{...historyAssociate,entries:[{dateKey:"2027-01-02"
 ],{start:"2027-01-04",end:"2027-01-10"},{before:"2027-01-01"});
 check(openingRows[0].previous===400&&openingRows[0].amount===250&&openingRows[0].paid===150&&openingRows[0].due===500,"Opening due / carry / weekly payment calculation incorrect");
 check(js.includes('weeklyPaymentValueCell(weeklyTotals.previous,"previous")')&&js.includes('colspan="8"')&&js.includes('>Exe</th>')&&js.includes('>Rej</th>')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Eight-column history or totals missing");
-check(html.includes('if(headers.length!==8||cells.length!==8)return;')&&html.includes('payment-eight-column-v2230')&&html.includes('asFitWeeklyPaymentCell'),"Eight-column alignment or small screen fitting missing");
+check(html.includes('if(headers.length!==8||cells.length!==8)return;')&&layoutCss.includes(".payment-data-table") && layoutCss.includes(".payment-total-table")&&html.includes('asFitWeeklyPaymentCell'),"Eight-column alignment or small screen fitting missing");
 
 
 // Count-only activity is visible; truly all-zero rows are hidden.
@@ -430,7 +430,7 @@ check(cardText().includes("Total: 01 &bull; EXE: 01 &bull; REJ: 00")&&cardText()
 currentSnapshot={...currentSnapshot,dueAmount:100};currentPayments=[...currentPayments.slice(0,1),historyPayment("2027-01-04","payment",550,{bankName:"Fixture Bank",branchName:"Fixture Branch"})];
 scopedSnapshotFn();
 check(cardText().includes("Total Due: ₹400 − ₹300 = ₹100")&&amountField.value==="100","Older due settlement must subtract from opening balance");
-check(card.innerHTML.includes("color:#ff1738!important")&&card.innerHTML.includes("color:#159447!important")&&card.innerHTML.includes("color:#1672e8!important")&&card.innerHTML.includes("color:#000000!important")&&html.includes("payment-selected-week-centered-v2232"),"Snapshot color or centered layout missing");
+check(card.innerHTML.includes("color:#ff1738!important")&&card.innerHTML.includes("color:#159447!important")&&card.innerHTML.includes("color:#1672e8!important")&&card.innerHTML.includes("color:#000000!important")&&layoutCss.includes("#payAgentSnapshot:not(.hidden)>.weekly-snapshot-line"),"Snapshot color or centered layout missing");
 
 
 const colorCell=vm.runInNewContext(extract("weeklyPaymentValueCell")+"\nweeklyPaymentValueCell;",{formatMoney:n=>"₹"+n});
@@ -754,7 +754,7 @@ const lastLabel=vm.runInNewContext(extract("verifiedSyncLabel")+"\nverifiedSyncL
 check(lastLabel("",new Date("2026-12-28T16:30:00Z"))==="—"&&lastLabel("2026-12-28T16:30:00Z",new Date("2026-12-28T16:31:00Z"))==="22:00","Last Sync time or unknown display wrong");
 check(lastLabel("2026-12-27T16:30:00Z",new Date("2026-12-28T16:31:00Z"))==="27/12","Earlier day Last Sync timestamp ambiguous");
 check(js.includes("if(confirmedRequest)recordConfirmedStaffSync(currentUser)")&&js.includes("recordConfirmedStaffSync(uploadProfile)")&&js.includes("verifiedAt:date.toISOString()"),"Empty sync or unverified photo can alter Last Sync");
-check(html.includes('id="entryPositiveMessage"')&&html.includes("EVERY ENTRY COUNTS")&&html.includes("compact-entry-status-v2237")&&!js.includes('getElementById("syncNowBtn")'),"Entry footer duplicate sync or encouragement missing");
+check(html.includes('id="entryPositiveMessage"')&&html.includes("EVERY ENTRY COUNTS")&&layoutCss.includes("#entryPositiveMessage")&&!js.includes('getElementById("syncNowBtn")'),"Entry footer duplicate sync or encouragement missing");
 
 
 // Notice visibility is exact branch/bank; Staff are read-only and cache per account.
