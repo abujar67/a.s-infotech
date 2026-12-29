@@ -388,8 +388,8 @@ const openingRows=historyFn([{...historyAssociate,entries:[{dateKey:"2027-01-02"
  historyPayment("2027-01-04","payment",150,{bankName:"Fixture Bank",branchName:"Fixture Branch"})
 ],{start:"2027-01-04",end:"2027-01-10"},{before:"2027-01-01"});
 check(openingRows[0].previous===400&&openingRows[0].amount===250&&openingRows[0].paid===150&&openingRows[0].due===500,"Opening due / carry / weekly payment calculation incorrect");
-check(js.includes('weeklyPaymentValueCell(weeklyTotals.previous,"previous")')&&js.includes('colspan="8"')&&js.includes('>Exe</th>')&&js.includes('>Rej</th>')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Eight-column history or totals missing");
-check(html.includes('if(headers.length!==8||cells.length!==8)return;')&&layoutCss.includes(".payment-data-table") && layoutCss.includes(".payment-total-table")&&html.includes('asFitWeeklyPaymentCell'),"Eight-column alignment or small screen fitting missing");
+check(js.includes('weeklyPaymentValueCell(weeklyTotals.previous,"previous")')&&js.includes('colspan="9"')&&js.includes('>Exe</th>')&&js.includes('>Rej</th>')&&js.includes('>P.Due</th>')&&js.includes('>T.Due</th>'),"Eight-column history or totals missing");
+check(html.includes('if(headers.length!==9||cells.length!==9)return;')&&layoutCss.includes(".payment-data-table") && layoutCss.includes(".payment-total-table")&&html.includes('asFitWeeklyPaymentCell'),"Eight-column alignment or small screen fitting missing");
 
 
 // Count-only activity is visible; truly all-zero rows are hidden.
