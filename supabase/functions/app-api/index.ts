@@ -713,6 +713,7 @@ async function main(req:Request){
     if(action==="staffBglDriveUpload"){
       if(!multipart||req.method!=="POST")return json({success:false,message:"BGL upload requires multipart POST."},400);
       if(admin||user.role!=="STAFF")return json({success:false,message:"Staff BGL upload access required."},403);
+      let stage="FORM_PARSE";
       try{
         const length=Number(req.headers.get("content-length")||0);
         if(length>6*1024*1024)return json({success:false,message:"BGL file exceeds 5 MB."},413);
@@ -721,33 +722,38 @@ async function main(req:Request){
         const id=String(form.get("entryId")||"");
         const file=form.get("file");
         const readRow=async (id:string)=>{
+          stage="DATABASE_READ";
           const {data,error}=await db.from("app_records").select("record_id,staff_id,bank_name,branch_name,record_type,payload_json,created_at,updated_at").eq("collection","entries").eq("record_id",id).maybeSingle();
           if(error)throw error;return data;
         };
         // Stable private Drive IDs are reserved using an existing unique server-
         // only metadata key. Concurrent requests converge before any file creation.
         const reserve=async(key:string,expected:any,generate:()=>Promise<string>)=>{
-          const read=async()=>{const {data,error}=await db.from("app_meta").select("meta_value").eq("meta_key",key).maybeSingle();if(error)throw error;return data?.meta_value;};
+          const read=async()=>{stage="RESERVATION_READ";const {data,error}=await db.from("app_meta").select("meta_value").eq("meta_key",key).maybeSingle();if(error)throw error;return data?.meta_value;};
           const verify=(v:any)=>{if(!v||!v.id||!Object.entries(expected).every(([k,x])=>v[k]===x))throw new BglUploadError("BGL reservation differs from the saved slip. Contact Admin.",409);return v;};
           const existing=await read();if(existing)return verify(existing);
+          stage="RESERVATION_ID";
           const value={...expected,id:await generate()};
+          stage="RESERVATION_SAVE";
           const result=await db.from("app_meta").insert({meta_key:key,meta_value:value});
           if(result.error){if(result.error.code!=="23505")throw result.error;return verify(await read());}
           return value;
         };
         const commitMetadata=async(row:any,next:any)=>{
+          stage="METADATA_COMMIT";
           const {data,error}=await db.from("app_records").update({payload_json:next,updated_at:new Date().toISOString()}).eq("collection","entries").eq("record_id",row.record_id).eq("updated_at",row.updated_at).select("record_id").maybeSingle();
           if(error)throw error;return Boolean(data?.record_id);
         };
         const drive=makeBglDrive({env:(name:string)=>Deno.env.get(name)||"",rootId:"1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI"});
-        const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive});
+        const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage:(phase:string)=>{stage=phase;}});
         return json({success:true,...result});
       }catch(error){
         if(error instanceof BglUploadError)return json({success:false,message:error.message,pendingRetained:true},error.status);
         const code=String((error as any)?.code||"");
         const safeCode=/^[A-Z0-9]{5,12}$/.test(code)?code:"UNEXPECTED";
-        console.warn("BGL upload request failed", {code:safeCode,kind:error instanceof Error?error.name:"DatabaseOrServiceError"});
-        return json({success:false,message:"BGL upload could not be confirmed ("+safeCode+"). Photo stays on this device.",pendingRetained:true},502);
+        // A stable phase (never an ID, filename, access token or photo) helps locate unexpected failures.
+        console.warn("BGL upload request failed", {phase:stage,code:safeCode,kind:error instanceof Error?error.name:"DatabaseOrServiceError"});
+        return json({success:false,message:"BGL upload stopped at "+stage+" ("+safeCode+"). Photo stays on this device.",pendingRetained:true},502);
       }
     }
     if(action==="sync"||action==="adminSync"){
