@@ -206,7 +206,7 @@
   function headerSyncPresentation(status,online) {
     const active=Boolean(status?.active||status?.label==="SYNCING");
     let state="unknown",label="CHECK";
-    if(active){state="pending";label="SYNCING";}
+    if(active){state="syncing";label="SYNCING";}
     else if(status?.state==="failed"){state="failed";label="FAILED";}
     else if(status?.hasWork||status?.label==="PENDING"){state="pending";label="PENDING";}
     else if(status?.state==="synced"&&online&&status?.known){state="synced";label="SYNCED";}
