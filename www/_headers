@@ -1,0 +1,26 @@
+/
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/index
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/staff
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/staff/
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/staff.html
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/app-version.json
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/update-gate.js
+  Cache-Control: no-store, max-age=0, must-revalidate

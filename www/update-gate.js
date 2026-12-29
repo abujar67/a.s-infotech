@@ -1,7 +1,7 @@
 /* Staff-only automatic, non-blocking same-origin updates. */
 (() => {
   "use strict";
-  const CURRENT="2.2.52";
+  const CURRENT="2.2.53";
   const KEYS={accepted:"as_staff_update_accepted_v1",required:"as_staff_update_required_v1",requested:"as_staff_update_requested_v1",attempt:"as_staff_update_attempt_v1"};
   const isVersion=v=>typeof v==="string"&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v);
   function compareVersions(a,b){
@@ -114,6 +114,8 @@
   for(const name of ["pointerdown","keydown","input","change","submit","focusin"])document.addEventListener(name,activity,{capture:true,passive:true});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){activity();tick(true);}});
   window.addEventListener("online",()=>tick(true));
+  // Resume from browser history or an installed app kept in memory.
+  window.addEventListener("pageshow",event=>{if(event.persisted)tick(true);});
   window.addEventListener("as:staff-auth-ready",activity);
   document.addEventListener("DOMContentLoaded",()=>{
     tick(true);

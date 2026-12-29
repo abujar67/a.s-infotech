@@ -1,6 +1,7 @@
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.52-auto-update";
-importScripts("./background-sync.js?v=2.2.52");
-const VERSIONED = ["./background-sync.js?v=2.2.52","./update-gate.js?v=2.2.52","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.52","./script.js?v=2.2.52","./entry-scroll-fit.js?v=2.2.52","./bright-ui.css?v=2.2.52","./staff-legacy-layout.css?v=2.2.52","./staff-report-ui.js?v=2.2.52","./staff-settings-ui.js?v=2.2.52"];
+const SHELL_VERSION = "2.2.53";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.53-auto-update";
+importScripts("./background-sync.js?v=2.2.53");
+const VERSIONED = ["./background-sync.js?v=2.2.53","./update-gate.js?v=2.2.53","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.53","./script.js?v=2.2.53","./entry-scroll-fit.js?v=2.2.53","./bright-ui.css?v=2.2.53","./staff-legacy-layout.css?v=2.2.53","./staff-report-ui.js?v=2.2.53","./staff-settings-ui.js?v=2.2.53"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -17,9 +18,18 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map(path => new Request(path, {cache:'reload'}))))
+    caches.open(CACHE_NAME).then(async cache => {
+      await cache.addAll(ASSETS.map(path => new Request(path, {cache:'reload'})));
+      // Never activate a mixed release or an old mandatory-popup shell.
+      for (const path of ['./','./index.html','./staff.html']) {
+        const shell = await cache.match(path);
+        if (!shell || !(await shell.text()).includes('update-gate.js?v='+SHELL_VERSION+'"')) throw Error('Staff shell version mismatch');
+      }
+      const gate = await cache.match('./update-gate.js?v='+SHELL_VERSION);
+      if (!gate || !(await gate.text()).includes('const CURRENT="'+SHELL_VERSION+'"')) throw Error('Staff updater version mismatch');
+      await self.skipWaiting();
+    })
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -38,6 +48,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.pathname.endsWith('/app-version.json')) { event.respondWith(fetch(event.request,{cache:'no-store'})); return; }
   if (url.pathname.includes('/api/')) { event.respondWith(fetch(event.request)); return; }
+
+  if (url.origin === self.location.origin && event.request.mode === 'navigate') {
+    // Keep the precached offline shell tied to its worker. Never overwrite it
+    // with a different release fetched during a rolling deployment.
+    event.respondWith(fetch(event.request,{cache:'no-store'}).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return await cache.match('./index.html') || Response.error();
+    }));
+    return;
+  }
 
   // Versioned immutable assets are safe to serve from the current cache.
   if (url.origin === self.location.origin && VERSIONED.some(path => new URL(path,self.registration.scope).href === url.href)) {
@@ -68,12 +88,9 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       }).catch(async () => {
-        const cached = await caches.match(event.request, { ignoreSearch: true });
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(event.request);
         if (cached) return cached;
-        if (event.request.mode === 'navigate') {
-          const shell = await caches.match('./index.html');
-          if (shell) return shell;
-        }
         return Response.error();
       })
     );
