@@ -130,6 +130,42 @@ async function exportSheetCollection(db:any,collection:string){
  await call(":batchUpdate",{requests});return {collection,title,exported:rows.length-1};
 }
 
+
+async function readBglMultipart(req:Request){
+  const limit=6*1024*1024;
+  const invalid=()=>new BglUploadError("Invalid BGL photo request. Saved photo remains pending.",400);
+  const match=(req.headers.get("content-type")||"").match(/;\s*boundary=(?:"([^"]+)"|([^;\s]+))/i);
+  const boundary=match?.[1]||match?.[2]||"";
+  if(!boundary||boundary.length>70||!/^[\x21-\x7e]+$/.test(boundary))throw invalid();
+  const reader=req.body?.getReader();if(!reader)throw invalid();
+  const chunks:Uint8Array[]=[];let total=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>limit){await reader.cancel();throw new BglUploadError("BGL file exceeds 5 MB.",413);}chunks.push(value);}}finally{reader.releaseLock();}
+  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  const marker=enc.encode("--"+boundary),sep=enc.encode("\r\n--"+boundary),headerEnd=enc.encode("\r\n\r\n");
+  const at=(needle:Uint8Array,i:number)=>i>=0&&i+needle.length<=bytes.length&&needle.every((v,j)=>bytes[i+j]===v);
+  const find=(needle:Uint8Array,start:number,end=bytes.length)=>{for(let i=start;i+needle.length<=end;i++)if(bytes[i]===needle[0]&&at(needle,i))return i;return -1;};
+  if(!at(marker,0))throw invalid();
+  let pos=marker.length,action="",entryId="",file:File|undefined;const seen=new Set<string>();
+  for(let count=0;count<4;count++){
+    if(at(enc.encode("--"),pos)){if(!file||!action||!entryId)throw invalid();return {action,entryId,file};}
+    if(!at(enc.encode("\r\n"),pos))throw invalid();pos+=2;
+    const end=find(headerEnd,pos,Math.min(bytes.length,pos+8192));if(end<0)throw invalid();
+    const headers=dec.decode(bytes.subarray(pos,end));
+    const disposition=headers.split("\r\n").find(h=>/^content-disposition:\s*form-data\b/i.test(h))||"";
+    const name=disposition.match(/;\s*name="([^"]+)"/i)?.[1]||"";
+    if(!["action","entryId","file"].includes(name)||seen.has(name))throw invalid();seen.add(name);
+    const begin=end+4;let next=find(sep,begin);
+    while(next>=0&&!at(enc.encode("--"),next+sep.length)&&!at(enc.encode("\r\n"),next+sep.length))next=find(sep,next+1);
+    if(next<0)throw invalid();
+    const data=bytes.subarray(begin,next);
+    if(name==="file"){if(!data.length||data.length>5*1024*1024)throw new BglUploadError("BGL file exceeds 5 MB or is empty.",413);const filename=disposition.match(/;\s*filename="([^"]*)"/i)?.[1]||"BGL-slip";file=new File([data],filename);}
+    else{if(data.length>800)throw invalid();if(name==="action")action=dec.decode(data);else entryId=dec.decode(data);}
+    pos=next+sep.length;
+  }
+  throw invalid();
+}
+
 async function main(req:Request){
   if(req.method==="OPTIONS")return new Response("ok",{headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"}});
   const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -717,10 +753,12 @@ async function main(req:Request){
       try{
         const length=Number(req.headers.get("content-length")||0);
         if(length>6*1024*1024)return json({success:false,message:"BGL file exceeds 5 MB."},413);
-        const form=await req.formData();
-        if(form.get("action")!=="staffBglDriveUpload")return json({success:false,message:"Invalid BGL upload request."},400);
-        const id=String(form.get("entryId")||"");
-        const file=form.get("file");
+        // Parse the small authenticated multipart body in memory, avoiding
+        // runtime FormData temporary-file handling. Never persist raw bytes.
+        const form=await readBglMultipart(req);
+        if(form.action!=="staffBglDriveUpload")return json({success:false,message:"Invalid BGL upload request."},400);
+        const id=form.entryId;
+        const file=form.file;
         const readRow=async (id:string)=>{
           stage="DATABASE_READ";
           const {data,error}=await db.from("app_records").select("record_id,staff_id,bank_name,branch_name,record_type,payload_json,created_at,updated_at").eq("collection","entries").eq("record_id",id).maybeSingle();
