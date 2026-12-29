@@ -6,6 +6,7 @@ import { BGL_UPLOAD_START, BglUploadError, identifyBglMime, makeBglDrive, readSt
 import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
 import { BGL_TELEGRAM_PREFIX, BGL_TELEGRAM_RECOVERY_START, newDeliveryJob, processBglDelivery } from "./bgl-telegram-outbox.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
+import { probeStaffDatabase, verifyStaffConnections, verifyTelegramChat } from "./staff-health.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -96,6 +97,7 @@ async function sendEntryNotification(value:any,user:any){
 const bglDriveRoot="1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI";
 const bglEnv=(name:string)=>Deno.env.get(name)||"";
 const bglTelegramFields="meta_key,meta_value,updated_at";
+let staffConnectionCache:{at:number,promise:Promise<any>}|null=null;
 async function readBglTelegramJob(db:any,key:string){
  const {data,error}=await db.from("app_meta").select(bglTelegramFields).eq("meta_key",key).maybeSingle();
  if(error)throw error;return data;
@@ -180,7 +182,7 @@ async function scheduleBglTelegramDrain(db:any){
  await backgroundNotification(()=>drainBglTelegramQueue(db));
 }
 
-async function sheetAccess(){
+async function sheetAccess(checkTimeout=0){
  const id=Deno.env.get("GOOGLE_SHEET_ID")||"";
  if(!id)throw new Error("GOOGLE_SHEET_ID is not configured.");
  const rawAccount=String(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON")||"").trim();
@@ -195,17 +197,17 @@ async function sheetAccess(){
   const unsigned=base({alg:"RS256",typ:"JWT"})+"."+base({iss:account.client_email,scope:"https://www.googleapis.com/auth/spreadsheets",aud:url,iat:now,exp:now+3600});
   const key=await crypto.subtle.importKey("pkcs8",fromB64(String(account.private_key).replace(/-----[^-]+-----/g,"").replace(/\s/g,"")),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const sig=b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(unsigned)))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
-  const token=await fetch(url,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+sig}),signal:AbortSignal.timeout(30000)});
+  const token=await fetch(url,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+sig}),signal:AbortSignal.timeout(checkTimeout||30000)});
   if(!token.ok)throw new Error("Google Service Account authentication failed: "+token.status);
   access=(await token.json()).access_token;
  }else{
   const client_id=Deno.env.get("GOOGLE_DRIVE_CLIENT_ID")||"",client_secret=Deno.env.get("GOOGLE_DRIVE_CLIENT_SECRET")||"",refresh_token=Deno.env.get("GOOGLE_DRIVE_REFRESH_TOKEN")||"";
   if(!client_id||!client_secret||!refresh_token)throw new Error("Google OAuth credentials are incomplete.");
-  const token=await fetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:"refresh_token"}),signal:AbortSignal.timeout(30000)});
+  const token=await fetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:"refresh_token"}),signal:AbortSignal.timeout(checkTimeout||30000)});
   if(!token.ok)throw new Error("Google OAuth authentication failed: "+token.status);
   access=(await token.json()).access_token;
  }
- return async(path:string,body?:any)=>{const response=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+id+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(120000)});if(!response.ok)throw new Error("Google Sheets request failed: "+response.status);return await response.json();};
+ return async(path:string,body?:any)=>{const response=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+id+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(checkTimeout||120000)});if(!response.ok)throw new Error("Google Sheets request failed: "+response.status);return await response.json();};
 }
 async function exportSheetCollection(db:any,collection:string){
  const title=SHEET_TABS[collection];if(!title)throw new Error("Invalid collection.");
@@ -349,13 +351,16 @@ async function main(req:Request){
       if(token)await db.from("app_sessions").delete().eq("token_hash",await sha(token));
       return json({success:true});
     }
-    const {data:session}=await db.from("app_sessions").select("*").eq("token_hash",await sha(token)).gt("expires_at",new Date().toISOString()).maybeSingle();
+    const {data:session,error:sessionError}=await db.from("app_sessions").select("*").eq("token_hash",await sha(token)).gt("expires_at",new Date().toISOString()).maybeSingle();
+    if(sessionError)return json({success:false,message:"Session check temporarily unavailable. Saved work remains on this device."},503);
     if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
-    const {data:profileRow}=await db.from("app_profiles").select("*").eq("account_id",session.account_id).maybeSingle();
+    const {data:profileRow,error:profileReadError}=await db.from("app_profiles").select("*").eq("account_id",session.account_id).maybeSingle();
+    if(profileReadError)return json({success:false,message:"Profile check temporarily unavailable. Saved work remains on this device."},503);
     if(!profileRow?.is_active)return json({success:false,message:"Session expired. Account inactive."},401);
     let user=safeProfile(profileRow?.profile_json);
     if(session.role==="STAFF"){
-      const {data:staff}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",session.account_id).maybeSingle();
+      const {data:staff,error:staffReadError}=await db.from("app_records").select("payload_json").eq("collection","staff").eq("record_id",session.account_id).maybeSingle();
+      if(staffReadError)return json({success:false,message:"Staff access check temporarily unavailable. Saved work remains on this device."},503);
       if(!staff || String(staff.payload_json?.status||"Active").toLowerCase()!=="active")return json({success:false,message:"Session expired. Staff inactive."},401);
       user=safeProfile(staff?.payload_json);
       if(new Date(session.expires_at).getTime()-Date.now()<29*86400000){
@@ -512,21 +517,33 @@ async function main(req:Request){
         return json({success:true,...result});
       }catch(error){if(error instanceof NoticeError)return json({success:false,message:error.message},error.status);throw error;}
     }
-    if(action==="staffAppHealth"){
+    if(action==="staffAppHealth"||action==="staffConnectionCheck"){
       if(admin||user.role!=="STAFF")return json({success:false,message:"Staff access required."},403);
-      // Probe only the authenticated Staff lock key; no writes, no contents.
-      const [audit,meta]=await Promise.all([
-        db.from("app_audit_log").select("id").limit(1),
-        db.from("app_meta").select("meta_key").eq("meta_key","staff_entry_lock:"+session.account_id).maybeSingle()
-      ]);
       const driveConfigured=["GOOGLE_DRIVE_CLIENT_ID","GOOGLE_DRIVE_CLIENT_SECRET","GOOGLE_DRIVE_REFRESH_TOKEN"].every(k=>Boolean(Deno.env.get(k)));
       const telegramConfigured=["TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID"].every(k=>Boolean(Deno.env.get(k)));
       const sheetsConfigured=Boolean(Deno.env.get("GOOGLE_SHEET_ID"))&&(driveConfigured||Boolean(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON"))||Boolean(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL")&&Deno.env.get("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY")));
-      return json({success:true,databaseRead:!audit.error,metaRead:!meta.error,metaPermissionDenied:meta.error?.code==="42501",connections:{driveConfigured,telegramConfigured,sheetsConfigured}});
+      const connections={driveConfigured,telegramConfigured,sheetsConfigured};
+      if(action==="staffConnectionCheck"){
+        // Only a Settings check triggers read-only external metadata requests.
+        // No photo upload, Telegram message or Google Sheet export is performed.
+        if(!staffConnectionCache||Date.now()-staffConnectionCache.at>=60000){
+          const promise=verifyStaffConnections({...connections,
+            driveCheck:async()=>{const drive=makeBglDrive({env:bglEnv,rootId:bglDriveRoot,checkTimeout:3500});await drive.token();return drive.checkRoot();},
+            telegramCheck:()=>verifyTelegramChat({env:bglEnv}),
+            sheetsCheck:async()=>{const access=await sheetAccess(3500);return Boolean((await access("?fields=spreadsheetId"))?.spreadsheetId);}
+          });
+          staffConnectionCache={at:Date.now(),promise};
+        }
+        return json({success:true,connections,liveConnections:await staffConnectionCache.promise});
+      }
+      const checks=await probeStaffDatabase(db,session.account_id);
+      const databaseRead=Object.values(checks).every(state=>state==="READ OK");
+      return json({success:true,databaseRead,metaRead:checks.meta==="READ OK",metaPermissionDenied:checks.meta==="DENIED",checks,connections});
     }
     if(action==="dataRevision"){
       await scheduleBglTelegramDrain(db);
-      const {data}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
+      const {data,error}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
+      if(error)return json({success:false,message:"Data revision check unavailable. Keeping saved data."},503);
       return json({success:true,revision:String(data?.id||0)});
     }
     if(action==="loadPagePlan")return json({success:true,ranges:[""]});

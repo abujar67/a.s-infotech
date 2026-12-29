@@ -561,7 +561,6 @@
         cache: "no-store",
         signal: AbortSignal.timeout(15000)
       });
-      savePerformanceRecord(action, performance.now() - apiStartedAt, response.ok);
     } catch (apiError) {
       savePerformanceRecord(action, performance.now() - apiStartedAt, false);
       if (apiError.name === "TimeoutError" || apiError.name === "AbortError") throw new Error("Connection timed out. Please try again.");
@@ -572,8 +571,10 @@
       const responseText = await response.text();
       result = responseText ? JSON.parse(responseText) : null;
     } catch (_) {
+      savePerformanceRecord(action, performance.now() - apiStartedAt, false);
       throw new Error("Supabase service returned a non-JSON response (HTTP " + response.status + "). Please retry; local work remains saved.");
     }
+    savePerformanceRecord(action, performance.now() - apiStartedAt, Boolean(response.ok&&result?.success===true));
     if (!response.ok || !result || result.success !== true) {
       if (action !== "login" && response.status === 401 && APP_MODE === "staff") {
         await clearStaffBackgroundRetry().catch(()=>{});
@@ -4518,25 +4519,31 @@ async function handleAgentEntrySubmit(e) {
   }
 
   window.asAppHealth = async () => {
-    let ms="—",db="Not verified",permission="Not verified",status="Offline",note="Internet connection required for cloud check.";
+    let ms="—",db="Not verified",permission="Not verified",status="Offline",note="Internet required for cloud checks.",update="NOT VERIFIED";
+    const version=window.asMandatoryUpdate?.current||"Unknown";
+    const versionResult=(async()=>{if(!navigator.onLine)return "OFFLINE";try{const r=await fetch("./app-version.json?health="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(4000)});const v=(await r.json())?.version;if(!r.ok||!/^\d+\.\d+\.\d+$/.test(v))return "NOT VERIFIED";return v===version?"CURRENT":"LIVE "+v;}catch{return "NOT VERIFIED";}})();
     if(navigator.onLine){
       const start=performance.now();
       try {
         const result=await callCloudApi("staffAppHealth",{});
         ms=Math.round(performance.now()-start)+" ms";
-        db=result.databaseRead?"Read OK":"Read failed";
-        permission=result.metaRead?"META READ OK":result.metaPermissionDenied?"READ DENIED":"CHECK FAILED";
+        const probes=Object.entries(result.checks||{}),passed=probes.filter(([,v])=>v==="READ OK").length,failed=probes.filter(([,v])=>v!=="READ OK");
+        db=probes.length?passed+"/"+probes.length+" READ OK":result.databaseRead?"Read OK":"Read failed";
+        permission=failed.some(([,v])=>v==="DENIED")?"READ DENIED":!result.metaRead||failed.length?"CHECK FAILED":"READ CHECK ONLY";
         status=result.databaseRead&&result.metaRead?"Check passed":"Check failed";
-        note="Read-only DB check; writes not tested.";
-      }catch(e){ms=Math.round(performance.now()-start)+" ms";status="Check failed";note=String(e?.message||"API unavailable").slice(0,150);}
+        note=failed.length?"Read issue: "+failed.map(([k,v])=>k+" "+v).join(", ")+". Writes not tested.":"DB reads checked; writes not tested.";
+      }catch(e){ms=Math.round(performance.now()-start)+" ms";status="Check failed";note="Cloud check unavailable; saved work retained.";}
     }
-    let cache="Unavailable",storage="Unavailable";
+    update=await versionResult;
+    let cache="Unavailable",storage="Unavailable",queue="NOT VERIFIED";
     try{let bytes=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("as_"))bytes+=2*(k.length+(localStorage.getItem(k)||"").length);}cache=(bytes/1048576).toFixed(2)+" MB";}catch{}
     try{const estimate=await navigator.storage?.estimate?.();if(Number.isFinite(estimate?.usage))storage=(estimate.usage/1048576).toFixed(2)+" MB";}catch{}
+    try{const s=await staffSyncSummary();queue=s.known?(s.hasWork?"PENDING":"QUEUE READ OK"):"NOT VERIFIED";if(!s.known&&status==="Check passed")status="CHECK NEEDED";}catch{if(status==="Check passed")status="CHECK NEEDED";}
     const nav=performance.getEntriesByType("navigation")[0];
     const load=nav&&nav.domContentLoadedEventEnd>0?(nav.domContentLoadedEventEnd/1000).toFixed(2)+" s":"Unavailable";
-    const history=readPerformanceHistory(),version=window.asMandatoryUpdate?.current||"Unknown";
-    return {ms,db,permission,cache,storage,version,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note:note+" Local data excludes IndexedDB/cache; App storage is estimated."};
+    const history=readPerformanceHistory();
+    note+=" Local data excludes IndexedDB/cache; storage estimated. Queue: "+queue+".";
+    return {ms,db,permission,cache,storage,version,update,status,load,errors:history.filter(x=>!x.ok).length+"/"+history.length,note};
   };
   window.asNoticeBoard=async()=>{
     const profile=getCurrentStaff(),scope=snapshotScope(profile),key="as_staff_notice_cache_v1";
@@ -4557,15 +4564,19 @@ async function handleAgentEntrySubmit(e) {
   window.asSyncSummary=()=>staffSyncSummary();
   window.asConnectionInfo=async()=>{
     const online=Boolean(navigator.onLine);
-    const result={internet:online?"ONLINE":"OFFLINE",supabase:online?"NOT VERIFIED":"OFFLINE",
-      drive:"NOT VERIFIED",telegram:"NOT VERIFIED",sheets:"ADMIN ONLY",background:("SyncManager" in window&&navigator.serviceWorker)?"SUPPORTED":"APP OPEN REQUIRED"};
+    const result={internet:online?"ONLINE":"OFFLINE",supabase:online?"NOT VERIFIED":"OFFLINE",drive:"NOT VERIFIED",telegram:"NOT VERIFIED",sheets:"ADMIN ONLY",background:"NOT VERIFIED",checkedAt:""};
+    if(!navigator.serviceWorker)result.background="APP OPEN REQUIRED";
+    else{try{const registration=await navigator.serviceWorker.getRegistration();result.background=("SyncManager" in window&&registration?.active&&registration.sync)?"READY · OS CONTROLLED":"APP OPEN REQUIRED";}catch{}}
     if(!online)return result;
     try{
-      const data=await callCloudApi("staffAppHealth",{});
+      const data=await callCloudApi("staffConnectionCheck",{});
       result.supabase="API REACHABLE";
       const state=value=>value===true?"CONFIGURED · NOT VERIFIED":value===false?"NOT CONFIGURED":"NOT VERIFIED";
-      result.drive=state(data.connections?.driveConfigured);result.telegram=state(data.connections?.telegramConfigured);
-      result.sheets=data.connections?.sheetsConfigured===true?"ADMIN ONLY · CONFIGURED":"ADMIN ONLY";
+      const live=data.liveConnections||{};
+      result.drive=live.drive||state(data.connections?.driveConfigured);
+      result.telegram=live.telegram==="REACHABLE"?"CHAT REACHABLE":live.telegram||state(data.connections?.telegramConfigured);
+      result.sheets="ADMIN ONLY · "+(live.sheets||state(data.connections?.sheetsConfigured));
+      result.checkedAt=live.checkedAt||"";
     }catch{result.supabase="CHECK FAILED";}
     return result;
   };

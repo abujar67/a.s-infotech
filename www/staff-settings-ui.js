@@ -3,7 +3,6 @@
   "use strict";
   const panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail");
   let mode="",token=0;
-  const pending=()=>localStorage.getItem("as_cloud_sync_pending")==="1";
   function fit(){
     if(panel.classList.contains("hidden"))return;
     const nav=document.getElementById("bottomNav"),main=document.getElementById("mainApp");
@@ -26,7 +25,7 @@
   function updateAge(){const el=detail.querySelector(".ci-age");if(!el)return;const raw=el.closest(".ci-cell")?.querySelector("strong")?.textContent;const m=raw?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);if(!m){el.textContent="";return}const date=new Date(+m[3],+m[2]-1,+m[1],(+m[4]%12)+(m[7].toUpperCase()==="PM"?12:0),+m[5],+m[6]);const n=Math.max(0,Math.floor((Date.now()-date.getTime())/60000));el.textContent=n<1?"Just now":n<60?n+" min ago":Math.floor(n/60)+" hr ago";}
   let healthBusy=false;
   function renderSyncHealth(s){
-    const note=[s.reason,s.legacyUnknown?"Earlier pending work will be verified on retry.":"",s.heldBgl?String(s.heldBgl)+" earlier BGL photo(s) kept on this device; no upload scheduled.":"",...(s.details||[])].filter(Boolean).join("\n");
+    const note=[s.reason,s.heldBgl?String(s.heldBgl)+" earlier BGL photo(s) kept on this device; no upload scheduled.":"",...(s.details||[])].filter(Boolean).join("\n");
     draw("health","◆ SYNC STATUS",[["Synced entries",document.getElementById("syncedCount")?.textContent||"—"],["Sync status",s.label],["Pending entry",s.entries],["Pending payment",s.legacyUnknown?"Check pending":s.payments],["Pending BGL",s.bgl??"Unknown"],["Last confirmed sync",s.last||"Not recorded",true]],note||"Pending records remain saved on this device.",[s.hasWork||s.reason?"RETRY SYNC":"SYNC NOW",retrySyncHealth]);
   }
   async function retrySyncHealth(){
@@ -45,12 +44,12 @@
     catch{if(t===token&&mode==="health")draw("health","◆ SYNC STATUS",[["Sync status","NOT VERIFIED"]],"Unable to verify cloud status.",["RETRY",retrySyncHealth]);}
     finally{healthBusy=false;}
   }
-  async function apphealth(){const t=++token;draw("apphealth","◆ DB & APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ DB & APP HEALTH",[["Database provider","SUPABASE"],["App version",s.version],["API response",s.ms],["Database",s.db],["DB permission",s.permission],["Local data",s.cache],["App storage",s.storage],["Page load",s.load],["API errors (last 20)",s.errors],["App status",s.status]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
+  async function apphealth(){const t=++token;draw("apphealth","◆ DB & APP HEALTH",[["API response","Checking…"],["Database","Checking…"]],"Running read-only diagnostics…");try{const s=await window.asAppHealth();if(t!==token||mode!=="apphealth")return;draw("apphealth","◆ DB & APP HEALTH",[["App update",s.update],["App version",s.version],["API response",s.ms],["Database",s.db],["DB permission",s.permission],["Local data",s.cache],["App storage",s.storage],["Page load",s.load],["API errors (last 20)",s.errors],["App status",s.status]],s.note,["RUN HEALTH CHECK",apphealth]);}catch(e){if(t===token&&mode==="apphealth")draw("apphealth","◆ APP HEALTH",[["Status","Check unavailable",true]],"Unable to complete diagnostics.",["RETRY",apphealth]);}}
   async function connection(){
     const request=++token;draw("connection","◆ CONNECTION",[["Internet",navigator.onLine?"ONLINE":"OFFLINE"],["Supabase","CHECKING…"]],"Checking connection status…");
     try{
       const c=await window.asConnectionInfo();if(request!==token||mode!=="connection")return;
-      draw("connection","◆ CONNECTION",[["Internet",c.internet],["Supabase",c.supabase],["Google Drive",c.drive,true],["Telegram",c.telegram,true],["Google Sheets",c.sheets,true],["Background Sync",c.background,true]],"Configured ≠ delivery verified. Drive, Telegram and Sheets are not live-tested here.",["CHECK CONNECTION",connection]);
+      draw("connection","◆ CONNECTION",[["Internet",c.internet],["Supabase",c.supabase],["Google Drive",c.drive,true],["Telegram",c.telegram,true],["Google Sheets",c.sheets,true],["Background Sync",c.background,true]],"Read-only connection check. No message, photo or Sheet export sent. Reachability does not prove delivery.",["CHECK CONNECTION",connection]);
     }catch(e){if(request===token&&mode==="connection")draw("connection","◆ CONNECTION",[["Status","CHECK FAILED"]],"Connection verification unavailable.",["CHECK AGAIN",connection]);}
   }
   async function noticeBoard(){

@@ -35,18 +35,18 @@ const safeName=s=>clean(s).replace(/[\u0000-\u001f\u007f/\\]/g,"_").slice(0,160)
 const quote=s=>"'"+String(s).replaceAll("\\","\\\\").replaceAll("'","\\'")+"'";
 const api="https://www.googleapis.com/drive/v3/files",up="https://www.googleapis.com/upload/drive/v3/files";
 const fields="id,name,mimeType,size,parents,trashed,webViewLink,appProperties";
-export function makeBglDrive({fetcher=fetch,env,rootId}){
+export function makeBglDrive({fetcher=fetch,env,rootId,checkTimeout=null}){
  let access="";
  async function token(){
   const client_id=env("GOOGLE_DRIVE_CLIENT_ID"),client_secret=env("GOOGLE_DRIVE_CLIENT_SECRET"),refresh_token=env("GOOGLE_DRIVE_REFRESH_TOKEN");
   if(!client_id||!client_secret||!refresh_token)reject("Google Drive connection is not configured. Contact Admin.",503);
-  let r;try{r=await fetcher("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:"refresh_token"}),signal:AbortSignal.timeout(12000)});}catch{reject("Google Drive authorization is temporarily unavailable.",502)}
+  let r;try{r=await fetcher("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:"refresh_token"}),signal:AbortSignal.timeout(checkTimeout||12000)});}catch{reject("Google Drive authorization is temporarily unavailable.",502)}
   let result;try{result=await r.json()}catch{}
   if(!r.ok||!result?.access_token)reject("Google Drive authorization failed (HTTP "+r.status+"). Contact Admin.",502);
   access=String(result.access_token);
  }
  async function request(url,opts={},allowed=[]){
-  let r;try{r=await fetcher(url,{...opts,headers:{Authorization:"Bearer "+access,...(opts.headers||{})},signal:AbortSignal.timeout(25000)})}catch{reject("Google Drive request timed out. Saved slip remains pending.",502)}
+  let r;try{r=await fetcher(url,{...opts,headers:{Authorization:"Bearer "+access,...(opts.headers||{})},signal:AbortSignal.timeout(checkTimeout||25000)})}catch{reject("Google Drive request timed out. Saved slip remains pending.",502)}
   let v=null;try{v=await r.json()}catch{}
   if(allowed.includes(r.status))return {status:r.status,value:v};
   if(!r.ok||!v)reject("Google Drive request failed (HTTP "+r.status+"). Saved slip remains pending.",502);
@@ -108,7 +108,12 @@ export function makeBglDrive({fetcher=fetch,env,rootId}){
   if(total!==size||await digest(bytes)!==hash)reject("Private BGL file content does not match the saved slip.",409);
   return {bytes,name:meta.name,mime:identifyBglMime(bytes)[0]};
  }
- return {token,generateId,folder,upload,download,rootId};
+ async function checkRoot(){
+  const {value}=await request(api+"/"+encodeURIComponent(rootId)+"?"+new URLSearchParams({fields:"id,mimeType,trashed,capabilities(canAddChildren)",supportsAllDrives:"true"}));
+  if(value?.id!==rootId||value.trashed||value.mimeType!==FOLDER)return "CHECK FAILED";
+  return value.capabilities?.canAddChildren===true?"FOLDER ACCESS OK":value.capabilities?.canAddChildren===false?"FOLDER READ ONLY":"REACHABLE";
+ }
+ return {token,generateId,folder,upload,download,checkRoot,rootId};
 }
 // Transfer authenticated BGL binary bytes directly to bypass multipart
 // boundary handling. Never persist raw images in the database or logs.
