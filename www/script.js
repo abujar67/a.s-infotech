@@ -1602,20 +1602,19 @@
     const d=new Date(dateKey+"T12:00:00");
     return d.getDay()===0||(d.getDay()===6&&[2,4].includes(Math.ceil(d.getDate()/7)));
   }
-  // Month day status derives only from verified entry dates. A holiday with
+  // Count only verified entry dates as working days. A holiday with
   // actual work is a working day; normal dates without work are not counted.
-  function deskReportMonthStatus(summary,today) {
-    const month=today.slice(0,7),day=new Date(month+"-01T12:00:00");
-    const byDate=new Set((summary?.reportDaily||[]).map(row=>row.date));
-    const rows=[];let working=0,holidays=0;
-    while(dateKeyForDate(day).slice(0,7)===month){
-      const date=dateKeyForDate(day),elapsed=date<=today,hasEntry=!!summary&&elapsed&&byDate.has(date);
-      const status=hasEntry?"working":staffIsScheduledHoliday(date)&&(!!summary||!elapsed)?"holiday":"none";
-      if(elapsed&&summary){if(hasEntry)working++;else if(status==="holiday")holidays++;}
-      rows.push({date,status,elapsed});
+  function deskReportMonthCounts(summary,today) {
+    if(!summary)return {working:null,holidays:null};
+    const month=today.slice(0,7),day=new Date(month+"-01T12:00:00"),byDate=new Set((summary.reportDaily||[]).map(row=>row.date));
+    let working=0,holidays=0;
+    while(dateKeyForDate(day)<=today){
+      const date=dateKeyForDate(day);
+      if(byDate.has(date))working++;
+      else if(staffIsScheduledHoliday(date))holidays++;
       day.setDate(day.getDate()+1);
     }
-    return {rows,working:summary?working:null,holidays:summary?holidays:null};
+    return {working,holidays};
   }
   // Persist only compact date-wise totals, not historical customer records.
   function deskReportDailyRows(entries,rateFor,month,today) {
@@ -1765,10 +1764,10 @@
       '<p class="desk-report-caption">AS OF '+deskReportDate(asOf,{day:"2-digit",month:"short"})+' · RATING: WORK AMOUNT − DUE PENALTY</p></section>';
   }
 
-  let deskReportMode="daily",deskReportWeek="",deskReportCalendarOpen=false;
+  let deskReportMode="daily",deskReportWeek="";
   function selectDeskReport(mode){
     if(!["daily","weekly","monthly","bgl"].includes(mode))return;
-    deskReportMode=mode;deskReportCalendarOpen=false;
+    deskReportMode=mode;
     document.querySelectorAll("[data-desk-report]").forEach(button=>{const active=button.dataset.deskReport===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
     document.getElementById("deskReportStatement")?.classList.toggle("hidden",mode==="bgl");
     document.getElementById("deskReportBglPanel")?.classList.toggle("hidden",mode!=="bgl");
@@ -1813,21 +1812,13 @@
     }
     if(deskReportMode==="monthly"){
       const v=summary?deskReportTotals(summary.reportDaily):null;
-      const status=deskReportMonthStatus(summary,today),days=status.working;
+      const status=deskReportMonthCounts(summary,today),days=status.working;
       const avgExe=v&&days?v.executed/days:null,avgNet=v&&days?v.net/days:null;
-      if(deskReportCalendarOpen){
-        const text={working:"WORKING",holiday:"HOLIDAY",none:"—"};
-        host.innerHTML='<div class="desk-report-period"><strong>MONTHLY DAY STATUS</strong><small>'+deskReportDate(today,{month:"long",year:"numeric"})+'</small></div>'+
-          '<div class="desk-report-averages desk-calendar-counts"><div><small>WORKING DAYS</small>'+deskReportStat(days,"desk-green")+'</div><div><small>HOLIDAYS</small>'+deskReportStat(status.holidays,"desk-red")+'</div></div>'+
-          '<div class="desk-month-calendar">'+status.rows.map(r=>'<div class="desk-month-date '+r.status+(r.elapsed?'':' future')+'"><span>'+deskReportDate(r.date,{day:"2-digit",weekday:"short"})+'</span><strong>'+text[r.status]+'</strong></div>').join("")+'</div>'+
-          '<p class="desk-report-caption">'+(summary?"Counts through today · — means no entry / future date":"Monthly data not yet verified")+'</p><button type="button" class="desk-calendar-button" data-report-calendar="close">‹ BACK TO MONTHLY</button>';
-        return;
-      }
       host.innerHTML='<div class="desk-report-period"><strong>MONTHLY REPORT</strong><small>'+deskReportDate(today,{month:"long",year:"numeric"})+'</small></div>'+
         '<div class="desk-report-ledger desk-monthly-ledger">'+deskReportCountBand(v)+'<div class="desk-report-averages"><div><small>WORKING DAYS</small>'+deskReportStat(days,"desk-green")+'</div><div><small>HOLIDAYS</small>'+deskReportStat(status.holidays,"desk-red")+'</div><div><small>AVG EXE ENTRY</small>'+deskReportStat(avgExe,"desk-green")+'</div><div><small>AVG NET AMOUNT</small>'+deskReportStat(avgNet,avgNet<0?"desk-red":"desk-green",deskReportMoney)+'</div></div>'+
         '<div class="desk-report-heading">ACCOUNT SUMMARY</div>'+deskReportLine("Associate Amount",v?.assocAmount)+deskReportLine("Bank Amount",v?.bankAmount)+deskReportLine("Total Amount",v?.totalAmount,"desk-purple",true)+deskReportLine("Collected",summary?.collected,"desk-green")+deskReportLine("Due",summary?.due,"desk-red",true)+
         '<div class="desk-report-heading">BGL &amp; EXPENSES</div>'+deskReportLine("BGL Amount",v?.bglAmount)+deskReportLine("BGL Deposit",v?.bglDeposit,"desk-green")+deskReportLine("BGL Due",summary?.bglDue,"desk-red")+deskReportLine("Expenses",v?.expenses,"desk-orange")+deskReportNet(v?.net)+'</div>'+
-        '<button type="button" class="desk-calendar-button" data-report-calendar="open">MONTHLY DAY STATUS ›</button><p class="desk-report-caption">'+(summary?"Working days = dates with entries · counts through today":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
+        '<p class="desk-report-caption">'+(summary?"Working days = dates with entries · counts through today":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
       return;
     }
     const first=weeklyDateRange(month+"-01").start,last=weeklyDateRange(today).start;
@@ -1946,7 +1937,7 @@
     deskText("deskMonthAssoc",summary?Number(summary.associateEntries||0).toLocaleString("en-IN"):"—");
     deskText("deskMonthBank",summary?Number(summary.bankEntries||0).toLocaleString("en-IN"):"—");
     deskText("deskMonthTotal",summary?(Number(summary.associateEntries||0)+Number(summary.bankEntries||0)).toLocaleString("en-IN"):"—");
-    const workingDays=deskReportMonthStatus(deskReportVerifiedMonth(profile,today),today).working;
+    const workingDays=deskReportMonthCounts(deskReportVerifiedMonth(profile,today),today).working;
     deskText("deskMonthAvg",summary&&workingDays?(Number(summary.associateExecuted||0)/workingDays).toLocaleString("en-IN",{maximumFractionDigits:2}):"—");
     deskMoney("deskMonthBglAmt",summary?.bglAmount);deskMoney("deskMonthBglDep",summary?.bglDeposit);deskMoney("deskMonthBglDue",summary?.bglDue);
     const at=summary?new Date(summary.verifiedAt):null;
@@ -4738,7 +4729,7 @@ async function handleAgentEntrySubmit(e) {
   document.getElementById("deskBglButton")?.addEventListener("click",()=>showDeskBglDetails(true));
   document.getElementById("deskBglBack")?.addEventListener("click",()=>showDeskBglDetails(false));
   document.querySelectorAll("[data-desk-report]").forEach(button=>button.addEventListener("click",()=>selectDeskReport(button.dataset.deskReport)));
-  document.getElementById("deskReportStatement")?.addEventListener("click",event=>{const cal=event.target.closest("[data-report-calendar]");if(cal){deskReportCalendarOpen=cal.dataset.reportCalendar==="open";renderDeskReport();return;}const button=event.target.closest("[data-report-week]");if(!button||button.disabled)return;const d=new Date(deskReportWeek+"T12:00:00");d.setDate(d.getDate()+7*Number(button.dataset.reportWeek));deskReportWeek=dateKeyForDate(d);renderDeskReport();});
+  document.getElementById("deskReportStatement")?.addEventListener("click",event=>{const button=event.target.closest("[data-report-week]");if(!button||button.disabled)return;const d=new Date(deskReportWeek+"T12:00:00");d.setDate(d.getDate()+7*Number(button.dataset.reportWeek));deskReportWeek=dateKeyForDate(d);renderDeskReport();});
   function bindStaffScreenCloudRefresh(id, label) {
     const panel = document.getElementById(id);
     if (!panel || panel.dataset.cloudRefreshBound === "1") return;
