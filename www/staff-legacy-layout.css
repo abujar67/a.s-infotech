@@ -1013,3 +1013,23 @@ html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-money{
 html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-single .desk-week-money{
  font-size:clamp(7px,min(calc(100cqw / var(--amount-chars,7) * 1.52),2.2cqh),12px)!important;
 }
+
+/* V2.2.67: compact Weekly hub; use remaining screen for actual due/payment rows. */
+html body #mainApp #tabDashboard.desk-v56 #deskBglDetails:has(.desk-week-compact) .desk-bgl-title{height:clamp(22px,4.7cqh,31px)!important;min-height:0!important}
+html body #mainApp #tabDashboard.desk-v56 #deskBglDetails:has(.desk-week-compact) .desk-report-tabs{height:clamp(23px,5.1cqh,32px)!important}
+html body #mainApp #tabDashboard.desk-v56 #deskReportStatement:has(.desk-week-compact){gap:clamp(2px,.55cqh,4px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-week-period{padding:1px 2px!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-row,
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-body .desk-week-row{
+ height:clamp(20px,3.9cqh,24px)!important;min-height:0!important;max-height:24px!important;
+ font-size:clamp(7px,min(2.55cqw,1.65cqh),10.5px)!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-money{font-size:clamp(6px,min(calc(100cqw / var(--amount-chars,7) * 1.52),1.7cqh),10.5px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-single .desk-week-money{font-size:clamp(7px,min(calc(100cqw / var(--amount-chars,7) * 1.52),2.1cqh),11.5px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-due-panel{
+ --due-row-height:clamp(15px,3.35cqh,21px);gap:1px!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-due-heading{font-size:clamp(7px,min(2.6cqw,2cqh),11px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-due-row{font-size:clamp(7px,2.45cqw,10.5px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-due-cell>strong{font-size:clamp(6px,min(calc(100cqw / var(--amount-chars,7) * 1.52),2.3cqh),10.5px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-performance-panel.hidden{display:none!important}
