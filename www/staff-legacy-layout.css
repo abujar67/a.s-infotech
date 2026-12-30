@@ -909,3 +909,16 @@ html body #mainApp #tabDashboard.desk-v56 .desk-week-row .desk-week-single>*{dis
 html body #mainApp #tabDashboard.desk-v56 .desk-week-row .desk-week-money{
  font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(6px,calc(100cqw / var(--amount-chars,7) * 1.52),12px)!important;letter-spacing:-.25px!important;white-space:nowrap!important;
 }
+
+/* V2.2.61: scheduled off days, retain real entries and amounts. */
+html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday{background:#fff1f3!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child,
+html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child>span,
+html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child>small{
+ color:#b71e42!important;-webkit-text-fill-color:#b71e42!important;font-weight:900!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child>small{font-size:clamp(5px,1.7cqw,8px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-row>.desk-week-holiday-label{
+ grid-column:2 / -1;display:flex!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;
+ color:#b71e42!important;-webkit-text-fill-color:#b71e42!important;font:900 clamp(9px,3.2cqw,14px)/1 Arial,sans-serif!important;letter-spacing:.11em;text-align:center;
+}
