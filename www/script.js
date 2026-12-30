@@ -1756,8 +1756,8 @@
     };
     const rating=r=>{
       if(r?.rating==null)return '<div role="cell" class="desk-rating-cell">—</div>';
-      const color=["","desk-red","desk-orange","desk-blue","desk-green","desk-rating-gold"][r.rating];
-      return '<div role="cell" class="desk-rating-cell"><strong class="'+color+'">'+r.rating+'★</strong></div>';
+      const stars=Array.from({length:5},(_,i)=>'<span aria-hidden="true" class="desk-rating-star '+(i<r.rating?"is-lit":"is-unlit")+'">★</span>').join("");
+      return '<div role="cell" class="desk-rating-cell"><span class="desk-rating-stars" role="img" aria-label="'+r.rating+' of 5 stars" title="'+r.rating+'/5">'+stars+'</span></div>';
     };
     const row=(r,label,extra="")=>'<div role="row" class="desk-due-row desk-account-row '+extra+'"><div role="cell" class="desk-due-name" title="'+escapeHtml(label)+'">'+escapeHtml(label)+'</div>'+money(r?.previous,"desk-red")+money(r?.amount,"desk-blue")+money(r?.paid,"desk-green")+money(r?.waived,"desk-orange")+money(r?.due,"desk-red")+rating(r)+'</div>';
     return '<section class="desk-week-due-panel desk-week-account-panel" aria-label="Associate accounts"><div class="desk-due-heading"><strong>ASSOCIATE ACCOUNTS</strong><span>'+(available?'<b class="desk-green">PAID '+deskReportMoney(totals.paid)+'</b> · <b class="desk-red">DUE '+deskReportMoney(totals.due)+'</b>':"NOT VERIFIED")+'</span></div>'+
