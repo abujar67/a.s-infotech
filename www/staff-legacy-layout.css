@@ -952,3 +952,25 @@ html body #mainApp #tabDashboard.desk-v56 .desk-due-cell>strong{font-family:Aria
 #tabDashboard.desk-v56 .desk-due-head,#tabDashboard.desk-v56 .desk-due-total{background:#d9e9f6;font-weight:900}
 #tabDashboard.desk-v56 .desk-due-rows .desk-due-row:nth-child(even){background:#f5f9fc}
 #tabDashboard.desk-v56 .desk-due-empty{text-align:center;color:#60778b!important;-webkit-text-fill-color:#60778b!important;font:800 clamp(8px,2.7cqw,12px)/1.2 Arial,sans-serif;margin:6px 2px!important}
+
+/* V2.2.64: at most three compact due/payment rows in view. */
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact{flex:1 1 0!important;min-height:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-body{flex:1 1 0!important;overflow:hidden!important;min-height:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-body .desk-week-row{height:auto!important;flex:1 1 0!important;min-height:clamp(18px,3.7cqh,28px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-due-panel{
+ --due-row-height:clamp(17px,3.8cqh,26px);
+ flex:0 0 auto!important;min-height:0!important;gap:2px!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-due-table{flex:0 0 auto!important;min-height:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-due-rows{
+ flex:0 0 auto!important;min-height:0!important;
+ height:calc(var(--due-row-height) * var(--visible-due-rows,1))!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-due-row{
+ height:var(--due-row-height)!important;min-height:var(--due-row-height)!important;max-height:var(--due-row-height)!important;box-sizing:border-box!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-due-empty{display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;height:100%!important;font-size:clamp(7px,2.55cqw,11px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-performance-row{grid-template-columns:18% 48% 34%!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-performance-first{background:#fff6e2!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-performance-first .desk-performance-rank{color:#a36a14!important;-webkit-text-fill-color:#a36a14!important;font-weight:900!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-performance-panel .desk-due-heading>span{color:#087e56!important;-webkit-text-fill-color:#087e56!important}
