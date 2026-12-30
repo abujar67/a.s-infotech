@@ -1075,13 +1075,13 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-royal-welco
 #tabDashboard.desk-v56 .desk-welcome-scope{font-size:clamp(7px,min(2.1cqh,3cqw),12px);color:#60778b!important;-webkit-text-fill-color:#60778b!important}
 #tabDashboard.desk-v56 .desk-welcome-date{font-size:clamp(7px,min(1.95cqh,2.8cqw),12px);color:#1669ad!important;-webkit-text-fill-color:#1669ad!important;background:none!important;border:0!important;padding:1px 3px!important}
 #tabDashboard.desk-v56 .desk-chart-section{display:flex;flex-direction:column;min-height:0;min-width:0;gap:clamp(2px,.65cqh,5px);padding:0 1px 3px;overflow:hidden;border-bottom:1px solid #d9e5ee}
-#tabDashboard.desk-v56 .desk-chart-pair{display:grid;grid-template-columns:40% minmax(0,1fr);align-items:center;justify-items:center;min-height:0;flex:1 1 0;gap:clamp(5px,2cqw,13px);padding:0 3px}
+#tabDashboard.desk-v56 .desk-chart-pair{display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;justify-items:center;min-height:0;flex:1 1 0;gap:clamp(5px,2cqw,13px);padding:0 3px}
 #tabDashboard.desk-v56 .desk-chart-ring{--desk-ring-fill:#dce7ef;display:grid;place-items:center;aspect-ratio:1;min-width:0;width:min(29.5cqw,19cqh);max-width:100%;max-height:100%;background:var(--desk-ring-fill);border-radius:50%;padding:clamp(5px,1.65cqh,11px);box-sizing:border-box}
 #tabDashboard.desk-v56 .desk-ring-center{width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(0px,.5cqh,4px);background:#fff;border-radius:50%;text-align:center;overflow:hidden}
 html body #mainApp #tabDashboard.desk-v56 .desk-ring-center strong{font:900 clamp(12px,min(5.5cqw,4.8cqh),30px)/1 Arial,sans-serif!important;max-width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
 html body #mainApp #tabDashboard.desk-v56 #deskTodayNet{font-size:clamp(7px,min(calc(20cqw / var(--desk-amount-chars,6) * 1.8),3.65cqh),20px)!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-ring-center small{font:800 clamp(6px,min(2cqw,1.85cqh),11px)/1 Arial,sans-serif!important;color:#60778b!important;-webkit-text-fill-color:#60778b!important;white-space:nowrap}
-#tabDashboard.desk-v56 .desk-chart-legend{height:100%;min-height:0;min-width:0;width:100%;display:grid;grid-template-rows:repeat(3,minmax(0,1fr))}
+#tabDashboard.desk-v56 .desk-circle-legend{height:100%;min-height:0;min-width:0;width:100%;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));margin:0!important;padding:0!important;gap:0!important;}
 #tabDashboard.desk-v56 .desk-chart-item{display:flex;justify-content:space-between;align-items:center;gap:3px;min-height:0;min-width:0;padding:1px 2px 1px 6px;position:relative;white-space:nowrap}
 #tabDashboard.desk-v56 .desk-chart-item:before{content:"";position:absolute;left:0;top:32%;bottom:32%;width:3px;background:var(--dink,#183451);border-radius:3px}
 #tabDashboard.desk-v56 .desk-chart-item+.desk-chart-item{border-top:1px solid #e0e9ef}
