@@ -32,6 +32,12 @@
     html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry .entry-form label{font-size:10px!important;line-height:1.1!important;margin:0!important}
     html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry .entry-form :is(.chip-btn,.status-btn,.bgl-slip-picker){height:30px!important;min-height:28px!important;max-height:32px!important;padding:2px!important}
     html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){height:36px!important;min-height:36px!important;max-height:36px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry #formExpenseEntry .expense-category-grid{gap:3px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry #formExpenseEntry :is(.expense-amount-row,.expense-total-row){min-height:46px!important;gap:2px!important;padding:3px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry #formExpenseEntry .expense-input-wrap{height:28px!important;padding:0 3px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry #formExpenseEntry .expense-category-icon{width:18px!important;height:18px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry #formExpenseEntry .expense-form-hint{display:none!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry .entry-form .form-title{padding-bottom:2px!important}
     html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)){padding-bottom:62px!important;scroll-padding-bottom:62px!important}
     html.entry-keyboard-open body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){
       position:fixed!important;top:var(--entry-save-top)!important;left:var(--entry-save-left)!important;width:var(--entry-save-width)!important;
@@ -107,7 +113,7 @@
       else root.style.removeProperty("--entry-visible-height");
     }
     root.classList.toggle("entry-keyboard-open",keyboard);
-    root.classList.toggle("entry-recent-compact",mobile&&visible&&!keyboard&&main.clientHeight<455);
+    root.classList.toggle("entry-recent-compact",mobile&&visible&&!keyboard&&main.clientHeight<540);
     const fits = visible && !editing && !keyboard && main.scrollHeight <= main.clientHeight + 1;
     root.classList.toggle("entry-screen-fits",fits);
     if (fits && main.scrollTop) main.scrollTop=0;

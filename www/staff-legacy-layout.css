@@ -1132,3 +1132,9 @@ html body #mainApp #tabDashboard.desk-v56 .desk-report-actions button span{font:
 html.entry-recent-compact body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage{display:none!important}
 html.entry-recent-compact body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryRecentPanel{margin-top:2px!important}
 html.entry-recent-compact body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #deskSyncFooter:not(.hidden){margin-top:3px!important}
+
+/* The new recent ledger shares the actual remaining height in Entry. */
+@media(max-width:700px){
+ html:not(.entry-keyboard-open) body #mainApp#mainApp:has(#tabEntry:not(.hidden)){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;overflow-y:hidden!important}
+ html:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry:not(.hidden){flex:0 0 auto!important}
+}
