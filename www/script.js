@@ -1630,7 +1630,7 @@
     const month=now.toLocaleDateString("en-IN",{month:"long"}).toUpperCase();
     deskText("deskStaffName",profile.name||"STAFF");
     deskText("deskStaffScope",[profile.bankName||profile.bank,profile.branchName||profile.branch].filter(Boolean).join(" • "));
-    deskText("deskDateTime",now.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase()+" • "+now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true}).toUpperCase());
+    deskText("deskDateTime",now.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase());
     deskText("deskMonthLabel",month);
     deskText("deskBglButtonLabel",month+" BGL DETAILS");
     deskText("deskBglMonth",now.toLocaleDateString("en-IN",{month:"long",year:"numeric"}).toUpperCase());
