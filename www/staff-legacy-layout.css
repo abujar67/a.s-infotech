@@ -974,3 +974,25 @@ html body #mainApp #tabDashboard.desk-v56 .desk-performance-row{grid-template-co
 html body #mainApp #tabDashboard.desk-v56 .desk-performance-first{background:#fff6e2!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-performance-first .desk-performance-rank{color:#a36a14!important;-webkit-text-fill-color:#a36a14!important;font-weight:900!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-performance-panel .desk-due-heading>span{color:#087e56!important;-webkit-text-fill-color:#087e56!important}
+
+/* V2.2.65: Compact BGL ledger, fill available height before scrolling. */
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel:not(.hidden){gap:clamp(2px,.55cqh,5px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-detail-summary{
+ height:clamp(29px,7.2cqh,45px)!important;min-height:0!important;padding:1px 0!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-detail-summary .desk-metric{gap:1px!important;padding:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-month{font-size:clamp(9px,2.7cqw,12px)!important;line-height:1!important;margin:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-row{
+ min-height:0!important;padding:1px 2px!important;font:800 clamp(8px,2.8cqw,12px)/1.1 Arial,sans-serif!important;box-sizing:border-box!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-head,
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-total{
+ height:clamp(21px,4.7cqh,29px)!important;flex:0 0 auto!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-rows{
+ display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;touch-action:pan-y;overscroll-behavior:contain;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-rows>.desk-bgl-row{
+ flex:1 0 15px!important;min-height:15px!important;max-height:24px!important;height:auto!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-note{font-size:clamp(7px,2.1cqw,10px)!important;line-height:1.1!important;margin:0!important}
