@@ -1919,9 +1919,17 @@
     const home=document.getElementById("deskHome"),details=document.getElementById("deskBglDetails");
     if(!home||!details)return;
     home.classList.toggle("hidden",open);details.classList.toggle("hidden",!open);
-    if(open){deskReportWeek=weeklyDateRange(todayDateKey()).start;selectDeskReport("daily");document.getElementById("deskBglBack")?.focus();if(!Array.isArray(deskReportVerifiedMonth(getCurrentStaff(),todayDateKey())?.reportLegacyAccountsDaily)&&navigator.onLine)Promise.resolve(refreshCloudSharedData(true)).catch(()=>{});}
+    if(open){deskReportWeek=weeklyDateRange(todayDateKey()).start;selectDeskReport("daily");document.getElementById("deskBglBack")?.focus();if(navigator.onLine)Promise.resolve(refreshCloudSharedData(!Array.isArray(deskReportVerifiedMonth(getCurrentStaff(),todayDateKey())?.reportLegacyAccountsDaily),true)).catch(()=>{});}
     else if(document.getElementById("tabDashboard")?.classList.contains("hidden")===false)document.getElementById("deskBglButton")?.focus();
   }
+
+  function renderDeskCheckedAt(profile,today,summary){
+    let at=summary?Date.parse(summary.verifiedAt):NaN;
+    if(summary&&staffLastVerifiedCheck?.scope===snapshotScope(profile)&&staffLastVerifiedCheck.day===today)at=Math.max(Number.isFinite(at)?at:0,staffLastVerifiedCheck.at);
+    const checked=Number.isFinite(at)?new Date(at):null;
+    deskText("deskLastUpdated",checked?checked.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})+" • "+checked.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true}).toUpperCase():"NOT VERIFIED");
+  }
+
   let deskRenderedDay="";
   function renderCompactDeskDashboard() {
     const today=todayDateKey(),profile=getCurrentStaff();
@@ -1940,8 +1948,7 @@
     const workingDays=deskReportMonthCounts(deskReportVerifiedMonth(profile,today),today).working;
     deskText("deskMonthAvg",summary&&workingDays?(Number(summary.associateExecuted||0)/workingDays).toLocaleString("en-IN",{maximumFractionDigits:2}):"—");
     deskMoney("deskMonthBglAmt",summary?.bglAmount);deskMoney("deskMonthBglDep",summary?.bglDeposit);deskMoney("deskMonthBglDue",summary?.bglDue);
-    const at=summary?new Date(summary.verifiedAt):null;
-    deskText("deskLastUpdated",at&&!Number.isNaN(at.getTime())?at.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})+" • "+at.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true}).toUpperCase():"NOT VERIFIED");
+    renderDeskCheckedAt(profile,today,summary);
     if(!document.getElementById("deskBglDetails")?.classList.contains("hidden"))renderDeskReport();
     document.getElementById("dashboardRenderError")?.remove();
   }
@@ -4602,26 +4609,26 @@ async function handleAgentEntrySubmit(e) {
 
   // ---------- Automatic Shared Cloud Refresh (all devices / roles) ----------
   let cloudSharedRefreshInFlight = false;
-  let cloudSharedLastRefreshAt = 0,lastStaffFullRefresh=null;
+  let cloudSharedLastRefreshAt = 0,lastStaffFullRefresh=null,staffLastVerifiedCheck=null;
   // The global server revision is cheap to check. Keep a five-minute full
   // reconciliation as a fallback for changes which do not create an audit row.
   function staffRefreshUnchanged({previous,revision,scope,day,now,force,pending,carryUnavailable}){
     if(force||pending||carryUnavailable||!previous||previous.scope!==scope||previous.day!==day)return false;
     const age=now-previous.at;
-    if(age>=300000)return false;
+    if(age>=180000)return false;
     if(!revision||revision==="0")return age<60000;
     return previous.revision===revision;
   }
   function staffRefreshViewSafe(){
     if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#staffSettingsPanel:not(.hidden) #staffSettingsDetail:not(.hidden) form"))return false;
     const el=document.activeElement;
-    if(el?.matches("input,textarea,select,[contenteditable='true']"))return false;
+    if(el?.matches("input,textarea,select,[contenteditable='true']")&&!el.closest?.(".hidden"))return false;
     const page=document.getElementById("tabPayment");
     if(page&&!page.classList.contains("hidden")&&paymentAmountEdited)return false;
     return true;
   }
 
-  async function refreshCloudSharedData(force = false) {
+  async function refreshCloudSharedData(force = false, checkNow = false) {
     const profile = getCurrentStaff();
     if (!profile || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return "unavailable";
     if (!navigator.onLine) return "offline";
@@ -4630,14 +4637,22 @@ async function handleAgentEntrySubmit(e) {
     if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || activeSyncTask || bglQueueWorkerRunning || !navigator.onLine || (staffSession&&!staffRefreshViewSafe())) return "busy";
 
     const now = Date.now();
-    if (!force && now - cloudSharedLastRefreshAt < (staffSession ? 30000 : 60000)) return "unchanged";
+    if (!force && now - cloudSharedLastRefreshAt < (staffSession ? (checkNow?5000:20000) : 60000)) return "unchanged";
     cloudSharedRefreshInFlight = true;
     cloudSharedLastRefreshAt = now;
     try {
       const localRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
       const pendingAtStart=localStorage.getItem(CLOUD_SYNC_PENDING_KEY);
       const revision = await getSnapshotRevision();
-      if(staffSession&&staffRefreshUnchanged({previous:lastStaffFullRefresh,revision,scope:snapshotScope(profile),day:todayDateKey(),now:Date.now(),force,pending:pendingAtStart==="1",carryUnavailable:currentAssociateCarry().unavailable||!Array.isArray(deskReportVerifiedMonth(profile,todayDateKey())?.reportLegacyAccountsDaily)}))return "unchanged";
+      if(staffSession&&staffRefreshUnchanged({previous:lastStaffFullRefresh,revision,scope:snapshotScope(profile),day:todayDateKey(),now:Date.now(),force,pending:pendingAtStart==="1",carryUnavailable:currentAssociateCarry().unavailable||!Array.isArray(deskReportVerifiedMonth(profile,todayDateKey())?.reportLegacyAccountsDaily)})){
+        // A matching, confirmed revision verifies freshness without another
+        // full-month download. Never claim a failed revision check succeeded.
+        if(revision&&revision!=="0"&&lastStaffFullRefresh?.revision===revision){
+          staffLastVerifiedCheck={scope:snapshotScope(profile),day:todayDateKey(),at:Date.now()};
+          renderDeskCheckedAt(profile,todayDateKey(),deskVerifiedMonth(profile,todayDateKey()));
+        }
+        return "unchanged";
+      }
       if (!staffSession && !force && snapshotIsCurrent(profile, revision)) return "unchanged";
       const result = staffSession
         // Re-read the entire current month on each forced refresh. This heals
@@ -4656,7 +4671,10 @@ async function handleAgentEntrySubmit(e) {
       if(staffSession&&result.data?.staffMonthLoaded!==todayDateKey().slice(0,7)+"-01")return "busy";
       const merged = applyCloudData(result.data || {}, profile);
       rememberVerifiedSnapshot(profile, revision, result.data || {}, merged);
-      if(staffSession&&!result.data?.dueCarryUnavailable)lastStaffFullRefresh={scope:snapshotScope(profile),day:todayDateKey(),revision,at:Date.now()};
+      if(staffSession){
+        staffLastVerifiedCheck={scope:snapshotScope(profile),day:todayDateKey(),at:Date.now()};
+        if(!result.data?.dueCarryUnavailable)lastStaffFullRefresh={scope:snapshotScope(profile),day:todayDateKey(),revision,at:Date.now()};
+      }
       const after = changedKeys.map((key) => localStorage.getItem(key) || "");
       const changed = before.some((value, index) => value !== after[index]);
 
@@ -4738,7 +4756,7 @@ async function handleAgentEntrySubmit(e) {
     const refresh = () => {
       if (panel.classList.contains("hidden") || pending) return;
       pending = true;
-      Promise.resolve(refreshCloudSharedData(false))
+      Promise.resolve(refreshCloudSharedData(false,true))
         .catch(error => console.warn(label + " cloud refresh failed:", error))
         .finally(() => { pending = false; });
     };
@@ -4868,17 +4886,15 @@ async function handleAgentEntrySubmit(e) {
   // is safe. A failed/pending durable queue is protected separately.
   function autoUpdateUiReady() {
     if(document.hidden||activeSyncTask||cloudAutoSyncInFlight||bglQueueWorkerRunning||cloudSharedRefreshInFlight||logoutCheckInFlight||paymentSubmitLocked||currentBglSlipLoading||bglSubmitBusy||currentBglSlipFile)return false;
-    if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#loginForm[aria-busy='true'],#staffSettingsDetail form"))return false;
+    if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#loginForm[aria-busy='true'],#staffSettingsPanel:not(.hidden) #staffSettingsDetail:not(.hidden) form,#asAssociateDetails"))return false;
     const focused=document.activeElement;
-    if(focused?.matches("input,textarea,select,[contenteditable='true']")&&!(focused.id==="loginPin"&&!focused.value))return false;
+    if(focused?.matches("input,textarea,select,[contenteditable='true']")&&!focused.closest?.(".hidden")&&!(focused.id==="loginPin"&&!focused.value))return false;
     for(const input of document.querySelectorAll(".entry-form input,.entry-form textarea")){
       if(input.type==="file"){if(input.files?.length)return false;continue;}
       if(input.id==="expenseEntryDate"){if(input.value&&input.value!==todayDateKey())return false;continue;}
       if(String(input.value||"").trim())return false;
     }
     if(document.querySelector(".entry-form .chip-btn.selected,.entry-form .chip-btn.active,.entry-form .status-btn.active"))return false;
-    const payment=document.getElementById("tabPayment"),report=document.getElementById("tabDue");
-    if(payment&&!payment.classList.contains("hidden")||report&&!report.classList.contains("hidden"))return false;
     if(paymentAmountEdited)return false;
     if(document.getElementById("loginPin")?.value)return false;
     return true;
@@ -5123,23 +5139,27 @@ async function handleAgentEntrySubmit(e) {
         if(!document.getElementById("tabDashboard")?.classList.contains("hidden")){if(deskRenderedDay!==todayDateKey())renderCompactDeskDashboard();else deskClock();}
         if(navigator.onLine)refreshCloudSharedData();
       }
-    }, 60000);
+    }, 30000);
 
     // Coalesce focus and visibility events into one refresh.
     let resumeRefreshTimer;
     function scheduleResumeRefresh() {
       if (document.hidden || !navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
       clearTimeout(resumeRefreshTimer);
-      resumeRefreshTimer = setTimeout(() => {
-        if (document.hidden) return;
-        if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
-        processBglUploadQueue();
-        scheduleSyncIndicator();
-        refreshCloudSharedData();
-      }, 250);
+      const refreshAfterResume=async(attempt=0)=>{
+        if(document.hidden||!navigator.onLine||!cloudSessionStorage.getItem(CLOUD_SESSION_KEY))return;
+        if(attempt===0){
+          if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
+          processBglUploadQueue();scheduleSyncIndicator();
+        }
+        const result=await refreshCloudSharedData(false,true);
+        if(result==="busy"&&attempt<2&&staffRefreshViewSafe()&&!document.hidden)resumeRefreshTimer=setTimeout(()=>refreshAfterResume(attempt+1),2000);
+      };
+      resumeRefreshTimer=setTimeout(()=>refreshAfterResume(),250);
     }
     document.addEventListener("visibilitychange", scheduleResumeRefresh);
     window.addEventListener("focus", scheduleResumeRefresh);
+    window.addEventListener("pageshow",event=>{if(event.persisted)scheduleResumeRefresh();});
 
     const agentNameInput = document.getElementById("agentNameInput");
     const agentSuggestionBox = document.getElementById("agentNameSuggestions");

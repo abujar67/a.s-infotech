@@ -1,7 +1,7 @@
 /* Staff-only automatic, non-blocking same-origin updates. */
 (() => {
   "use strict";
-  const CURRENT="2.2.70";
+  const CURRENT="2.2.71";
   const KEYS={accepted:"as_staff_update_accepted_v1",required:"as_staff_update_required_v1",requested:"as_staff_update_requested_v1",attempt:"as_staff_update_attempt_v1"};
   const isVersion=v=>typeof v==="string"&&/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(v);
   function compareVersions(a,b){
@@ -23,13 +23,18 @@
   }
   const read=k=>{try{return localStorage.getItem(k)||"";}catch{return "";}};
   const put=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);return true;}catch{return false;}};
-  let model=initialUpdatePolicy(CURRENT,read(KEYS.accepted),read(KEYS.required),read(KEYS.requested));
+  // A new updater can be served to old cached HTML: identify the shell
+  // from the requested script URL rather than assuming the gate is the shell.
+  const shellRequested=(()=>{try{return new URL(document.currentScript?.src||"",location.href).searchParams.get("v")||"";}catch{return "";}})();
+  const LOADED=isVersion(shellRequested)&&compareVersions(shellRequested,CURRENT)<0?shellRequested:CURRENT;
+  let model=initialUpdatePolicy(LOADED,read(KEYS.accepted),read(KEYS.required),read(KEYS.requested));
+  if(compareVersions(CURRENT,LOADED)>0)model.required=higher(model.required,CURRENT);
   put(KEYS.accepted,model.accepted);put(KEYS.required,model.required);put(KEYS.requested,model.requested);
   if(!model.required)put(KEYS.attempt,"");
   let busy=false,checking=false,lastCheck=0,lastInteraction=Date.now(),retryAt=0,manualTarget="";
-  const idleMs=12000,checkMs=90000,retryMs=60000;
+  const idleMs=12000,checkMs=45000,retryMs=30000;
   function rememberTarget(v){
-    if(isVersion(v)&&compareVersions(v,CURRENT)>0){model.required=higher(model.required,v);put(KEYS.required,model.required);}
+    if(isVersion(v)&&compareVersions(v,LOADED)>0){model.required=higher(model.required,v);put(KEYS.required,model.required);}
   }
   function canReload(manual=false){
     if(!navigator.onLine||document.hidden||typeof window.asAutoUpdateReady!=="function"||typeof window.asUpdateSafety!=="function")return false;
@@ -56,11 +61,11 @@
       let done=false,timer;
       const finish=(ok)=>{if(done)return;done=true;clearTimeout(timer);worker.removeEventListener("statechange",change);ok?resolve():reject(Error("Update download not confirmed"));};
       const change=()=>{if(worker.state==="activated")finish(true);else if(worker.state==="redundant")finish(false);};
-      timer=setTimeout(()=>finish(false),10000);worker.addEventListener("statechange",change);change();
+      timer=setTimeout(()=>finish(false),20000);worker.addEventListener("statechange",change);change();
     });
   }
   async function applyUpdate(target,manual=false){
-    if(busy||!isVersion(target)||!canReload(manual))return false;
+    if(busy||!isVersion(target)||compareVersions(target,LOADED)<=0||!canReload(manual))return false;
     if(!manual&&Date.now()<Math.max(retryAt,Number(read(KEYS.attempt)||0)+retryMs))return false;
     busy=true;
     try{
@@ -76,7 +81,9 @@
       const next=new URL(location.href);
       next.searchParams.set("appv",target+"-"+Date.now());
       const shell=await fetchWithDeadline(next.toString());
-      if(!shell.includes("update-gate.js?v="+target+'"'))throw Error("New app shell not available yet");
+      const fresh=shell.match(/update-gate\.js\?v=(\d{1,5}\.\d{1,5}\.\d{1,5})["']/)?.[1];
+      if(!isVersion(fresh)||compareVersions(fresh,target)<0||compareVersions(fresh,LOADED)<=0)throw Error("New app shell not available yet");
+      if(compareVersions(fresh,target)>0){target=fresh;rememberTarget(fresh);next.searchParams.set("appv",target+"-"+Date.now());}
       if(!canReload(manual))return false;
       // Check whether interaction began while the update downloaded.
       await waitForWorker();
@@ -102,9 +109,18 @@
     const target=higher(model.required,manualTarget);
     if(isVersion(target))await applyUpdate(target,Boolean(manualTarget));
   }
+  // Remove only the retired mandatory modal and its specific inert locks.
+  // Never clear storage, the session, entry queues, or legitimate dialogs.
+  function recoverLegacyGate(){
+    const root=document.documentElement,overlay=document.getElementById?.("mandatoryUpdateGate");
+    if(!overlay&&!root?.classList?.contains("as-update-lock")&&!root?.classList?.contains("as-update-login"))return;
+    root?.classList?.remove("as-update-lock","as-update-login");overlay?.remove();
+    const container=document.querySelector?.(".app-container"),main=document.getElementById?.("mainApp");
+    if(container)container.inert=false;if(main)main.inert=false;
+  }
   window.asMandatoryUpdate={
-    current:CURRENT,
-    request:async v=>{const target=higher(CURRENT,v);rememberTarget(target);manualTarget=target;return await applyUpdate(target,true);},
+    current:LOADED,
+    request:async v=>{const target=higher(higher(LOADED,CURRENT),v);if(compareVersions(target,LOADED)<=0){recoverLegacyGate();return false;}rememberTarget(target);manualTarget=target;return await applyUpdate(target,true);},
     blocksPages:()=>false,
     policy:initialUpdatePolicy,
     check:()=>tick(true),
@@ -112,13 +128,16 @@
   };
   const activity=()=>{lastInteraction=Date.now();};
   for(const name of ["pointerdown","keydown","input","change","submit","focusin"])document.addEventListener(name,activity,{capture:true,passive:true});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){activity();tick(true);}});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){recoverLegacyGate();activity();tick(true);}});
   window.addEventListener("online",()=>tick(true));
   // Resume from browser history or an installed app kept in memory.
-  window.addEventListener("pageshow",event=>{if(event.persisted)tick(true);});
+  window.addEventListener("pageshow",event=>{recoverLegacyGate();if(event.persisted)tick(true);});
+  navigator.serviceWorker?.addEventListener?.("message",event=>{if(event.data?.type==="as-staff-shell-ready"){rememberTarget(event.data.version);tick(true);}});
+  window.addEventListener("load",recoverLegacyGate);
   window.addEventListener("as:staff-auth-ready",activity);
   document.addEventListener("DOMContentLoaded",()=>{
+    recoverLegacyGate();
     tick(true);
-    setInterval(()=>tick(),15000);
+    setInterval(()=>tick(),10000);
   });
 })();

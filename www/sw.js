@@ -1,7 +1,7 @@
-const SHELL_VERSION = "2.2.70";
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.70-auto-update";
-importScripts("./background-sync.js?v=2.2.70");
-const VERSIONED = ["./background-sync.js?v=2.2.70","./update-gate.js?v=2.2.70","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.70","./script.js?v=2.2.70","./entry-scroll-fit.js?v=2.2.70","./bright-ui.css?v=2.2.70","./staff-legacy-layout.css?v=2.2.70","./staff-report-ui.js?v=2.2.70","./staff-settings-ui.js?v=2.2.70"];
+const SHELL_VERSION = "2.2.71";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.71-auto-update";
+importScripts("./background-sync.js?v=2.2.71");
+const VERSIONED = ["./background-sync.js?v=2.2.71","./update-gate.js?v=2.2.71","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.71","./script.js?v=2.2.71","./entry-scroll-fit.js?v=2.2.71","./bright-ui.css?v=2.2.71","./staff-legacy-layout.css?v=2.2.71","./staff-report-ui.js?v=2.2.71","./staff-settings-ui.js?v=2.2.71"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -33,21 +33,32 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key.startsWith("as-aadhaar-desk-") && key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    await Promise.all(keys.filter(key=>key.startsWith("as-aadhaar-desk-")&&key!==CACHE_NAME).map(key=>caches.delete(key)));
+    await self.clients.claim();
+    for(const client of await self.clients.matchAll({type:"window",includeUncontrolled:false}))client.postMessage({type:"as-staff-shell-ready",version:SHELL_VERSION});
+  })());
 });
 
+// A controlled legacy HTML can ask for an older updater. Serve the verified
+// non-blocking gate from the active cache, but never downgrade a newer request.
+function staffGateVersionAtMost(requested,current){
+  if(!/^\d+\.\d+\.\d+$/.test(requested||""))return false;
+  const a=requested.split(".").map(Number),b=current.split(".").map(Number);
+  for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]<b[i];}return true;
+}
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.pathname.endsWith('/app-version.json')) { event.respondWith(fetch(event.request,{cache:'no-store'})); return; }
   if (url.pathname.includes('/api/')) { event.respondWith(fetch(event.request)); return; }
+  if(url.origin===self.location.origin&&url.pathname.endsWith('/update-gate.js')){
+    if(staffGateVersionAtMost(url.searchParams.get("v"),SHELL_VERSION)){
+      event.respondWith(caches.open(CACHE_NAME).then(async cache=>await cache.match("./update-gate.js?v="+SHELL_VERSION)||fetch(event.request,{cache:"no-store"})));return;
+    }
+    event.respondWith(fetch(event.request,{cache:"no-store"}));return;
+  }
 
   if (url.origin === self.location.origin && event.request.mode === 'navigate') {
     // Keep the precached offline shell tied to its worker. Never overwrite it
