@@ -910,15 +910,22 @@ html body #mainApp #tabDashboard.desk-v56 .desk-week-row .desk-week-money{
  font-family:Arial,sans-serif!important;font-weight:900!important;font-size:clamp(6px,calc(100cqw / var(--amount-chars,7) * 1.52),12px)!important;letter-spacing:-.25px!important;white-space:nowrap!important;
 }
 
-/* V2.2.61: scheduled off days, retain real entries and amounts. */
-html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday{background:#fff1f3!important}
-html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child,
-html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child>span,
-html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child>small{
- color:#b71e42!important;-webkit-text-fill-color:#b71e42!important;font-weight:900!important;
+
+/* V2.2.62: actual work dates and day-status calendar, report totals unchanged. */
+html body #mainApp #tabDashboard.desk-v56 .desk-report-averages{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-averages small{font-size:clamp(6px,2.12cqw,10px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-averages strong{font-size:clamp(9px,min(3.35cqw,2.9cqh),15px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-calendar-button{
+ display:flex!important;align-items:center!important;justify-content:center!important;flex:none!important;min-height:0!important;height:clamp(20px,4.8cqh,30px)!important;
+ padding:0 6px!important;border:1px solid #b8ccdf!important;border-radius:7px!important;background:#e7f1f9!important;background-image:none!important;box-shadow:none!important;
+ font:900 clamp(8px,2.8cqw,12px)/1 Arial,sans-serif!important;color:#183b60!important;-webkit-text-fill-color:#183b60!important;
 }
-html body #mainApp #tabDashboard.desk-v56 .desk-week-row.desk-week-holiday>.desk-week-cell:first-child>small{font-size:clamp(5px,1.7cqw,8px)!important}
-html body #mainApp #tabDashboard.desk-v56 .desk-week-row>.desk-week-holiday-label{
- grid-column:2 / -1;display:flex!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;
- color:#b71e42!important;-webkit-text-fill-color:#b71e42!important;font:900 clamp(9px,3.2cqw,14px)/1 Arial,sans-serif!important;letter-spacing:.11em;text-align:center;
-}
+html body #mainApp #tabDashboard.desk-v56 .desk-calendar-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important;background:#eaf3f9;border-radius:8px;padding:3px!important}
+#tabDashboard.desk-v56 .desk-month-calendar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(24px,1fr);gap:3px;flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain}
+#tabDashboard.desk-v56 .desk-month-date{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;min-height:0;min-width:0;background:#f1f5f9;border:1px solid #d5e1ec;border-radius:5px;padding:1px;color:#183451!important;-webkit-text-fill-color:#183451!important;font:800 clamp(8px,2.8cqw,12px)/1 Arial,sans-serif}
+#tabDashboard.desk-v56 .desk-month-date strong{font:900 clamp(7px,2.65cqw,11px)/1 Arial,sans-serif;color:#52687e!important;-webkit-text-fill-color:#52687e!important}
+#tabDashboard.desk-v56 .desk-month-date.working{background:#e7f5ed;border-color:#c0e3d0}
+#tabDashboard.desk-v56 .desk-month-date.working strong{color:#087e56!important;-webkit-text-fill-color:#087e56!important}
+#tabDashboard.desk-v56 .desk-month-date.holiday{background:#fcecf0;border-color:#efcdd6}
+#tabDashboard.desk-v56 .desk-month-date.holiday strong{color:#b71e42!important;-webkit-text-fill-color:#b71e42!important}
+#tabDashboard.desk-v56 .desk-month-date.future{opacity:.72}

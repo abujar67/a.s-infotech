@@ -799,13 +799,14 @@
         + bglRows.reduce((sum, item) => sum + (Number(item.expenses) || 0), 0);
       const associatePaid = monthPayments.filter(item => item.type !== "waiver").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
       const associateWaived = monthPayments.filter(item => item.type === "waiver").reduce((sum, item) => sum + (Number(item.waivedAmount) || 0), 0);
+      const reportDaily=deskReportDailyRows(monthRows,rateFor,summaryMonth,summaryToday);
       writeJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, {
         month: summaryMonth,
         scope: syncOwnerScope(profile),
         verifiedAt: new Date().toISOString(),
         bglDaily: deskBglDailyRows(bglRows,summaryMonth,summaryToday),
-        reportDaily: deskReportDailyRows(monthRows,rateFor,summaryMonth,summaryToday),
-        workingDays: staffScheduledWorkingDays(summaryMonth+"-01",summaryToday),
+        reportDaily,
+        workingDays: reportDaily.length,
         associateExecuted: assocRows.filter(e=>e.status!=="Rejected").length,
         associateEntries: assocRows.length,
         associateValid: validAssoc.length,
@@ -1599,15 +1600,20 @@
     const d=new Date(dateKey+"T12:00:00");
     return d.getDay()===0||(d.getDay()===6&&[2,4].includes(Math.ceil(d.getDate()/7)));
   }
-  function staffScheduledWorkingDays(start,end) {
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)return 0;
-    const day=new Date(start+"T12:00:00");
-    let count=0;
-    while(dateKeyForDate(day)<=end){
-      if(!staffIsScheduledHoliday(dateKeyForDate(day)))count++;
+  // Month day status derives only from verified entry dates. A holiday with
+  // actual work is a working day; normal dates without work are not counted.
+  function deskReportMonthStatus(summary,today) {
+    const month=today.slice(0,7),day=new Date(month+"-01T12:00:00");
+    const byDate=new Set((summary?.reportDaily||[]).map(row=>row.date));
+    const rows=[];let working=0,holidays=0;
+    while(dateKeyForDate(day).slice(0,7)===month){
+      const date=dateKeyForDate(day),elapsed=date<=today,hasEntry=!!summary&&elapsed&&byDate.has(date);
+      const status=hasEntry?"working":staffIsScheduledHoliday(date)&&(!!summary||!elapsed)?"holiday":"none";
+      if(elapsed&&summary){if(hasEntry)working++;else if(status==="holiday")holidays++;}
+      rows.push({date,status,elapsed});
       day.setDate(day.getDate()+1);
     }
-    return count;
+    return {rows,working:summary?working:null,holidays:summary?holidays:null};
   }
   // Persist only compact date-wise totals, not historical customer records.
   function deskReportDailyRows(entries,rateFor,month,today) {
@@ -1651,10 +1657,10 @@
     }
     return rows;
   }
-  let deskReportMode="daily",deskReportWeek="";
+  let deskReportMode="daily",deskReportWeek="",deskReportCalendarOpen=false;
   function selectDeskReport(mode){
     if(!["daily","weekly","monthly","bgl"].includes(mode))return;
-    deskReportMode=mode;
+    deskReportMode=mode;deskReportCalendarOpen=false;
     document.querySelectorAll("[data-desk-report]").forEach(button=>{const active=button.dataset.deskReport===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
     document.getElementById("deskReportStatement")?.classList.toggle("hidden",mode==="bgl");
     document.getElementById("deskReportBglPanel")?.classList.toggle("hidden",mode!=="bgl");
@@ -1699,23 +1705,31 @@
     }
     if(deskReportMode==="monthly"){
       const v=summary?deskReportTotals(summary.reportDaily):null;
-      const days=staffScheduledWorkingDays(month+"-01",today);
+      const status=deskReportMonthStatus(summary,today),days=status.working;
       const avgExe=v&&days?v.executed/days:null,avgNet=v&&days?v.net/days:null;
+      if(deskReportCalendarOpen){
+        const text={working:"WORKING",holiday:"HOLIDAY",none:"—"};
+        host.innerHTML='<div class="desk-report-period"><strong>MONTHLY DAY STATUS</strong><small>'+deskReportDate(today,{month:"long",year:"numeric"})+'</small></div>'+
+          '<div class="desk-report-averages desk-calendar-counts"><div><small>WORKING DAYS</small>'+deskReportStat(days,"desk-green")+'</div><div><small>HOLIDAYS</small>'+deskReportStat(status.holidays,"desk-red")+'</div></div>'+
+          '<div class="desk-month-calendar">'+status.rows.map(r=>'<div class="desk-month-date '+r.status+(r.elapsed?'':' future')+'"><span>'+deskReportDate(r.date,{day:"2-digit",weekday:"short"})+'</span><strong>'+text[r.status]+'</strong></div>').join("")+'</div>'+
+          '<p class="desk-report-caption">'+(summary?"Counts through today · — means no entry / future date":"Monthly data not yet verified")+'</p><button type="button" class="desk-calendar-button" data-report-calendar="close">‹ BACK TO MONTHLY</button>';
+        return;
+      }
       host.innerHTML='<div class="desk-report-period"><strong>MONTHLY REPORT</strong><small>'+deskReportDate(today,{month:"long",year:"numeric"})+'</small></div>'+
-        '<div class="desk-report-ledger desk-monthly-ledger">'+deskReportCountBand(v)+'<div class="desk-report-averages"><div><small>WORKING DAYS</small>'+deskReportStat(days,"desk-blue")+'</div><div><small>AVG EXE ENTRY</small>'+deskReportStat(avgExe,"desk-green")+'</div><div><small>AVG NET AMOUNT</small>'+deskReportStat(avgNet,avgNet<0?"desk-red":"desk-green",deskReportMoney)+'</div></div>'+
+        '<div class="desk-report-ledger desk-monthly-ledger">'+deskReportCountBand(v)+'<div class="desk-report-averages"><div><small>WORKING DAYS</small>'+deskReportStat(days,"desk-green")+'</div><div><small>HOLIDAYS</small>'+deskReportStat(status.holidays,"desk-red")+'</div><div><small>AVG EXE ENTRY</small>'+deskReportStat(avgExe,"desk-green")+'</div><div><small>AVG NET AMOUNT</small>'+deskReportStat(avgNet,avgNet<0?"desk-red":"desk-green",deskReportMoney)+'</div></div>'+
         '<div class="desk-report-heading">ACCOUNT SUMMARY</div>'+deskReportLine("Associate Amount",v?.assocAmount)+deskReportLine("Bank Amount",v?.bankAmount)+deskReportLine("Total Amount",v?.totalAmount,"desk-purple",true)+deskReportLine("Collected",summary?.collected,"desk-green")+deskReportLine("Due",summary?.due,"desk-red",true)+
         '<div class="desk-report-heading">BGL &amp; EXPENSES</div>'+deskReportLine("BGL Amount",v?.bglAmount)+deskReportLine("BGL Deposit",v?.bglDeposit,"desk-green")+deskReportLine("BGL Due",summary?.bglDue,"desk-red")+deskReportLine("Expenses",v?.expenses,"desk-orange")+deskReportNet(v?.net)+'</div>'+
-        '<p class="desk-report-caption">'+(summary?"Monthly totals · working days through today (Sun, 2nd/4th Sat off)":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
+        '<button type="button" class="desk-calendar-button" data-report-calendar="open">MONTHLY DAY STATUS ›</button><p class="desk-report-caption">'+(summary?"Working days = dates with entries · counts through today":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
       return;
     }
     const first=weeklyDateRange(month+"-01").start,last=weeklyDateRange(today).start;
     if(!deskReportWeek||deskReportWeek<first||deskReportWeek>last)deskReportWeek=last;
     const rows=deskReportWeekRows(summary,deskReportWeek,today);
-    const weekTotal=summary?deskReportTotals(rows.filter(row=>row.available).map(row=>row.values)):null;
-    const end=rows[6].date;
+    const visibleRows=rows.filter(row=>!row.holiday);
+    const weekTotal=summary?deskReportTotals(visibleRows.filter(row=>row.available).map(row=>row.values)):null;
+    const end=visibleRows[visibleRows.length-1].date;
     const dateLabel=date=>deskReportDate(date,{day:"2-digit",month:"short"});
-    const weekDays=staffScheduledWorkingDays(deskReportWeek<month+"-01"?month+"-01":deskReportWeek,end>today?today:end);
-    const renderRow=(v,date,extra="",holiday=false,hasActivity=false)=>{
+    const renderRow=(v,date,extra="")=>{
       const number=(key,color)=>deskReportStat(v?.[key],color);
       const amount=(key,color)=>{
         const n=v?.[key],formatted=deskReportMoney(n);
@@ -1723,14 +1737,11 @@
       };
       const cell=value=>'<div class="desk-week-cell desk-week-single" role="cell">'+value+'</div>';
       const split=(a,b)=>'<div class="desk-week-cell desk-report-double" role="cell">'+a+b+'</div>';
-      const dateContent='<span>'+date+'</span>'+((holiday&&hasActivity)?'<small>HOLIDAY</small>':'');
-      const start='<div class="desk-week-row '+extra+(holiday?' desk-week-holiday':'')+'" role="row">'+cell(dateContent);
-      if(holiday&&!hasActivity)return start+'<div class="desk-week-holiday-label" role="cell" aria-colspan="6">HOLIDAY</div></div>';
-      return start+
+      return '<div class="desk-week-row '+extra+'" role="row">'+cell('<span>'+date+'</span>')+
         (v?split('<span>'+number("executed","desk-green")+' / '+number("rejected","desk-red")+'</span>',amount("assocAmount","desk-blue"))+split(number("bank","desk-blue"),amount("bankAmount","desk-blue"))+split(number("total","desk-purple"),amount("totalAmount","desk-purple"))+split(amount("bglAmount","desk-blue"),amount("bglDeposit","desk-green"))+cell(amount("expenses","desk-orange"))+cell(amount("net",v.net<0?"desk-red":"desk-green")):cell("<span>—</span>").repeat(6))+'</div>';
     };
     host.innerHTML='<div class="desk-report-period desk-report-week-period"><button type="button" data-report-week="-1" aria-label="Previous week" '+(deskReportWeek===first?"disabled":"")+'>‹</button><div><strong>WEEKLY REPORT</strong><small>'+dateLabel(deskReportWeek)+' – '+dateLabel(end)+'</small></div><button type="button" data-report-week="1" aria-label="Next week" '+(deskReportWeek===last?"disabled":"")+'>›</button></div>'+
-      '<div class="desk-report-week-table" role="table" aria-label="Weekly report"><div class="desk-week-row desk-week-head" role="row"><div>DATE</div><div>ASSOC<small>E/R · ₹</small></div><div>BANK<small>NO · ₹</small></div><div>TOTAL<small>NO · ₹</small></div><div>BGL<small>AMT · DEP</small></div><div>EXP</div><div>NET</div></div><div id="deskWeeklyRows" class="desk-week-body">'+rows.map(r=>renderRow(r.values,deskReportDate(r.date,{day:"2-digit",weekday:"short"}),"",r.holiday,r.hasActivity)).join("")+'</div>'+renderRow(weekTotal,"TOTAL","desk-week-total")+'</div><p class="desk-report-caption">'+(summary?"WORKING DAYS: "+weekDays+" · CURRENT MONTH ONLY":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
+      '<div class="desk-report-week-table" role="table" aria-label="Weekly report"><div class="desk-week-row desk-week-head" role="row"><div>DATE</div><div>ASSOC<small>E/R · ₹</small></div><div>BANK<small>NO · ₹</small></div><div>TOTAL<small>NO · ₹</small></div><div>BGL<small>AMT · DEP</small></div><div>EXP</div><div>NET</div></div><div id="deskWeeklyRows" class="desk-week-body">'+visibleRows.map(r=>renderRow(r.values,deskReportDate(r.date,{day:"2-digit",weekday:"short"}))).join("")+'</div>'+renderRow(weekTotal,"TOTAL","desk-week-total")+'</div><p class="desk-report-caption">'+(summary?(rows.some(row=>row.holiday&&row.hasActivity)?"HOLIDAY ENTRIES INCLUDED IN MONTHLY ONLY":"CURRENT MONTH DATES ONLY · ALL AMOUNTS IN ₹"):"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
   }
 
   function deskText(id,value) {const el=document.getElementById(id);if(el)el.textContent=String(value);}
@@ -1822,7 +1833,7 @@
     deskText("deskMonthAssoc",summary?Number(summary.associateEntries||0).toLocaleString("en-IN"):"—");
     deskText("deskMonthBank",summary?Number(summary.bankEntries||0).toLocaleString("en-IN"):"—");
     deskText("deskMonthTotal",summary?(Number(summary.associateEntries||0)+Number(summary.bankEntries||0)).toLocaleString("en-IN"):"—");
-    const workingDays=staffScheduledWorkingDays(today.slice(0,7)+"-01",today);
+    const workingDays=deskReportMonthStatus(deskReportVerifiedMonth(profile,today),today).working;
     deskText("deskMonthAvg",summary&&workingDays?(Number(summary.associateExecuted||0)/workingDays).toLocaleString("en-IN",{maximumFractionDigits:2}):"—");
     deskMoney("deskMonthBglAmt",summary?.bglAmount);deskMoney("deskMonthBglDep",summary?.bglDeposit);deskMoney("deskMonthBglDue",summary?.bglDue);
     const at=summary?new Date(summary.verifiedAt):null;
@@ -4614,7 +4625,7 @@ async function handleAgentEntrySubmit(e) {
   document.getElementById("deskBglButton")?.addEventListener("click",()=>showDeskBglDetails(true));
   document.getElementById("deskBglBack")?.addEventListener("click",()=>showDeskBglDetails(false));
   document.querySelectorAll("[data-desk-report]").forEach(button=>button.addEventListener("click",()=>selectDeskReport(button.dataset.deskReport)));
-  document.getElementById("deskReportStatement")?.addEventListener("click",event=>{const button=event.target.closest("[data-report-week]");if(!button||button.disabled)return;const d=new Date(deskReportWeek+"T12:00:00");d.setDate(d.getDate()+7*Number(button.dataset.reportWeek));deskReportWeek=dateKeyForDate(d);renderDeskReport();});
+  document.getElementById("deskReportStatement")?.addEventListener("click",event=>{const cal=event.target.closest("[data-report-calendar]");if(cal){deskReportCalendarOpen=cal.dataset.reportCalendar==="open";renderDeskReport();return;}const button=event.target.closest("[data-report-week]");if(!button||button.disabled)return;const d=new Date(deskReportWeek+"T12:00:00");d.setDate(d.getDate()+7*Number(button.dataset.reportWeek));deskReportWeek=dateKeyForDate(d);renderDeskReport();});
   function bindStaffScreenCloudRefresh(id, label) {
     const panel = document.getElementById(id);
     if (!panel || panel.dataset.cloudRefreshBound === "1") return;
