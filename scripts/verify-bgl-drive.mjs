@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {newDeliveryJob,processBglDelivery,dueDelivery} from "../supabase/functions/app-api/bgl-telegram-outbox.mjs";
+import {newDeliveryJob,processBglDelivery,dueDelivery,confirmNewBglDelivery,matchVerifiedReceipt,verifiedJobOwnerMatches} from "../supabase/functions/app-api/bgl-telegram-outbox.mjs";
 import {deliverVerifiedBglSlip,waitForBglSlip} from "../supabase/functions/app-api/bgl-telegram.mjs";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
@@ -82,8 +82,8 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  assert.equal(waitForBglSlip({...newSlip,timestamp:"2026-12-27T10:00:00Z"},BGL_UPLOAD_START),false);
  assert.equal(waitForBglSlip({...newSlip,type:"bank"},BGL_UPLOAD_START),false);
  const apiSource=readFileSync(new URL("../supabase/functions/app-api/index.ts",import.meta.url),"utf8");
- assert.ok(apiSource.indexOf("const result=await uploadStaffBgl")<apiSource.indexOf("const job=await ensureBglTelegramJob(db,id,result.fileId)"));
- assert.ok(apiSource.includes("await scheduleBglTelegramDrain(db)")&&apiSource.includes("runBglTelegramJob(db,job,file)"));
+ assert.ok(apiSource.indexOf("const result=await uploadStaffBgl")<apiSource.indexOf("const job=await ensureBglTelegramJob(db,id,result.fileId,receipt)"));
+ assert.ok(apiSource.includes("await scheduleBglTelegramDrain(db)")&&apiSource.includes("confirmNewBglDelivery(()=>runBglTelegramJob(db,job,receipt))"));
  assert.ok(apiSource.includes("if(!waitForBglSlip(value,BGL_UPLOAD_START))await sendEntryNotification"));
  const bytes=new Uint8Array(await photo.arrayBuffer()),saved=[],requests=[];
  let claimed=false;
@@ -147,3 +147,39 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  assert.deepEqual([...downloaded.bytes],[...bytes]);assert.equal(downloaded.mime,"image/jpeg");
  await assert.rejects(()=>mockDrive.download({fileId:"fixture-id",folderId:"other-folder",hash:fileHash}),e=>e.status===409);
  console.log("BGL Telegram durable outbox: pre-send failure recovery, explicit rejection retry, unknown delivery hold, concurrent CAS and verified private Drive download passed.");
+
+// A genuine uploaded receipt is common to account-ID and mobile-ID rows.
+// The notification uses exactly the bytes and metadata after DB confirmation.
+const receiptRows=[];
+for(const fixtureUser of [user,{...user,id:"staff-B",mobileNumber:"9000000001",name:"B"}]){
+ current={...structuredClone(initial),staff_id:fixtureUser===user?fixtureUser.id:fixtureUser.mobileNumber,
+  payload_json:{...initial.payload_json,staffId:fixtureUser.id,staffName:fixtureUser.name||"A"}};
+ meta.clear();actualDriveFiles.clear();
+ const verified=[];
+ const result=await uploadStaffBgl({...request,user:fixtureUser,onVerifiedReceipt:r=>verified.push(r)});
+ assert.equal(verified.length,1);
+ const r=verified[0];assert.equal(r.owner,fixtureUser.id);assert.equal(r.value.bglPhotoFileId,result.fileId);
+ assert.equal(r.fileId,result.fileId);assert.deepEqual([...r.bytes],[...bytes]);
+ assert.equal(matchVerifiedReceipt(newDeliveryJob(r.recordId,r.fileId,outNow),r),r);
+ assert.throws(()=>matchVerifiedReceipt(newDeliveryJob("different",r.fileId,outNow),r));
+ receiptRows.push(r);
+}
+current=structuredClone(initial);meta.clear();actualDriveFiles.clear();
+let confirmedAfterFailure=false;
+await assert.rejects(()=>uploadStaffBgl({...request,commitMetadata:async()=>false,onVerifiedReceipt:()=>{confirmedAfterFailure=true;}}));
+assert.equal(confirmedAfterFailure,false);
+let releaseDelivery,registered;
+const hold=new Promise(resolve=>{releaseDelivery=resolve;});
+let finished=false;
+const run=confirmNewBglDelivery(async()=>{await hold;return "sent";},{waitUntil:promise=>{registered=promise;}}).then(result=>{finished=true;return result;});
+await Promise.resolve();assert.ok(registered);assert.equal(finished,false);
+releaseDelivery();assert.equal(await run,"sent");await registered;
+assert.equal(await confirmNewBglDelivery(async()=>"sent",{waitUntil(){throw Error("runtime unavailable");}}),"sent");
+console.log("Common server BGL receipt path: both staff identity formats, exact photo bytes, no unconfirmed delivery, and awaited runtime delivery verified.");
+
+assert.equal(verifiedJobOwnerMatches({},user.id,user.id),true);
+assert.equal(verifiedJobOwnerMatches({},receiptRows[1].recordOwner,receiptRows[1].owner),false);
+const aliasProof={verifiedOwner:receiptRows[1].owner,verifiedRecordOwner:receiptRows[1].recordOwner};
+assert.equal(verifiedJobOwnerMatches(aliasProof,receiptRows[1].recordOwner,receiptRows[1].owner),true);
+assert.equal(verifiedJobOwnerMatches(aliasProof,"wrong-user",receiptRows[1].owner),false);
+assert.equal(verifiedJobOwnerMatches(aliasProof,receiptRows[1].recordOwner,"wrong-reservation"),false);

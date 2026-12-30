@@ -55,3 +55,31 @@ export async function processBglDelivery({row,cas,loadSlip,deliver,clock=Date.no
   return claimed?"unknown":"pre_send_retry";
  }
 }
+
+// Register the same task with the Edge runtime and await its actual outcome.
+// All staff use the same path, even if their PWA closes right after upload.
+// The caller already confirmed Entry + Drive; delivery failure cannot undo it.
+export async function confirmNewBglDelivery(work,runtime=globalThis.EdgeRuntime){
+ const task=Promise.resolve().then(work);
+ if(typeof runtime?.waitUntil==="function"){
+  try{runtime.waitUntil(task.catch(()=>{}));}catch{/* awaiting below remains safe */}
+ }
+ return await task;
+}
+export function matchVerifiedReceipt(job,receipt){
+ if(!receipt||receipt.recordId!==job.recordId||receipt.fileId!==job.fileId||
+    receipt.value?.bglPhotoFileId!==job.fileId||!receipt.value?.bglPhotoHash||
+    !receipt.owner||!receipt.recordOwner||!(receipt.bytes instanceof Uint8Array)||!receipt.bytes.length)
+  throw Error("Verified BGL receipt does not match notification job");
+ return receipt;
+}
+
+// A new outbox job may retain a server-verified identity alias. Existing
+// jobs remain subject to the original strict owner equality. No client
+// supplied proof is accepted, and file/record/hash/folder checks remain.
+export function verifiedJobOwnerMatches(job,recordOwner,reservedOwner){
+ if(!recordOwner||!reservedOwner)return false;
+ if(String(recordOwner)===String(reservedOwner))return true;
+ return !!job?.verifiedOwner&&!!job?.verifiedRecordOwner&&
+  String(recordOwner)===job.verifiedRecordOwner&&String(reservedOwner)===job.verifiedOwner;
+}

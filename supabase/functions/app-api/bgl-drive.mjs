@@ -146,7 +146,7 @@ export async function readStaffBglRaw(req){
   arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};
 }
 
-export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage=()=>{}}){
+export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage=()=>{},onVerifiedReceipt=()=>{}}){
  onStage("VALIDATE_FILE");
  id=clean(id);if(!id||id.length>200||!file||typeof file.arrayBuffer!=="function"||!Number.isFinite(file.size)||file.size<1||file.size>LIMIT)reject("Select a BGL photo or PDF up to 5 MB.");
  onStage("READ_ENTRY");
@@ -176,9 +176,17 @@ export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadat
  onStage("CONFIRM_DATABASE");
  for(let i=0;i<3;i++){
   row=await readRow(id);value=validateBglRow(row,user,id);
-  const already=existing();if(already){if(already.fileId!==uploaded.fileId)reject("BGL link changed during upload. Contact Admin.",409);return already;}
+  // The receipt is published in memory only, after verified Drive upload
+  // and persisted record metadata. The upload-time authorization was already
+  // checked against this exact row, including the supported mobile-ID alias.
+  const publish=(confirmed,result)=>{
+   onVerifiedReceipt({recordId:id,fileId:result.fileId,bytes,mime,name:result.name||name,value:confirmed,
+    owner:clean(user.id),recordOwner:clean(row.staff_id||confirmed.staffId||confirmed.staffMobileNumber),staffName:clean(user.name||confirmed.staffName),bankName:clean(user.bankName||user.bank),branchName:clean(user.branchName||user.branch)});
+   return result;
+  };
+  const already=existing();if(already){if(already.fileId!==uploaded.fileId)reject("BGL link changed during upload. Contact Admin.",409);return publish(value,already);}
   const next={...value,bglPhotoFileId:uploaded.fileId,bglPhotoLink:uploaded.url,bglSlipUrl:uploaded.url,bglPhotoHash:hash,slipName:name};
-  if(await commitMetadata(row,next))return {...uploaded,name};
+  if(await commitMetadata(row,next))return publish(next,{...uploaded,name});
  }
  reject("BGL record changed during upload. Retry; saved photo remains on this device.",409);
 }
