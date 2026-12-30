@@ -11153,63 +11153,34 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-metric-card strong { font-size:.82rem !important; }
 }
 
-#tabDashboard .desk-monthly-section {
-  flex:1 1 auto; min-height:90px; margin-top:8px; padding:8px 9px 6px;
-  border:1px solid #d5e0ed; border-radius:11px; background:#fff;
-  box-shadow:none; overflow:hidden;
-  display:flex; flex-direction:column;
-}
-#tabDashboard .desk-monthly-section .desk-section-heading { margin:-1px -1px 6px; }
-#tabDashboard .desk-monthly-chart {
-  flex:1 1 auto; min-height:52px; display:grid;
-  grid-template-columns:repeat(31,minmax(0,1fr)); gap:2px;
-  align-items:stretch; padding:4px 2px 0; border-bottom:1px solid #dce5f0;
-  background:repeating-linear-gradient(to bottom,transparent 0,transparent 17px,#eaf0f7 18px);
-}
-#tabDashboard .desk-month-day { min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:2px; }
-#tabDashboard .desk-month-bars { width:100%; flex:1 1 auto; min-height:0; display:flex; align-items:flex-end; justify-content:center; gap:1px; }
-#tabDashboard .desk-month-bars i { display:block; width:38%; min-height:0; border-radius:2px 2px 0 0; }
-#tabDashboard .desk-month-bars i.assoc { background:linear-gradient(180deg,#2563eb,#60a5fa); }
-#tabDashboard .desk-month-bars i.bank { background:linear-gradient(180deg,#0f766e,#5eead4); }
-#tabDashboard .desk-month-day small { height:11px; font-size:.48rem; line-height:11px; font-weight:800; color:#526780; }
+
+
+
+
+
+
+
+
 @media (max-width:520px) {
   #tabDashboard .desk-weekly-section { flex:0 0 auto !important; }
-  #tabDashboard .desk-monthly-section { flex:1 1 100px !important; min-height:88px !important; margin-top:6px !important; padding:6px 7px 5px !important; }
-  #tabDashboard .desk-monthly-section .desk-section-heading { margin:0 0 4px !important; padding:6px 9px !important; font-size:.76rem !important; }
-  #tabDashboard .desk-monthly-section .desk-chart-legend { margin:0 0 3px !important; font-size:.58rem !important; }
-  #tabDashboard .desk-monthly-chart { min-height:48px !important; gap:1px !important; padding:3px 1px 0 !important; }
-  #tabDashboard .desk-month-day { gap:1px !important; }
-  #tabDashboard .desk-month-bars i { width:42% !important; }
-  #tabDashboard .desk-month-day small { height:10px !important; font-size:.43rem !important; line-height:10px !important; }
+
+
+
+
+
+
+
 }
 
-#tabDashboard .desk-monthly-section {
-  display:flex !important; flex-direction:column !important;
-  flex:0 0 142px !important; height:142px !important; min-height:142px !important;
-  box-sizing:border-box !important; margin-top:7px !important;
-  padding:7px 8px 6px !important; overflow:hidden !important;
-}
-#tabDashboard .desk-monthly-section .desk-section-heading {
-  display:block !important; flex:0 0 auto !important;
-}
-#tabDashboard .desk-monthly-section .desk-chart-legend {
-  display:flex !important; flex:0 0 auto !important;
-}
-#tabDashboard .desk-monthly-chart {
-  display:grid !important; visibility:visible !important; opacity:1 !important;
-  flex:1 1 auto !important; width:100% !important; height:80px !important;
-  min-height:80px !important; grid-template-columns:repeat(31,minmax(0,1fr)) !important;
-  align-items:stretch !important; overflow:hidden !important;
-}
-#tabDashboard .desk-month-day { display:flex !important; min-width:0 !important; height:100% !important; }
-#tabDashboard .desk-month-bars { display:flex !important; width:100% !important; height:100% !important; }
-#tabDashboard .desk-month-bars i { display:block !important; min-height:2px !important; }
+
+
+
+
+
+
 @media(max-width:520px) {
-  #tabDashboard .desk-monthly-section {
-    flex:0 0 142px !important; height:142px !important; min-height:142px !important;
-    margin-top:5px !important; padding:7px 7px 6px !important;
-  }
-  #tabDashboard .desk-monthly-chart { height:80px !important; min-height:80px !important; }
+
+
 }
 
 #tabDashboard .desk-weekly-section {
@@ -11337,26 +11308,8 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   box-sizing:border-box !important;
   overflow:hidden !important;
 }
-#tabDashboard .desk-monthly-section {
-  display:flex !important;
-  flex:1 1 118px !important;
-  flex-direction:column !important;
-  min-height:92px !important;
-  height:auto !important;
-  margin:2px 0 0 !important;
-  padding:6px 8px 5px !important;
-  border:1px solid #d5e0ed;
-  border-radius:10px;
-  background:#fff;
-  box-shadow:none;
-  overflow:hidden !important;
-}
-#tabDashboard .desk-monthly-section .desk-section-heading {
-  flex:0 0 auto !important;
-  margin:0 0 4px !important;
-  padding:5px 8px !important;
-  font-size:.72rem !important;
-}
+
+
 #tabDashboard .desk-chart-legend {
   display:flex !important;
   flex:0 0 auto !important;
@@ -11370,26 +11323,13 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
 #tabDashboard .desk-chart-legend i {display:inline-block;width:7px;height:7px;border-radius:2px}
 #tabDashboard .desk-chart-legend i.assoc {background:#3478df}
 #tabDashboard .desk-chart-legend i.bank {background:#0f9b8e}
-#tabDashboard .desk-monthly-chart {
-  display:grid !important;
-  flex:1 1 auto !important;
-  grid-template-columns:repeat(31,minmax(0,1fr)) !important;
-  align-items:stretch !important;
-  width:100%;
-  min-height:48px !important;
-  height:auto !important;
-  gap:2px;
-  padding:3px 2px 0;
-  overflow:hidden !important;
-  border-bottom:1px solid #dce5f0;
-  background:repeating-linear-gradient(to bottom,transparent 0,transparent 14px,#eaf0f7 15px);
-}
-#tabDashboard .desk-month-day {display:flex !important;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0;height:100%;gap:2px}
-#tabDashboard .desk-month-bars {display:flex !important;flex:1 1 auto;align-items:flex-end;justify-content:center;width:100%;min-height:0;gap:1px}
-#tabDashboard .desk-month-bars i {display:block;width:42%;min-height:0;border-radius:2px 2px 0 0}
-#tabDashboard .desk-month-bars i.assoc {background:linear-gradient(180deg,#3478df,#82b4ff)}
-#tabDashboard .desk-month-bars i.bank {background:linear-gradient(180deg,#0f9b8e,#65d6c7)}
-#tabDashboard .desk-month-day small {height:10px;font-size:clamp(7px,1.8vw,9px);line-height:10px;font-weight:800;color:#526780}
+
+
+
+
+
+
+
 @media(max-width:520px) {
   #tabDashboard {
     height:calc(100dvh - 142px) !important;
@@ -11398,22 +11338,17 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
     overflow:hidden !important;
     gap:5px !important;
   }
-  #tabDashboard .desk-monthly-section {flex:1 1 100px !important;min-height:88px !important}
-  #tabDashboard .desk-monthly-chart {min-height:44px !important;gap:1px}
-  #tabDashboard .desk-month-day small {font-size:7px}
+
+
+
 }
 @media(max-width:360px) {
   #tabDashboard {height:calc(100dvh - 136px) !important;max-height:calc(100dvh - 136px) !important}
-  #tabDashboard .desk-monthly-section {min-height:78px !important}
+
 }
 
 @media(max-width:520px) {
-  #tabDashboard .desk-monthly-section {
-    flex:0 0 142px !important;
-    height:142px !important;
-    min-height:142px !important;
-    margin-top:auto !important;
-  }
+
 }
 
 :root{
@@ -11449,7 +11384,7 @@ html body :is(.card,.login-card,.entry-form,.entry-item,.agent-card,.admin-item,
 .dashboard-total-card,.period-toolbar,.view-records-panel,.view-search-panel,
 .filter-card,.associate-ledger-panel,.admin-form-box,.payment-inline-form,
 .snapshot-box,.metric-pill,.empty-state,.associate-slip-card,.custom-report-card,
-.entry-type-card,.dashboard-amount-card,.desk-monthly-section,.desk-metric-card,
+.entry-type-card,.dashboard-amount-card,.desk-metric-card,
 .payment-box,.waive-box,.ledger-summary,.login-role-card,.settings-launch-card,
 .settings-control-header,.settings-detail-panel,.performance-monitor-panel,
 .performance-detail-card,.performance-metric-card,.performance-history-row,
@@ -12254,16 +12189,8 @@ html body #loginSection .admin-whatsapp-link{
   body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-daily-grid{
     min-height:0 !important;
   }
-  body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-monthly-section{
-    flex:1 1 0 !important;
-    height:auto !important;
-    min-height:70px !important;
-    max-height:none !important;
-    margin-top:0 !important;
-  }
-  body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-monthly-chart{
-    min-height:0 !important;
-  }
+
+
   body:has(#tabDashboard:not(.hidden)) #bottomNav{
     position:fixed !important;
     bottom:6px !important;

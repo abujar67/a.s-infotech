@@ -1582,16 +1582,6 @@
     }
     return [...days.values()].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>({...x,due:Math.max(0,x.amount-x.deposit)}));
   }
-  function deskTodayStats(entries,today) {
-    const rows=(entries||[]).filter(row=>recordDateKey(row)===today);
-    const assoc=rows.filter(row=>row.type==="agent");
-    const rejected=assoc.filter(row=>String(row.status||"").trim().toLowerCase()==="rejected").length;
-    const executed=assoc.length-rejected;
-    const bank=rows.filter(row=>row.type==="bank").reduce((n,row)=>n+(Number(row.count||row.qty||row.pcs)>0?Number(row.count||row.qty||row.pcs):1),0);
-    const bgl=rows.filter(row=>row.type==="bgl");
-    const expenses=rows.filter(row=>["expense","expenses"].includes(String(row.type||"").toLowerCase())).reduce((n,row)=>n+(Number(row.total)||Number(row.expenses)||Number(row.amount)||0),0);
-    return {executed,rejected,bank,total:assoc.length+bank,bglAmount:bgl.reduce((n,r)=>n+(Number(r.bglAmount)||0),0),bglDeposit:bgl.reduce((n,r)=>n+(Number(r.bglDeposit)||0),0),expenses};
-  }
   function deskVerifiedMonth(profile,today,saved=readJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY,null)) {
     return profile&&saved?.scope===syncOwnerScope(profile)&&saved.month===today.slice(0,7)&&Array.isArray(saved.bglDaily)&&saved.verifiedAt?saved:null;
   }
@@ -1601,20 +1591,6 @@
   function staffIsScheduledHoliday(dateKey) {
     const d=new Date(dateKey+"T12:00:00");
     return d.getDay()===0||(d.getDay()===6&&[2,4].includes(Math.ceil(d.getDate()/7)));
-  }
-  // Count only verified entry dates as working days. A holiday with
-  // actual work is a working day; normal dates without work are not counted.
-  function deskReportMonthCounts(summary,today) {
-    if(!summary)return {working:null,holidays:null};
-    const month=today.slice(0,7),day=new Date(month+"-01T12:00:00"),byDate=new Set((summary.reportDaily||[]).map(row=>row.date));
-    let working=0,holidays=0;
-    while(dateKeyForDate(day)<=today){
-      const date=dateKeyForDate(day);
-      if(byDate.has(date))working++;
-      else if(staffIsScheduledHoliday(date))holidays++;
-      day.setDate(day.getDate()+1);
-    }
-    return {working,holidays};
   }
   // Persist only compact date-wise totals, not historical customer records.
   function deskReportDailyRows(entries,rateFor,month,today) {
@@ -1626,7 +1602,7 @@
       if(!["agent","bank","bgl","expense","expenses"].includes(type))continue;
       const r=days.get(date)||{date,executed:0,rejected:0,bank:0,assocAmount:0,bankAmount:0,bglAmount:0,bglDeposit:0,expenses:0};
       if(type==="agent"){
-        if(item.status==="Rejected")r.rejected++;
+        if(String(item.status||"").trim().toLowerCase()==="rejected")r.rejected++;
         else{r.executed++;if(!isLegacyAssociateEntry(item))r.assocAmount+=rateFor(item.agentName||item.associateName);}
       }else if(type==="bank"){
         r.bank+=Number(item.count||item.qty||item.pcs)>0?Number(item.count||item.qty||item.pcs):1;
@@ -1642,6 +1618,25 @@
     const total={executed:0,rejected:0,bank:0,assocAmount:0,bankAmount:0,bglAmount:0,bglDeposit:0,expenses:0};
     for(const r of rows||[])for(const key of Object.keys(total))total[key]+=Number(r[key])||0;
     return {...total,total:total.executed+total.rejected+total.bank,totalAmount:total.assocAmount+total.bankAmount,net:total.assocAmount+total.bankAmount-total.bglDeposit-total.expenses};
+  }
+  function deskTodayStats(entries,today,rateFor=()=>0) {
+    return deskReportTotals(deskReportDailyRows(entries,rateFor,today.slice(0,7),today).filter(row=>row.date===today));
+  }
+  // Pie proportions are defined only for nonnegative components and positive
+  // total. Negative net/zero days show an empty ring, never a misleading pie.
+  function deskChartSegments(values) {
+    const nums=values.map(Number);
+    if(nums.some(v=>!Number.isFinite(v)||v<0))return null;
+    const total=nums.reduce((a,b)=>a+b,0);
+    if(total<=0)return null;
+    return [nums[0]/total*100,(nums[0]+nums[1])/total*100];
+  }
+  function deskSetRing(id,values,colors,label){
+    const el=document.getElementById(id);if(!el)return;
+    const segments=deskChartSegments(values);
+    const grad=segments?"conic-gradient("+colors[0]+" 0% "+segments[0]+"%, "+colors[1]+" "+segments[0]+"% "+segments[1]+"%, "+colors[2]+" "+segments[1]+"% 100%)":"#dce7ef";
+    el.style.setProperty("--desk-ring-fill",grad);
+    el.setAttribute("aria-label",label);
   }
   function deskReportVerifiedMonth(profile,today,saved=readJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY,null)){
     const summary=deskVerifiedMonth(profile,today,saved);
@@ -1764,11 +1759,11 @@
       '<p class="desk-report-caption">AS OF '+deskReportDate(asOf,{day:"2-digit",month:"short"})+' · RATING: WORK AMOUNT − DUE PENALTY</p></section>';
   }
 
-  let deskReportMode="daily",deskReportWeek="";
+  let deskReportMode="weekly",deskReportWeek="";
   function selectDeskReport(mode){
-    if(!["daily","weekly","monthly","bgl"].includes(mode))return;
+    if(!["weekly","bgl"].includes(mode))return;
     deskReportMode=mode;
-    document.querySelectorAll("[data-desk-report]").forEach(button=>{const active=button.dataset.deskReport===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
+    deskText("deskReportTitle",mode==="bgl"?"BGL DETAILS":"WEEKLY REPORT");
     document.getElementById("deskReportStatement")?.classList.toggle("hidden",mode==="bgl");
     document.getElementById("deskReportBglPanel")?.classList.toggle("hidden",mode!=="bgl");
     renderDeskReport();
@@ -1783,16 +1778,6 @@
   function deskReportStat(value,color,format=deskReportCount){
     return '<strong class="'+(Number(value)===0&&value!=null?"desk-zero":color)+'">'+format(value)+'</strong>';
   }
-  function deskReportCountBand(v){
-    const specs=[["EXE","executed","desk-green"],["REJ","rejected","desk-red"],["BANK","bank","desk-blue"],["TOTAL","total","desk-purple"]];
-    return '<div class="desk-report-countband">'+specs.map(([label,key,color])=>'<div><small>'+label+'</small>'+deskReportStat(v?.[key],color)+'</div>').join("")+'</div>';
-  }
-  function deskReportLine(label,value,color="desk-blue",em=false){
-    return '<div class="desk-report-line'+(em?' report-em':'')+'"><span>'+label+'</span>'+deskReportStat(value,color,deskReportMoney)+'</div>';
-  }
-  function deskReportNet(value){
-    return '<div class="desk-report-net"><span>NET AMOUNT</span>'+deskReportStat(value,value<0?"desk-red":"desk-green",deskReportMoney)+'</div>';
-  }
   function deskReportDate(date,options){return new Date(date+"T12:00:00").toLocaleDateString("en-IN",options).toUpperCase();}
   function renderDeskReport(){
     const profile=getCurrentStaff(),today=todayDateKey(),host=document.getElementById("deskReportStatement");
@@ -1800,27 +1785,6 @@
     const summary=deskReportVerifiedMonth(profile,today);
     if(deskReportMode==="bgl"){renderDeskBglDetails(deskVerifiedMonth(profile,today));return;}
     const month=today.slice(0,7);
-    if(deskReportMode==="daily"){
-      const agents=readJSON(STORAGE_KEYS.AGENTS,{});
-      const rows=readJSON(STORAGE_KEYS.ENTRIES,[]);
-      const v=deskReportTotals(deskReportDailyRows(rows,name=>effectiveAssociateRate(agents[normalizeKey(name)]),month,today).filter(r=>r.date===today));
-      host.innerHTML='<div class="desk-report-period"><strong>TODAY\'S STATEMENT</strong><small>'+deskReportDate(today,{weekday:"long",day:"2-digit",month:"long",year:"numeric"})+'</small></div>'+
-        deskReportCountBand(v)+'<div class="desk-report-ledger"><div class="desk-report-heading"><span>PARTICULARS</span><span>AMOUNT</span></div>'+
-        deskReportLine("Associate Amount",v.assocAmount)+deskReportLine("Bank Amount",v.bankAmount)+deskReportLine("Total Amount",v.totalAmount,"desk-purple",true)+deskReportLine("BGL Amount",v.bglAmount)+deskReportLine("BGL Deposit",v.bglDeposit,"desk-green")+deskReportLine("Expenses",v.expenses,"desk-orange")+deskReportNet(v.net)+'</div>'+
-        '<p class="desk-report-caption">'+(summary?"Today only · net = total amount − deposit − expenses":"Device data · monthly sync not yet verified")+'</p>';
-      return;
-    }
-    if(deskReportMode==="monthly"){
-      const v=summary?deskReportTotals(summary.reportDaily):null;
-      const status=deskReportMonthCounts(summary,today),days=status.working;
-      const avgExe=v&&days?v.executed/days:null,avgNet=v&&days?v.net/days:null;
-      host.innerHTML='<div class="desk-report-period"><strong>MONTHLY REPORT</strong><small>'+deskReportDate(today,{month:"long",year:"numeric"})+'</small></div>'+
-        '<div class="desk-report-ledger desk-monthly-ledger">'+deskReportCountBand(v)+'<div class="desk-report-averages"><div><small>WORKING DAYS</small>'+deskReportStat(days,"desk-green")+'</div><div><small>HOLIDAYS</small>'+deskReportStat(status.holidays,"desk-red")+'</div><div><small>AVG EXE ENTRY</small>'+deskReportStat(avgExe,"desk-green")+'</div><div><small>AVG NET AMOUNT</small>'+deskReportStat(avgNet,avgNet<0?"desk-red":"desk-green",deskReportMoney)+'</div></div>'+
-        '<div class="desk-report-heading">ACCOUNT SUMMARY</div>'+deskReportLine("Associate Amount",v?.assocAmount)+deskReportLine("Bank Amount",v?.bankAmount)+deskReportLine("Total Amount",v?.totalAmount,"desk-purple",true)+deskReportLine("Collected",summary?.collected,"desk-green")+deskReportLine("Due",summary?.due,"desk-red",true)+
-        '<div class="desk-report-heading">BGL &amp; EXPENSES</div>'+deskReportLine("BGL Amount",v?.bglAmount)+deskReportLine("BGL Deposit",v?.bglDeposit,"desk-green")+deskReportLine("BGL Due",summary?.bglDue,"desk-red")+deskReportLine("Expenses",v?.expenses,"desk-orange")+deskReportNet(v?.net)+'</div>'+
-        '<p class="desk-report-caption">'+(summary?"Working days = dates with entries · counts through today":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
-      return;
-    }
     const first=weeklyDateRange(month+"-01").start,last=weeklyDateRange(today).start;
     if(!deskReportWeek||deskReportWeek<first||deskReportWeek>last)deskReportWeek=last;
     const rows=deskReportWeekRows(summary,deskReportWeek,today);
@@ -1843,7 +1807,7 @@
         (v?split('<span>'+number("executed","desk-green")+' / '+number("rejected","desk-red")+'</span>',amount("assocAmount","desk-blue"))+split(number("bank","desk-blue"),amount("bankAmount","desk-blue"))+split(number("total","desk-purple"),amount("totalAmount","desk-purple"))+split(amount("bglAmount","desk-blue"),amount("bglDeposit","desk-green"))+cell(amount("expenses","desk-orange"))+cell(amount("net",v.net<0?"desk-red":"desk-green")):cell("<span>—</span>").repeat(6))+'</div>';
     };
     host.innerHTML='<div class="desk-report-period desk-report-week-period"><button type="button" data-report-week="-1" aria-label="Previous week" '+(deskReportWeek===first?"disabled":"")+'>‹</button><div><strong>WEEKLY REPORT</strong><small>'+dateLabel(deskReportWeek)+' – '+dateLabel(end)+'</small></div><button type="button" data-report-week="1" aria-label="Next week" '+(deskReportWeek===last?"disabled":"")+'>›</button></div>'+
-      '<div class="desk-report-week-table desk-week-compact" role="table" aria-label="Weekly report"><div class="desk-week-row desk-week-head" role="row"><div>DATE</div><div>ASSOC<small>E/R · ₹</small></div><div>BANK<small>NO · ₹</small></div><div>TOTAL<small>NO · ₹</small></div><div>BGL<small>AMT · DEP</small></div><div>EXP</div><div>NET</div></div><div id="deskWeeklyRows" class="desk-week-body">'+visibleRows.map(r=>renderRow(r.values,deskReportDate(r.date,{day:"2-digit",weekday:"short"}))).join("")+'</div>'+renderRow(weekTotal,"TOTAL","desk-week-total")+'</div><p class="desk-report-caption">'+(summary?(rows.some(row=>row.holiday&&row.hasActivity)?"HOLIDAY ENTRIES INCLUDED IN MONTHLY ONLY":"CURRENT MONTH DATES ONLY · ALL AMOUNTS IN ₹"):"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>'+deskWeeklyAccountsTable(accountRows,dueAsOf);
+      '<div class="desk-report-week-table desk-week-compact" role="table" aria-label="Weekly report"><div class="desk-week-row desk-week-head" role="row"><div>DATE</div><div>ASSOC<small>E/R · ₹</small></div><div>BANK<small>NO · ₹</small></div><div>TOTAL<small>NO · ₹</small></div><div>BGL<small>AMT · DEP</small></div><div>EXP</div><div>NET</div></div><div id="deskWeeklyRows" class="desk-week-body">'+visibleRows.map(r=>renderRow(r.values,deskReportDate(r.date,{day:"2-digit",weekday:"short"}))).join("")+'</div>'+renderRow(weekTotal,"TOTAL","desk-week-total")+'</div><p class="desk-report-caption">'+(summary?(rows.some(row=>row.holiday&&row.hasActivity)?"HOLIDAY ENTRIES NOT IN WEEKLY TABLE":"CURRENT MONTH DATES ONLY · ALL AMOUNTS IN ₹"):"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>'+deskWeeklyAccountsTable(accountRows,dueAsOf);
     const dueHost=host.querySelector("#deskWeeklyDueRows");if(dueHost)dueHost.scrollTop=previousDueScroll;
   }
 
@@ -1852,6 +1816,7 @@
   function deskMoney(id,value) {
     const el=document.getElementById(id);if(!el)return;
     el.textContent=value==null?"—":formatMoney(value);
+    el.style.setProperty("--desk-amount-chars",Math.max(3,el.textContent.length));
     el.classList.toggle("desk-zero",value===0);
   }
   // Fit the actual authenticated mobile shell between its measured header and
@@ -1884,12 +1849,9 @@
     const profile=getCurrentStaff();
     if(!profile)return;
     const now=new Date();
-    const month=now.toLocaleDateString("en-IN",{month:"long"}).toUpperCase();
     deskText("deskStaffName",profile.name||"STAFF");
     deskText("deskStaffScope",[profile.bankName||profile.bank,profile.branchName||profile.branch].filter(Boolean).join(" • "));
     deskText("deskDateTime",now.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase());
-    deskText("deskMonthLabel",month);
-    deskText("deskBglButtonLabel","REPORT");
     deskText("deskBglMonth",now.toLocaleDateString("en-IN",{month:"long",year:"numeric"}).toUpperCase());
   }
   function renderDeskBglDetails(summary) {
@@ -1915,17 +1877,20 @@
     }
     host.scrollTop=priorScroll;
   }
-  function showDeskBglDetails(open) {
+  function showDeskBglDetails(open,mode="weekly") {
     const home=document.getElementById("deskHome"),details=document.getElementById("deskBglDetails");
     if(!home||!details)return;
     home.classList.toggle("hidden",open);details.classList.toggle("hidden",!open);
-    if(open){deskReportWeek=weeklyDateRange(todayDateKey()).start;selectDeskReport("daily");document.getElementById("deskBglBack")?.focus();if(navigator.onLine)Promise.resolve(refreshCloudSharedData(!Array.isArray(deskReportVerifiedMonth(getCurrentStaff(),todayDateKey())?.reportLegacyAccountsDaily),true)).catch(()=>{});}
-    else if(document.getElementById("tabDashboard")?.classList.contains("hidden")===false)document.getElementById("deskBglButton")?.focus();
+    if(open){deskReportWeek=weeklyDateRange(todayDateKey()).start;selectDeskReport(mode);document.getElementById("deskBglBack")?.focus();if(navigator.onLine)Promise.resolve(refreshCloudSharedData(!Array.isArray(deskReportVerifiedMonth(getCurrentStaff(),todayDateKey())?.reportLegacyAccountsDaily),true)).catch(()=>{});}
+    else if(document.getElementById("tabDashboard")?.classList.contains("hidden")===false)document.getElementById(deskReportMode==="bgl"?"deskBglButton":"deskWeeklyButton")?.focus();
   }
 
   function renderDeskCheckedAt(profile,today,summary){
     let at=summary?Date.parse(summary.verifiedAt):NaN;
-    if(summary&&staffLastVerifiedCheck?.scope===snapshotScope(profile)&&staffLastVerifiedCheck.day===today)at=Math.max(Number.isFinite(at)?at:0,staffLastVerifiedCheck.at);
+    if(summary&&staffLastVerifiedCheck?.scope===snapshotScope(profile)&&staffLastVerifiedCheck.day===today){
+      at=Math.max(Number.isFinite(at)?at:0,staffLastVerifiedCheck.at);
+      if(!document.getElementById("deskRefreshButton")?.disabled)deskText("deskCheckLabel","LAST CHECKED");
+    }
     const checked=Number.isFinite(at)?new Date(at):null;
     deskText("deskLastUpdated",checked?checked.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})+" • "+checked.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true}).toUpperCase():"NOT VERIFIED");
   }
@@ -1938,16 +1903,17 @@
     fitDeskScreen();
     deskClock();
     const summary=deskVerifiedMonth(profile,today);
-    const day=deskTodayStats(readJSON(STORAGE_KEYS.ENTRIES,[]),today);
+    const agents=readJSON(STORAGE_KEYS.AGENTS,{});
+    const day=deskTodayStats(readJSON(STORAGE_KEYS.ENTRIES,[]),today,name=>effectiveAssociateRate(agents[normalizeKey(name)]));
     const count=n=>String(n).padStart(2,"0");
     for(const [id,value] of [["deskExe",day.executed],["deskRej",day.rejected],["deskBank",day.bank],["deskTotal",day.total]])deskText(id,count(value));
-    deskMoney("deskTodayBglAmt",day.bglAmount);deskMoney("deskTodayBglDep",day.bglDeposit);deskMoney("deskTodayExpenses",day.expenses);
-    deskText("deskMonthAssoc",summary?Number(summary.associateEntries||0).toLocaleString("en-IN"):"—");
-    deskText("deskMonthBank",summary?Number(summary.bankEntries||0).toLocaleString("en-IN"):"—");
-    deskText("deskMonthTotal",summary?(Number(summary.associateEntries||0)+Number(summary.bankEntries||0)).toLocaleString("en-IN"):"—");
-    const workingDays=deskReportMonthCounts(deskReportVerifiedMonth(profile,today),today).working;
-    deskText("deskMonthAvg",summary&&workingDays?(Number(summary.associateExecuted||0)/workingDays).toLocaleString("en-IN",{maximumFractionDigits:2}):"—");
-    deskMoney("deskMonthBglAmt",summary?.bglAmount);deskMoney("deskMonthBglDep",summary?.bglDeposit);deskMoney("deskMonthBglDue",summary?.bglDue);
+    for(const [id,value] of [["deskTodayTotalAmt",day.totalAmount],["deskTodayAssocAmt",day.assocAmount],["deskTodayBankAmt",day.bankAmount],["deskTodayBglAmt",day.bglAmount],["deskTodayBglDep",day.bglDeposit],["deskTodayExpenses",day.expenses],["deskTodayNet",day.net],["deskTodayNetLegend",day.net]])deskMoney(id,value);
+    for(const id of ["deskTodayNet","deskNetLegend"]){
+      const el=document.getElementById(id);if(el){el.classList.toggle("desk-red",day.net<0);el.classList.toggle("desk-purple",day.net>=0);}
+    }
+    deskText("deskNetLabel",day.net<0?"NET LOSS":"NET AMOUNT");
+    deskSetRing("deskWorkRing",[day.executed,day.rejected,day.bank],["#087e56","#b71e42","#1669ad"],"Total "+day.total+"; executed "+day.executed+"; rejected "+day.rejected+"; bank "+day.bank);
+    deskSetRing("deskAmountRing",[day.net,day.bglDeposit,day.expenses],["#5a409c","#087e56","#aa6a18"],"Net "+deskReportMoney(day.net)+"; BGL deposit "+deskReportMoney(day.bglDeposit)+"; expenses "+deskReportMoney(day.expenses)+(day.net<0?"; distribution unavailable for negative net":""));
     renderDeskCheckedAt(profile,today,summary);
     if(!document.getElementById("deskBglDetails")?.classList.contains("hidden"))renderDeskReport();
     document.getElementById("dashboardRenderError")?.remove();
@@ -2225,7 +2191,7 @@
       button.textContent = "Login";
       if (pinInput) { pinInput.value = ""; pinInput.disabled = false; }
       document.getElementById("loginForm").removeAttribute("aria-busy");
-      if(loginCompleted&&needWorkspaceRefresh) setTimeout(()=>refreshCloudSharedData(true),0);
+      if(loginCompleted&&needWorkspaceRefresh) setTimeout(()=>refreshDeskOnOpen(),0);
     }
   }
 
@@ -4719,11 +4685,12 @@ async function handleAgentEntrySubmit(e) {
   // A forced screen refresh must bypass the cached snapshot shortcut.
   window.refreshStaffReportCloudData = () => refreshCloudSharedData(true);
   window.refreshStaffDeskCloudData = () => refreshCloudSharedData(true);
-  async function refreshDeskManually(button) {
+  async function refreshDeskManually(button,automatic=false) {
     const panel=document.getElementById("tabDashboard");
-    if(!panel||panel.classList.contains("hidden")||button.disabled)return;
+    if(!panel||panel.classList.contains("hidden")||!button||button.disabled)return "busy";
     button.disabled=true;button.setAttribute("aria-busy","true");
     deskText("deskRefreshLabel","CHECKING…");
+    deskText("deskCheckLabel","CHECKING");
     try{
       const deadline=Date.now()+10000;
       let result;
@@ -4734,19 +4701,33 @@ async function handleAgentEntrySubmit(e) {
         await new Promise(resolve=>setTimeout(resolve,500));
       }while(Date.now()<deadline);
       if(panel.classList.contains("hidden"))return;
-      if(result==="updated")showToast("Latest data refreshed.");
-      else if(result==="offline")showToast("Offline. Saved data unchanged.","error");
-      else if(result==="busy")showToast("Sync is busy. Refresh again shortly.","error");
-      else showToast("Refresh could not be confirmed. Saved work remains.","error");
+      if(!automatic){
+        if(result==="updated")showToast("Latest data refreshed.");
+        else if(result==="offline")showToast("Offline. Saved data unchanged.","error");
+        else if(result==="busy")showToast("Sync is busy. Refresh again shortly.","error");
+        else showToast("Refresh could not be confirmed. Saved work remains.","error");
+      }
+      deskText("deskCheckLabel",result==="updated"?"LAST CHECKED":result==="offline"?"OFFLINE · SAVED DATA":"LAST CHECKED · NOT CONFIRMED");
+      return result;
     }finally{
       button.disabled=false;button.removeAttribute("aria-busy");deskText("deskRefreshLabel","REFRESH");
+      if(document.getElementById("deskCheckLabel")?.textContent==="CHECKING")deskText("deskCheckLabel","LAST CHECKED");
     }
   }
   const deskRefreshButton=document.getElementById("deskRefreshButton");
   deskRefreshButton?.addEventListener("click",()=>refreshDeskManually(deskRefreshButton));
-  document.getElementById("deskBglButton")?.addEventListener("click",()=>showDeskBglDetails(true));
+  document.getElementById("deskWeeklyButton")?.addEventListener("click",()=>showDeskBglDetails(true,"weekly"));
+  document.getElementById("deskBglButton")?.addEventListener("click",()=>showDeskBglDetails(true,"bgl"));
   document.getElementById("deskBglBack")?.addEventListener("click",()=>showDeskBglDetails(false));
-  document.querySelectorAll("[data-desk-report]").forEach(button=>button.addEventListener("click",()=>selectDeskReport(button.dataset.deskReport)));
+  // Opening the Desk or resuming an installed app runs the same forced
+  // read as the manual button. Coalesce repeated focus/visibility events.
+  function refreshDeskOnOpen() {
+    const panel=document.getElementById("tabDashboard");
+    if(!panel||panel.classList.contains("hidden")||!getCurrentStaff())return Promise.resolve("unavailable");
+    const profile=getCurrentStaff(),verified=staffLastVerifiedCheck;
+    if(verified?.scope===snapshotScope(profile)&&verified.day===todayDateKey()&&Date.now()-verified.at<5000)return Promise.resolve("updated");
+    return refreshDeskManually(deskRefreshButton,true);
+  }
   document.getElementById("deskReportStatement")?.addEventListener("click",event=>{const button=event.target.closest("[data-report-week]");if(!button||button.disabled)return;const d=new Date(deskReportWeek+"T12:00:00");d.setDate(d.getDate()+7*Number(button.dataset.reportWeek));deskReportWeek=dateKeyForDate(d);renderDeskReport();});
   function bindStaffScreenCloudRefresh(id, label) {
     const panel = document.getElementById(id);
@@ -4756,7 +4737,7 @@ async function handleAgentEntrySubmit(e) {
     const refresh = () => {
       if (panel.classList.contains("hidden") || pending) return;
       pending = true;
-      Promise.resolve(refreshCloudSharedData(false,true))
+      Promise.resolve(id==="tabDashboard"?refreshDeskOnOpen():refreshCloudSharedData(false,true))
         .catch(error => console.warn(label + " cloud refresh failed:", error))
         .finally(() => { pending = false; });
     };
@@ -5128,7 +5109,8 @@ async function handleAgentEntrySubmit(e) {
         if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
         processBglUploadQueue();
         scheduleSyncIndicator();
-        refreshCloudSharedData(true);
+        if(!document.getElementById("tabDashboard")?.classList.contains("hidden"))refreshDeskOnOpen();
+        else refreshCloudSharedData(true);
       }, 500);
     }
 
@@ -5152,7 +5134,8 @@ async function handleAgentEntrySubmit(e) {
           if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
           processBglUploadQueue();scheduleSyncIndicator();
         }
-        const result=await refreshCloudSharedData(false,true);
+        const onDesk=!document.getElementById("tabDashboard")?.classList.contains("hidden");
+        const result=onDesk?await refreshDeskOnOpen():await refreshCloudSharedData(false,true);
         if(result==="busy"&&attempt<2&&staffRefreshViewSafe()&&!document.hidden)resumeRefreshTimer=setTimeout(()=>refreshAfterResume(attempt+1),2000);
       };
       resumeRefreshTimer=setTimeout(()=>refreshAfterResume(),250);

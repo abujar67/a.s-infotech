@@ -329,7 +329,7 @@ html body[data-as-app-mode="staff"] #paymentSectionPaid > .card {
 /* Original inline style block 25 */
 
 @media(max-width:700px){
-html body #mainApp #tabDashboard:not(.hidden) .desk-monthly-report:not(.hidden){display:block!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+
 html body #mainApp #tabDashboard #deskMonthlyCards{display:grid!important;height:var(--desk-grid-height,calc(100dvh - 256px))!important;max-height:none!important;min-height:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important}
 html body #mainApp #tabDashboard #deskMonthlyCards .desk-metric-card{min-height:0!important;height:100%!important;box-sizing:border-box!important;padding:3px!important}
 html body #mainApp #tabDashboard #deskMonthlyCards .crystal-kpi-copy{gap:2px!important}
@@ -385,7 +385,7 @@ html body #mainApp #tabDashboard#tabDashboard #deskAverageCapsule b{color:#ffe49
 /* Original inline style block 30 */
 
 html body #mainApp #tabDashboard#tabDashboard{overflow:hidden!important;overscroll-behavior:none!important;touch-action:pan-x!important;min-height:0!important}
-html body #mainApp #tabDashboard#tabDashboard .desk-monthly-report{overflow:hidden!important;overscroll-behavior:none!important;min-height:0!important}
+
 html body:has(#tabDashboard.active) ,html:has(#tabDashboard.active){overflow:hidden!important;overscroll-behavior:none!important}
 
 /* Original inline style block 31 */
@@ -747,32 +747,32 @@ html body #mainApp#mainApp #tabDashboard.desk-v56:not(.hidden){
 html body #mainApp#mainApp:has(#tabDashboard.desk-v56:not(.hidden)){overflow:hidden!important}
 html body #mainApp#mainApp #tabDashboard.desk-v56 .hidden{display:none!important}
 #tabDashboard.desk-v56 .desk-home:not(.hidden){
- display:grid!important;grid-template-rows:minmax(0,1.25fr) minmax(0,1.8fr) auto minmax(0,1.2fr) auto;gap:clamp(4px,1.4cqh,12px);min-height:0;height:100%;width:100%;box-sizing:border-box;
+ display:grid!important;grid-template-rows:minmax(0,.94fr) minmax(0,1.38fr) minmax(0,1.78fr) auto auto;gap:clamp(4px,1.4cqh,12px);min-height:0;height:100%;width:100%;box-sizing:border-box;
 }
-#tabDashboard.desk-v56 .desk-royal-welcome{display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;min-height:0;overflow:hidden;padding:4px 8px;box-sizing:border-box;border:1.5px solid #c6a265;border-radius:15px;background:#fffcf4;outline:1px solid #e5d4b3;outline-offset:-5px;text-align:center}
+#tabDashboard.desk-v56 .desk-royal-welcome{display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;min-height:0;overflow:hidden;padding:4px 8px;box-sizing:border-box;border:0;border-radius:0;background:#fff;border-bottom:1px solid #d9e5ee;text-align:center}
 #tabDashboard.desk-v56 .desk-welcome-kicker{font:800 clamp(9px,2.3cqh,13px)/1.1 Arial,sans-serif;color:#a67728;letter-spacing:.06em}
 #tabDashboard.desk-v56 .desk-welcome-name{font:900 clamp(16px,min(5.4cqh,7.6cqw),32px)/1.1 Arial,sans-serif;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;color:#203e69}
 #tabDashboard.desk-v56 .desk-welcome-scope{font:800 clamp(8px,min(2.3cqh,3cqw),13px)/1.1 Arial,sans-serif;color:#876f4c;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
-#tabDashboard.desk-v56 .desk-welcome-date{display:grid;place-items:center;border:1px solid #c9d5e2;border-radius:16px;padding:3px 8px;background:#e9eef4;color:#25426a;font:800 clamp(7px,min(2.1cqh,2.8cqw),12px)/1.1 Arial,sans-serif;white-space:nowrap;max-width:100%}
+#tabDashboard.desk-v56 .desk-welcome-date{display:grid;place-items:center;border:0;border-radius:0;padding:1px 4px;background:none;color:#1669ad;font:800 clamp(7px,min(2.1cqh,2.8cqw),12px)/1.1 Arial,sans-serif;white-space:nowrap;max-width:100%}
 #tabDashboard.desk-v56 .desk-data-section{display:flex;flex-direction:column;min-height:0;gap:clamp(3px,.8cqh,7px);margin:0;padding:0;overflow:hidden}
 html body #mainApp #tabDashboard.desk-v56 .desk-section-label{display:flex;justify-content:space-between;align-items:center;margin:0 2px!important;padding:0!important;font:900 clamp(10px,min(2.6cqh,3.5cqw),16px)/1.1 Arial,sans-serif!important;color:#183451!important;white-space:nowrap}
 #tabDashboard.desk-v56 .desk-section-label small{font:800 clamp(7px,min(1.9cqh,2.6cqw),11px)/1 Arial,sans-serif;color:#637a91}
-#tabDashboard.desk-v56 .desk-summary-panel{flex:1 1 auto;display:grid;min-height:0;background:#f2f7fa;border-radius:12px;padding:clamp(3px,1cqh,10px);overflow:hidden;box-sizing:border-box}
-#tabDashboard.desk-v56 .desk-today-panel{grid-template-rows:minmax(0,2.15fr) minmax(0,1fr)}
-#tabDashboard.desk-v56 .desk-month-panel{grid-template-rows:repeat(2,minmax(0,1fr))}
+
+
+
 #tabDashboard.desk-v56 .desk-metrics{display:grid;min-height:0;min-width:0;align-items:stretch}
-#tabDashboard.desk-v56 .desk-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
-#tabDashboard.desk-v56 .desk-month-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
-#tabDashboard.desk-v56 .desk-strip,#tabDashboard.desk-v56 .desk-detail-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
-#tabDashboard.desk-v56 .desk-strip{border-top:1px solid #c6d6e4;padding-top:clamp(2px,.5cqh,4px)}
+
+
+#tabDashboard.desk-v56 .desk-detail-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+
 #tabDashboard.desk-v56 .desk-metric{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(1px,.65cqh,5px);min-width:0;min-height:0;padding:1px;overflow:hidden;text-align:center;color:var(--dink,#183451)!important;background:none!important;border:0;box-shadow:none!important}
 #tabDashboard.desk-v56 .desk-metrics .desk-metric+.desk-metric{border-left:1px solid #dce6ee}
-#tabDashboard.desk-v56 .desk-today-metrics .desk-metric:nth-child(3){border-left:0}
-#tabDashboard.desk-v56 .desk-today-metrics .desk-metric:nth-child(n+3){border-top:1px solid #dce6ee}
+
+
 #tabDashboard.desk-v56 .desk-metric>span{font:800 clamp(8px,min(2.2cqh,2.8cqw),12px)/1.1 Arial,sans-serif;color:inherit!important;white-space:nowrap}
 #tabDashboard.desk-v56 .desk-metric>strong{font:900 clamp(11px,min(3.7cqh,4.6cqw),21px)/1.05 Arial,sans-serif;color:inherit!important;white-space:nowrap;letter-spacing:-.15px;font-variant-numeric:tabular-nums}
-#tabDashboard.desk-v56 .desk-today-metrics .desk-metric>strong{font-size:clamp(15px,min(4.6cqh,6.7cqw),29px)}
-#tabDashboard.desk-v56 .desk-strip .desk-metric>strong{font-size:clamp(10px,min(2.9cqh,3.65cqw),16px)}
+
+
 #tabDashboard.desk-v56 .desk-blue{--dink:#1669ad;color:#1669ad!important}
 #tabDashboard.desk-v56 .desk-green{--dink:#087e56;color:#087e56!important}
 #tabDashboard.desk-v56 .desk-red{--dink:#b71e42;color:#b71e42!important}
@@ -786,9 +786,9 @@ html body #mainApp #tabDashboard.desk-v56 #deskRefreshButton{flex:0 0 auto;displ
 #tabDashboard.desk-v56 #deskRefreshButton span{font:900 clamp(15px,4.8cqw,22px)/1 Arial,sans-serif;color:#ffe29a!important}
 #tabDashboard.desk-v56 #deskRefreshButton strong{font:900 clamp(10px,3.3cqw,14px)/1 Arial,sans-serif;color:white!important}
 #tabDashboard.desk-v56 #deskRefreshButton:disabled{opacity:.7}
-html body #mainApp #tabDashboard.desk-v56 #deskBglButton{display:grid!important;grid-template-columns:1.3em 1fr 1em;align-items:center;gap:6px;min-height:0!important;height:clamp(32px,8.6cqh,55px)!important;padding:0 10px!important;border:0!important;background:#e9f3fb!important;background-image:none!important;border-radius:12px!important;color:#173e68!important;font:900 clamp(10px,3.4cqw,15px)/1 Arial,sans-serif!important;box-shadow:none!important}
-#tabDashboard.desk-v56 #deskBglButton strong{color:inherit!important;white-space:nowrap;text-align:center}
-#tabDashboard.desk-v56 #deskBglButton span{font-size:1.6em;color:#1669ad}
+
+
+
 #tabDashboard.desk-v56 .desk-bgl-details:not(.hidden){display:flex;flex-direction:column;gap:clamp(4px,1.4cqh,11px);height:100%;min-height:0}
 #tabDashboard.desk-v56 .desk-bgl-title{display:grid;grid-template-columns:35px 1fr 35px;align-items:center;background:#e9f3fb;border:1px solid #a4bfd9;border-radius:10px;height:clamp(30px,8cqh,45px);flex:none;color:#183451;text-align:center;font:900 clamp(11px,3.6cqw,16px)/1 Arial,sans-serif}
 #tabDashboard.desk-v56 .desk-bgl-title button{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:100%!important;min-height:0!important;color:#1669ad!important;font:900 26px/1 Arial,sans-serif!important}
@@ -816,7 +816,7 @@ html body[data-as-app-mode="staff"] #mainApp#mainApp #tabDashboard#tabDashboard.
 }
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 #deskHome:not(.hidden){
  display:grid!important;flex:1 1 0!important;height:100%!important;max-height:none!important;min-height:0!important;
- grid-template-rows:minmax(0,1.25fr) minmax(0,1.8fr) auto minmax(0,1.2fr) auto!important;
+ grid-template-rows:minmax(0,.94fr) minmax(0,1.38fr) minmax(0,1.78fr) auto auto!important;
  align-content:stretch!important;gap:clamp(6px,1.6cqh,12px)!important;
 }
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-royal-welcome{
@@ -841,8 +841,8 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-metric>stro
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-bgl-row>.desk-zero{color:#202020!important;-webkit-text-fill-color:#202020!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 #deskRefreshButton>span{color:#ffe29a!important;-webkit-text-fill-color:#ffe29a!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 #deskRefreshButton>strong{color:#fff!important;-webkit-text-fill-color:#fff!important}
-html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 #deskBglButton>strong{color:#173e68!important;-webkit-text-fill-color:#173e68!important}
-html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 #deskBglButton>span{color:#1669ad!important;-webkit-text-fill-color:#1669ad!important}
+
+
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-refresh-row>div>span,
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-refresh-row>div>strong{color:#637a91!important;-webkit-text-fill-color:#637a91!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-bgl-head>span{color:#193d61!important;-webkit-text-fill-color:#193d61!important}
@@ -850,32 +850,32 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-bgl-title>s
 
 /* V2.2.59: Staff Report, read-only compact financial statements. */
 html body #mainApp #tabDashboard.desk-v56 .desk-bgl-details:not(.hidden){gap:clamp(3px,.85cqh,8px)!important}
-#tabDashboard.desk-v56 .desk-report-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;flex:none;height:clamp(24px,6.6cqh,38px)}
-html body #mainApp #tabDashboard.desk-v56 .desk-report-tabs button{min-width:0!important;min-height:0!important;height:100%!important;padding:0!important;background:#e7f1f9!important;background-image:none!important;box-shadow:none!important;border:1px solid #b6cddd!important;border-radius:8px!important;font:900 clamp(8px,2.7cqw,12px)/1 Arial,sans-serif!important;color:#183b60!important;-webkit-text-fill-color:#183b60!important}
-html body #mainApp #tabDashboard.desk-v56 .desk-report-tabs button.active{background:#1259ad!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#1259ad!important}
+
+
+
 #tabDashboard.desk-v56 .desk-report-bgl-panel:not(.hidden),#tabDashboard.desk-v56 .desk-report-statement:not(.hidden){display:flex!important;flex-direction:column;gap:clamp(3px,1cqh,9px);flex:1 1 0;min-height:0;overflow:hidden}
 #tabDashboard.desk-v56 .desk-report-period{display:flex;flex-direction:column;flex:none;align-items:center;justify-content:center;gap:2px;padding:3px 2px;text-align:center;font:900 clamp(11px,min(3.2cqw,3cqh),17px)/1.05 Arial,sans-serif;color:#183451}
 #tabDashboard.desk-v56 .desk-report-period strong{font:inherit!important;color:#183451!important;-webkit-text-fill-color:#183451!important}
 #tabDashboard.desk-v56 .desk-report-period small{display:block;margin:2px 0 0;font:800 clamp(8px,min(2.65cqw,2.2cqh),12px)/1.05 Arial,sans-serif;color:#60778b!important;-webkit-text-fill-color:#60778b!important}
-#tabDashboard.desk-v56 .desk-report-countband{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:0 0 auto;min-height:0;padding:3px 0;background:#eaf3f9;border-radius:10px}
-#tabDashboard.desk-v56 .desk-report-countband>div,#tabDashboard.desk-v56 .desk-report-averages>div{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;gap:2px;padding:3px 1px;white-space:nowrap;text-align:center}
-#tabDashboard.desk-v56 .desk-report-countband>div+div,#tabDashboard.desk-v56 .desk-report-averages>div+div{border-left:1px solid #c9dce9}
-#tabDashboard.desk-v56 .desk-report-countband small,#tabDashboard.desk-v56 .desk-report-averages small{font:800 clamp(8px,min(2.8cqw,2.5cqh),11px)/1 Arial,sans-serif;color:#244765!important;-webkit-text-fill-color:#244765!important}
-#tabDashboard.desk-v56 .desk-report-countband strong{font:900 clamp(13px,min(5.6cqw,4.8cqh),26px)/1.05 Arial,sans-serif}
-#tabDashboard.desk-v56 .desk-report-ledger{display:flex;flex-direction:column;justify-content:stretch;flex:1 1 0;min-height:0;overflow:hidden;border:1px solid #c0d5e5;border-radius:12px;background:#fff;padding:3px;box-sizing:border-box}
-#tabDashboard.desk-v56 .desk-report-heading{display:flex;justify-content:space-between;align-items:center;background:#dce9f5;border-radius:5px;padding:2px 7px;flex:0 0 auto;min-height:clamp(14px,3.8cqh,24px);font:900 clamp(8px,min(2.8cqw,2.35cqh),13px)/1.06 Arial,sans-serif;color:#193b60!important;-webkit-text-fill-color:#193b60!important}
-#tabDashboard.desk-v56 .desk-report-line{display:flex;gap:3px;justify-content:space-between;align-items:center;padding:1px 7px;min-height:0;flex:1 1 0;border-bottom:1px solid #e0eaf1;font:700 clamp(9px,min(3.6cqw,3.2cqh),16px)/1.06 Arial,sans-serif;color:#183451!important;-webkit-text-fill-color:#183451!important}
-#tabDashboard.desk-v56 .desk-report-line>span{color:#183451!important;-webkit-text-fill-color:#183451!important}
-#tabDashboard.desk-v56 .desk-report-line strong{font:900 clamp(10px,min(4cqw,3.4cqh),17px)/1.06 Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-#tabDashboard.desk-v56 .desk-report-line.report-em{background:#f0f1fb;font-weight:900}
-#tabDashboard.desk-v56 .desk-report-net{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:0;flex:1.25 1 0;border-radius:8px;border:1px solid #c6a565;background:#fbf4e4;margin:3px;padding:3px 7px;color:#183451!important;-webkit-text-fill-color:#183451!important;font:900 clamp(10px,min(3.7cqw,3.2cqh),16px)/1.1 Arial,sans-serif}
-#tabDashboard.desk-v56 .desk-report-net>span{color:#183451!important;-webkit-text-fill-color:#183451!important}
-#tabDashboard.desk-v56 .desk-report-net>strong{font:900 clamp(12px,min(5.3cqw,4.2cqh),24px)/1 Arial,sans-serif;white-space:nowrap}
-#tabDashboard.desk-v56 .desk-monthly-ledger .desk-report-line{font-size:clamp(8px,min(3.3cqw,2.7cqh),14px);padding:1px 6px}
-#tabDashboard.desk-v56 .desk-monthly-ledger .desk-report-line strong{font-size:clamp(9px,min(3.65cqw,2.9cqh),15px)}
-#tabDashboard.desk-v56 .desk-monthly-ledger .desk-report-countband strong{font-size:clamp(11px,min(4.8cqw,3.8cqh),21px)}
-#tabDashboard.desk-v56 .desk-report-averages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:none;padding:2px 0}
-#tabDashboard.desk-v56 .desk-report-averages strong{font:900 clamp(10px,min(3.8cqw,3cqh),17px)/1 Arial,sans-serif}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #tabDashboard.desk-v56 .desk-report-caption{flex:none;margin:0!important;text-align:center;color:#60778b!important;-webkit-text-fill-color:#60778b!important;font:600 clamp(7px,min(2.5cqw,2cqh),10px)/1.1 Arial,sans-serif}
 #tabDashboard.desk-v56 .desk-report-week-period{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;background:#f1f6fa;border:1px solid #cfdeea;border-radius:8px;padding:2px}
 html body #mainApp #tabDashboard.desk-v56 .desk-report-week-period button{height:100%!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font:900 23px/1 Arial,sans-serif!important;color:#1468a4!important;-webkit-text-fill-color:#1468a4!important}
@@ -894,10 +894,8 @@ html body #mainApp #tabDashboard.desk-v56 .desk-report-week-period button{height
 #tabDashboard.desk-v56 .desk-report-statement .desk-zero{color:#202020!important;-webkit-text-fill-color:#202020!important}
 @media(max-width:320px){#tabDashboard.desk-v56 .desk-week-row{font-size:7.5px}#tabDashboard.desk-v56 .desk-week-row strong{letter-spacing:-.35px}}
 
-/* V2.2.60: actual cell content aligned, not merely the row boxes. */
-html body #mainApp #tabDashboard.desk-v56 .desk-report-averages{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-html body #mainApp #tabDashboard.desk-v56 .desk-report-averages small{font-size:clamp(7px,2.45cqw,11px)!important}
-html body #mainApp #tabDashboard.desk-v56 .desk-report-averages strong{font-size:clamp(9px,min(3.5cqw,3cqh),16px)!important}
+
+
 html body #mainApp #tabDashboard.desk-v56 .desk-week-row>.desk-week-cell{
  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;text-align:center!important;
  min-height:0!important;min-width:0!important;margin:0!important;padding:1px!important;box-sizing:border-box!important;container-type:inline-size;
@@ -911,10 +909,8 @@ html body #mainApp #tabDashboard.desk-v56 .desk-week-row .desk-week-money{
 }
 
 
-/* V2.2.62: actual work dates and day-status calendar, report totals unchanged. */
-html body #mainApp #tabDashboard.desk-v56 .desk-report-averages{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-html body #mainApp #tabDashboard.desk-v56 .desk-report-averages small{font-size:clamp(6px,2.12cqw,10px)!important}
-html body #mainApp #tabDashboard.desk-v56 .desk-report-averages strong{font-size:clamp(9px,min(3.35cqw,2.9cqh),15px)!important}
+
+
 /* V2.2.63: one page, 5/6 compact work rows and separately scrollable due rows. */
 html body #mainApp #tabDashboard.desk-v56 .desk-week-compact{flex:0 0 auto!important;min-height:0!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-body{flex:0 0 auto!important;overflow:hidden!important;min-height:0!important}
@@ -1001,7 +997,7 @@ html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-single .
 
 /* V2.2.67: compact Weekly hub; use remaining screen for actual due/payment rows. */
 html body #mainApp #tabDashboard.desk-v56 #deskBglDetails:has(.desk-week-compact) .desk-bgl-title{height:clamp(22px,4.7cqh,31px)!important;min-height:0!important}
-html body #mainApp #tabDashboard.desk-v56 #deskBglDetails:has(.desk-week-compact) .desk-report-tabs{height:clamp(23px,5.1cqh,32px)!important}
+
 html body #mainApp #tabDashboard.desk-v56 #deskReportStatement:has(.desk-week-compact){gap:clamp(2px,.55cqh,4px)!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-report-week-period{padding:1px 2px!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-row,
@@ -1064,3 +1060,44 @@ html body #mainApp #tabDashboard.desk-v56 .desk-rating-stars{
 html body #mainApp #tabDashboard.desk-v56 .desk-rating-star{display:inline-block!important;padding:0!important;margin:0!important;font:inherit!important;line-height:1.15!important;flex:none!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-rating-star.is-lit{color:#e9ab19!important;-webkit-text-fill-color:#e9ab19!important;text-shadow:0 0 2px #ffd45b!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-rating-star.is-unlit{color:#bdcbd8!important;-webkit-text-fill-color:#bdcbd8!important;text-shadow:none!important}
+
+/* V2.2.72: selected Double Circle Desk. Static CSS charts, no canvas,
+   animation, glass or chart-library download. Layout fits the actual shell. */
+html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 #deskHome:not(.hidden){
+ grid-template-rows:minmax(0,.94fr) minmax(0,1.38fr) minmax(0,1.78fr) auto auto!important;
+ gap:clamp(3px,1.05cqh,9px)!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-royal-welcome{
+ padding:1px 4px 3px!important;gap:0!important;border:0!important;border-bottom:1px solid #d9e5ee!important;outline:none!important;background:#fff!important;
+}
+#tabDashboard.desk-v56 .desk-welcome-kicker{font-size:clamp(8px,2.15cqh,13px)}
+#tabDashboard.desk-v56 .desk-welcome-name{font-size:clamp(15px,min(5.2cqh,7.1cqw),32px)}
+#tabDashboard.desk-v56 .desk-welcome-scope{font-size:clamp(7px,min(2.1cqh,3cqw),12px);color:#60778b!important;-webkit-text-fill-color:#60778b!important}
+#tabDashboard.desk-v56 .desk-welcome-date{font-size:clamp(7px,min(1.95cqh,2.8cqw),12px);color:#1669ad!important;-webkit-text-fill-color:#1669ad!important;background:none!important;border:0!important;padding:1px 3px!important}
+#tabDashboard.desk-v56 .desk-chart-section{display:flex;flex-direction:column;min-height:0;min-width:0;gap:clamp(2px,.65cqh,5px);padding:0 1px 3px;overflow:hidden;border-bottom:1px solid #d9e5ee}
+#tabDashboard.desk-v56 .desk-chart-pair{display:grid;grid-template-columns:40% minmax(0,1fr);align-items:center;justify-items:center;min-height:0;flex:1 1 0;gap:clamp(5px,2cqw,13px);padding:0 3px}
+#tabDashboard.desk-v56 .desk-chart-ring{--desk-ring-fill:#dce7ef;display:grid;place-items:center;aspect-ratio:1;min-width:0;width:min(29.5cqw,19cqh);max-width:100%;max-height:100%;background:var(--desk-ring-fill);border-radius:50%;padding:clamp(5px,1.65cqh,11px);box-sizing:border-box}
+#tabDashboard.desk-v56 .desk-ring-center{width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(0px,.5cqh,4px);background:#fff;border-radius:50%;text-align:center;overflow:hidden}
+html body #mainApp #tabDashboard.desk-v56 .desk-ring-center strong{font:900 clamp(12px,min(5.5cqw,4.8cqh),30px)/1 Arial,sans-serif!important;max-width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+html body #mainApp #tabDashboard.desk-v56 #deskTodayNet{font-size:clamp(7px,min(calc(20cqw / var(--desk-amount-chars,6) * 1.8),3.65cqh),20px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-ring-center small{font:800 clamp(6px,min(2cqw,1.85cqh),11px)/1 Arial,sans-serif!important;color:#60778b!important;-webkit-text-fill-color:#60778b!important;white-space:nowrap}
+#tabDashboard.desk-v56 .desk-chart-legend{height:100%;min-height:0;min-width:0;width:100%;display:grid;grid-template-rows:repeat(3,minmax(0,1fr))}
+#tabDashboard.desk-v56 .desk-chart-item{display:flex;justify-content:space-between;align-items:center;gap:3px;min-height:0;min-width:0;padding:1px 2px 1px 6px;position:relative;white-space:nowrap}
+#tabDashboard.desk-v56 .desk-chart-item:before{content:"";position:absolute;left:0;top:32%;bottom:32%;width:3px;background:var(--dink,#183451);border-radius:3px}
+#tabDashboard.desk-v56 .desk-chart-item+.desk-chart-item{border-top:1px solid #e0e9ef}
+html body #mainApp #tabDashboard.desk-v56 .desk-chart-item span{font:800 clamp(8px,min(2.8cqw,2.15cqh),14px)/1 Arial,sans-serif!important;color:var(--dink,#183451)!important;-webkit-text-fill-color:var(--dink,#183451)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-chart-item strong{font:900 clamp(9px,min(calc(41cqw / var(--desk-amount-chars,5) * 1.8),3.4cqh),23px)/1 Arial,sans-serif!important;color:var(--dink,#183451)!important;-webkit-text-fill-color:var(--dink,#183451)!important;font-variant-numeric:tabular-nums}
+#tabDashboard.desk-v56 .desk-income-row{display:grid;grid-template-columns:1.1fr 1fr 1fr;align-items:center;gap:3px;flex:none;min-width:0}
+#tabDashboard.desk-v56 .desk-income-row>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 3px;min-width:0;justify-content:center;text-align:center;white-space:nowrap}
+html body #mainApp #tabDashboard.desk-v56 .desk-income-row span{font:800 clamp(7px,min(2.3cqw,1.85cqh),11px)/1 Arial,sans-serif!important;color:var(--dink,#183451)!important;-webkit-text-fill-color:var(--dink,#183451)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-income-row strong{font:900 clamp(8px,min(calc(27cqw / var(--desk-amount-chars,6) * 1.6),2.9cqh),18px)/1.1 Arial,sans-serif!important;color:var(--dink,#183451)!important;-webkit-text-fill-color:var(--dink,#183451)!important;font-variant-numeric:tabular-nums}
+#tabDashboard.desk-v56 .desk-bgl-today{flex:none;display:flex;align-items:center;justify-content:space-between;min-width:0;gap:3px;padding:3px 3px 1px;border-top:1px solid #e0e9ef}
+html body #mainApp #tabDashboard.desk-v56 .desk-bgl-today span{font:800 clamp(8px,min(2.8cqw,2.1cqh),13px)/1 Arial,sans-serif!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-bgl-today strong{font:900 clamp(10px,min(calc(43cqw / var(--desk-amount-chars,6) * 1.8),3.25cqh),20px)/1 Arial,sans-serif!important}
+html body #mainApp #tabDashboard.desk-v56 #deskHome strong.desk-zero{color:#202020!important;-webkit-text-fill-color:#202020!important}
+#tabDashboard.desk-v56 .desk-report-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(4px,1.7cqw,10px);flex:none;min-width:0}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-actions button{display:grid!important;grid-template-columns:1em minmax(0,1fr) .7em;align-items:center;gap:4px;min-width:0;min-height:0!important;height:clamp(29px,8.6cqh,55px)!important;padding:0 7px!important;background:#e9f3fb!important;background-image:none!important;border:1px solid #c6dce9!important;border-radius:10px!important;box-shadow:none!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-actions button div{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-actions button strong{font:900 clamp(10px,min(3.6cqw,3.1cqh),17px)/1 Arial,sans-serif!important;color:#173e68!important;-webkit-text-fill-color:#173e68!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-actions button small{font:800 clamp(7px,min(2.5cqw,1.9cqh),11px)/1 Arial,sans-serif!important;color:#60778b!important;-webkit-text-fill-color:#60778b!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-actions button span{font:900 clamp(13px,4.2cqw,23px)/1 Arial,sans-serif!important;color:#1669ad!important;-webkit-text-fill-color:#1669ad!important}

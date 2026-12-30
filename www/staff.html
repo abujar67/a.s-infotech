@@ -8,13 +8,13 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.71"></script>
+<script src="update-gate.js?v=2.2.72"></script>
 
   <link rel="stylesheet" href="style.css?v=2.2.27" />
   <link rel="stylesheet" href="ui-refresh.css?v=2.2.27" />
   <link rel="stylesheet" href="crystal.css?v=2.2.7" />
   <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.71" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.72" />
   
 
 
@@ -61,7 +61,7 @@
 
 <script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.71";
+ const version="V2.2.72";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -152,8 +152,8 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 
 
 
-<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.71" />
-<link rel="stylesheet" href="bright-ui.css?v=2.2.71" />
+<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.72" />
+<link rel="stylesheet" href="bright-ui.css?v=2.2.72" />
 </head>
 <body>
   <div class="app-container">
@@ -254,47 +254,49 @@ window.asFitWeeklyPaymentCell=function(cell,max){
             <div id="deskStaffScope" class="desk-welcome-scope"></div>
             <div id="deskDateTime" class="desk-welcome-date"></div>
           </div>
-          <section class="desk-data-section desk-today-section" aria-label="Today's work">
+          <section class="desk-chart-section desk-work-chart" aria-label="Today's work">
             <h2 class="desk-section-label">TODAY'S WORK</h2>
-            <div class="desk-summary-panel desk-today-panel">
-              <div class="desk-metrics desk-today-metrics">
-                <div class="desk-metric desk-green"><span>✓ EXECUTED</span><strong id="deskExe">—</strong></div>
-                <div class="desk-metric desk-red"><span>✕ REJECTED</span><strong id="deskRej">—</strong></div>
-                <div class="desk-metric desk-blue"><span>▥ BANK</span><strong id="deskBank">—</strong></div>
-                <div class="desk-metric desk-purple"><span>▦ TOTAL</span><strong id="deskTotal">—</strong></div>
+            <div class="desk-chart-pair">
+              <div id="deskWorkRing" class="desk-chart-ring" role="img" aria-label="Total entries">
+                <div class="desk-ring-center"><strong id="deskTotal" class="desk-purple">—</strong><small>TOTAL</small></div>
               </div>
-              <div class="desk-metrics desk-strip">
-                <div class="desk-metric desk-blue"><span>BGL AMT</span><strong id="deskTodayBglAmt">—</strong></div>
-                <div class="desk-metric desk-green"><span>BGL DEP</span><strong id="deskTodayBglDep">—</strong></div>
-                <div class="desk-metric desk-orange"><span>EXPENSES</span><strong id="deskTodayExpenses">—</strong></div>
+              <div class="desk-chart-legend">
+                <div class="desk-chart-item desk-green"><span>EXECUTED</span><strong id="deskExe">—</strong></div>
+                <div class="desk-chart-item desk-red"><span>REJECTED</span><strong id="deskRej">—</strong></div>
+                <div class="desk-chart-item desk-blue"><span>BANK</span><strong id="deskBank">—</strong></div>
               </div>
             </div>
+          </section>
+          <section class="desk-chart-section desk-amount-chart" aria-label="Today's amount">
+            <h2 class="desk-section-label">TODAY'S AMOUNT</h2>
+            <div class="desk-income-row">
+              <div class="desk-income-total"><span>TOTAL</span><strong id="deskTodayTotalAmt">—</strong></div>
+              <div class="desk-income-part desk-green"><span>ASSOC</span><strong id="deskTodayAssocAmt">—</strong></div>
+              <div class="desk-income-part desk-blue"><span>BANK</span><strong id="deskTodayBankAmt">—</strong></div>
+            </div>
+            <div class="desk-chart-pair">
+              <div id="deskAmountRing" class="desk-chart-ring" role="img" aria-label="Net amount, BGL deposit and expenses">
+                <div class="desk-ring-center"><strong id="deskTodayNet" class="desk-purple">—</strong><small id="deskNetLabel">NET AMOUNT</small></div>
+              </div>
+              <div class="desk-chart-legend">
+                <div class="desk-chart-item desk-purple" id="deskNetLegend"><span>NET</span><strong id="deskTodayNetLegend">—</strong></div>
+                <div class="desk-chart-item desk-green"><span>BGL DEP</span><strong id="deskTodayBglDep">—</strong></div>
+                <div class="desk-chart-item desk-orange"><span>EXPENSES</span><strong id="deskTodayExpenses">—</strong></div>
+              </div>
+            </div>
+            <div class="desk-bgl-today desk-blue"><span>BGL AMOUNT</span><strong id="deskTodayBglAmt">—</strong></div>
           </section>
           <div class="desk-refresh-row">
-            <div><span>LAST CHECKED</span><strong id="deskLastUpdated">NOT VERIFIED</strong></div>
+            <div><span id="deskCheckLabel">LAST CHECKED</span><strong id="deskLastUpdated">NOT VERIFIED</strong></div>
             <button id="deskRefreshButton" type="button"><span aria-hidden="true">⟳</span><strong id="deskRefreshLabel">REFRESH</strong></button>
           </div>
-          <section class="desk-data-section desk-month-section" aria-label="Monthly summary">
-            <h2 class="desk-section-label"><span id="deskMonthLabel">MONTH</span><small>MONTHLY SUMMARY</small></h2>
-            <div class="desk-summary-panel desk-month-panel">
-              <div id="deskMonthMetrics" class="desk-metrics desk-month-metrics">
-                <div class="desk-metric desk-green"><span>ASSOC</span><strong id="deskMonthAssoc">—</strong></div>
-                <div class="desk-metric desk-blue"><span>BANK</span><strong id="deskMonthBank">—</strong></div>
-                <div class="desk-metric desk-purple"><span>TOTAL</span><strong id="deskMonthTotal">—</strong></div>
-                <div class="desk-metric desk-orange"><span>AVG EXE</span><strong id="deskMonthAvg">—</strong></div>
-              </div>
-              <div class="desk-metrics desk-strip">
-                <div class="desk-metric desk-blue"><span>BGL AMT</span><strong id="deskMonthBglAmt">—</strong></div>
-                <div class="desk-metric desk-green"><span>BGL DEP</span><strong id="deskMonthBglDep">—</strong></div>
-                <div class="desk-metric desk-red"><span>BGL DUE</span><strong id="deskMonthBglDue">—</strong></div>
-              </div>
-            </div>
-          </section>
-          <button type="button" id="deskBglButton"><span aria-hidden="true">▤</span><strong id="deskBglButtonLabel">REPORT</strong><span aria-hidden="true">›</span></button>
+          <div class="desk-report-actions">
+            <button type="button" id="deskWeeklyButton"><span aria-hidden="true">▤</span><div><strong>WEEKLY</strong><small>REPORT</small></div><span aria-hidden="true">›</span></button>
+            <button type="button" id="deskBglButton"><span aria-hidden="true">▣</span><div><strong>BGL</strong><small>DETAILS</small></div><span aria-hidden="true">›</span></button>
+          </div>
         </div>
         <div id="deskBglDetails" class="desk-bgl-details hidden">
-          <div class="desk-bgl-title"><button id="deskBglBack" type="button" aria-label="Back to Desk">‹</button><strong>REPORT</strong></div>
-          <div class="desk-report-tabs" role="group" aria-label="Report period"><button type="button" data-desk-report="daily">DAILY</button><button type="button" data-desk-report="weekly">WEEKLY</button><button type="button" data-desk-report="monthly">MONTHLY</button><button type="button" data-desk-report="bgl">BGL</button></div>
+          <div class="desk-bgl-title"><button id="deskBglBack" type="button" aria-label="Back to Desk">‹</button><strong id="deskReportTitle">WEEKLY REPORT</strong></div>
           <div id="deskReportStatement" class="desk-report-statement hidden"></div>
           <div id="deskReportBglPanel" class="desk-report-bgl-panel">
           <div id="deskBglMonth" class="desk-bgl-month"></div>
@@ -679,16 +681,16 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 </script>
 
 
-<script src="background-sync.js?v=2.2.71"></script>
-<script src="script.js?v=2.2.71"></script>
-<script src="entry-scroll-fit.js?v=2.2.71"></script>
+<script src="background-sync.js?v=2.2.72"></script>
+<script src="script.js?v=2.2.72"></script>
+<script src="entry-scroll-fit.js?v=2.2.72"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.71-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.72-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
-<script src="staff-report-ui.js?v=2.2.71"></script>
-<script src="staff-settings-ui.js?v=2.2.71"></script>
+<script src="staff-report-ui.js?v=2.2.72"></script>
+<script src="staff-settings-ui.js?v=2.2.72"></script>
 <script>
 (function(){
   const refresh=document.getElementById("adminHeaderRefresh");
