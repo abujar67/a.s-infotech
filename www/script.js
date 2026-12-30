@@ -1597,6 +1597,32 @@
     el.textContent=value==null?"—":formatMoney(value);
     el.classList.toggle("desk-zero",value===0);
   }
+  // Fit the actual authenticated mobile shell between its measured header and
+  // fixed navigation. An intrinsic-height grid cannot use the leftover space.
+  function fitDeskScreen() {
+    const panel=document.getElementById("tabDashboard"),main=document.getElementById("mainApp");
+    const header=document.querySelector(".app-header"),nav=document.getElementById("bottomNav");
+    if(!panel||!main||!header||!nav||panel.classList.contains("hidden")||main.classList.contains("hidden")||nav.classList.contains("hidden"))return;
+    const head=header.getBoundingClientRect(),bottom=nav.getBoundingClientRect();
+    if(!head.height||!bottom.height)return;
+    const top=Math.ceil(head.bottom+6), limit=Math.floor(Math.min(bottom.top,window.visualViewport?.height||window.innerHeight)-8);
+    const height=limit-top;
+    if(height<120)return;
+    for(const [key,value] of [["--desk-shell-top",top+"px"],["--desk-shell-height",height+"px"]]){
+      if(main.style.getPropertyValue(key)!==value)main.style.setProperty(key,value);
+    }
+  }
+  function initDeskScreenFit() {
+    const panel=document.getElementById("tabDashboard"),main=document.getElementById("mainApp");
+    const header=document.querySelector(".app-header"),nav=document.getElementById("bottomNav");
+    if(!panel||!main||!header||!nav)return;
+    let pending=false;
+    const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;fitDeskScreen();});};
+    new MutationObserver(schedule).observe(panel,{attributes:true,attributeFilter:["class"]});
+    const resize=new ResizeObserver(schedule);resize.observe(header);resize.observe(nav);
+    window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);
+    schedule();
+  }
   function deskClock() {
     const profile=getCurrentStaff();
     if(!profile)return;
@@ -1644,6 +1670,7 @@
     const today=todayDateKey(),profile=getCurrentStaff();
     deskRenderedDay=today;
     if(!profile)return;
+    fitDeskScreen();
     deskClock();
     const summary=deskVerifiedMonth(profile,today);
     const day=deskTodayStats(readJSON(STORAGE_KEYS.ENTRIES,[]),today);
@@ -4459,6 +4486,7 @@ async function handleAgentEntrySubmit(e) {
     if (!panel.classList.contains("hidden")) refresh();
   }
   bindStaffScreenCloudRefresh("tabDashboard", "Staff Desk");
+  initDeskScreenFit();
   bindStaffScreenCloudRefresh("tabDue", "Staff Report");
 
   function refreshAllViews() {
