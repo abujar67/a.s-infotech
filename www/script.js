@@ -1686,7 +1686,7 @@
       const days=Number(summary?.workingDays)||0;
       const avgExe=v&&days?v.executed/days:null,avgNet=v&&days?v.net/days:null;
       host.innerHTML='<div class="desk-report-period"><strong>MONTHLY REPORT</strong><small>'+deskReportDate(today,{month:"long",year:"numeric"})+'</small></div>'+
-        '<div class="desk-report-ledger desk-monthly-ledger">'+deskReportCountBand(v)+'<div class="desk-report-averages"><div><small>AVG EXE ENTRY</small>'+deskReportStat(avgExe,"desk-green")+'</div><div><small>AVG NET AMOUNT</small>'+deskReportStat(avgNet,avgNet<0?"desk-red":"desk-green",deskReportMoney)+'</div></div>'+
+        '<div class="desk-report-ledger desk-monthly-ledger">'+deskReportCountBand(v)+'<div class="desk-report-averages"><div><small>WORKING DAYS</small>'+deskReportStat(summary?days:null,"desk-blue")+'</div><div><small>AVG EXE ENTRY</small>'+deskReportStat(avgExe,"desk-green")+'</div><div><small>AVG NET AMOUNT</small>'+deskReportStat(avgNet,avgNet<0?"desk-red":"desk-green",deskReportMoney)+'</div></div>'+
         '<div class="desk-report-heading">ACCOUNT SUMMARY</div>'+deskReportLine("Associate Amount",v?.assocAmount)+deskReportLine("Bank Amount",v?.bankAmount)+deskReportLine("Total Amount",v?.totalAmount,"desk-purple",true)+deskReportLine("Collected",summary?.collected,"desk-green")+deskReportLine("Due",summary?.due,"desk-red",true)+
         '<div class="desk-report-heading">BGL &amp; EXPENSES</div>'+deskReportLine("BGL Amount",v?.bglAmount)+deskReportLine("BGL Deposit",v?.bglDeposit,"desk-green")+deskReportLine("BGL Due",summary?.bglDue,"desk-red")+deskReportLine("Expenses",v?.expenses,"desk-orange")+deskReportNet(v?.net)+'</div>'+
         '<p class="desk-report-caption">'+(summary?"Monthly totals · averages per working day":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
@@ -1700,10 +1700,14 @@
     const dateLabel=date=>deskReportDate(date,{day:"2-digit",month:"short"});
     const renderRow=(v,date,extra="")=>{
       const number=(key,color)=>deskReportStat(v?.[key],color);
-      const amount=(key,color)=>deskReportStat(v?.[key],color,n=>deskReportMoney(n,false));
-      const split=(a,b)=>'<div class="desk-report-double">'+a+b+'</div>';
-      return '<div class="desk-week-row '+extra+'" role="row"><div>'+date+'</div>'+
-        (v?split('<span>'+number("executed","desk-green")+' / '+number("rejected","desk-red")+'</span>',amount("assocAmount","desk-blue"))+split(number("bank","desk-blue"),amount("bankAmount","desk-blue"))+split(number("total","desk-purple"),amount("totalAmount","desk-purple"))+split(amount("bglAmount","desk-blue"),amount("bglDeposit","desk-green"))+amount("expenses","desk-orange")+amount("net",v.net<0?"desk-red":"desk-green"):'<span>—</span>'.repeat(6))+'</div>';
+      const amount=(key,color)=>{
+        const n=v?.[key],formatted=deskReportMoney(n);
+        return '<strong class="desk-week-money '+(n===0?"desk-zero":color)+'" style="--amount-chars:'+Math.max(3,formatted.length)+'">'+formatted+'</strong>';
+      };
+      const cell=value=>'<div class="desk-week-cell desk-week-single" role="cell">'+value+'</div>';
+      const split=(a,b)=>'<div class="desk-week-cell desk-report-double" role="cell">'+a+b+'</div>';
+      return '<div class="desk-week-row '+extra+'" role="row">'+cell('<span>'+date+'</span>')+
+        (v?split('<span>'+number("executed","desk-green")+' / '+number("rejected","desk-red")+'</span>',amount("assocAmount","desk-blue"))+split(number("bank","desk-blue"),amount("bankAmount","desk-blue"))+split(number("total","desk-purple"),amount("totalAmount","desk-purple"))+split(amount("bglAmount","desk-blue"),amount("bglDeposit","desk-green"))+cell(amount("expenses","desk-orange"))+cell(amount("net",v.net<0?"desk-red":"desk-green")):cell("<span>—</span>").repeat(6))+'</div>';
     };
     host.innerHTML='<div class="desk-report-period desk-report-week-period"><button type="button" data-report-week="-1" aria-label="Previous week" '+(deskReportWeek===first?"disabled":"")+'>‹</button><div><strong>WEEKLY REPORT</strong><small>'+dateLabel(deskReportWeek)+' – '+dateLabel(end)+'</small></div><button type="button" data-report-week="1" aria-label="Next week" '+(deskReportWeek===last?"disabled":"")+'>›</button></div>'+
       '<div class="desk-report-week-table" role="table" aria-label="Weekly report"><div class="desk-week-row desk-week-head" role="row"><div>DATE</div><div>ASSOC<small>E/R · ₹</small></div><div>BANK<small>NO · ₹</small></div><div>TOTAL<small>NO · ₹</small></div><div>BGL<small>AMT · DEP</small></div><div>EXP</div><div>NET</div></div><div id="deskWeeklyRows" class="desk-week-body">'+rows.map(r=>renderRow(r.values,deskReportDate(r.date,{day:"2-digit",weekday:"short"}))).join("")+'</div>'+renderRow(weekTotal,"TOTAL","desk-week-total")+'</div><p class="desk-report-caption">'+(summary?"Current month dates only · all amounts in ₹":"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>';
