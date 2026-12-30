@@ -8,13 +8,13 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.58"></script>
+<script src="update-gate.js?v=2.2.59"></script>
 
   <link rel="stylesheet" href="style.css?v=2.2.27" />
   <link rel="stylesheet" href="ui-refresh.css?v=2.2.27" />
   <link rel="stylesheet" href="crystal.css?v=2.2.7" />
   <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.58" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.59" />
   
 
 
@@ -61,7 +61,7 @@
 
 <script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.58";
+ const version="V2.2.59";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -152,8 +152,8 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 
 
 
-<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.58" />
-<link rel="stylesheet" href="bright-ui.css?v=2.2.58" />
+<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.59" />
+<link rel="stylesheet" href="bright-ui.css?v=2.2.59" />
 </head>
 <body>
   <div class="app-container">
@@ -226,7 +226,7 @@ window.asFitWeeklyPaymentCell=function(cell,max){
       </button>
       <button type="button" class="nav-item" data-tab="due">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2v16Zm3-2H5v-6h2v6Zm5 0h-2V7h2v10Zm5 0h-2V4h2v13Zm5 0h-2V9h2v8Z"/></svg></span>
-        <span class="nav-label">Report</span>
+        <span class="nav-label">Records</span>
       </button>
       <button type="button" class="nav-item active" data-tab="entry">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
@@ -290,10 +290,13 @@ window.asFitWeeklyPaymentCell=function(cell,max){
               </div>
             </div>
           </section>
-          <button type="button" id="deskBglButton"><span aria-hidden="true">▤</span><strong id="deskBglButtonLabel">BGL DETAILS</strong><span aria-hidden="true">›</span></button>
+          <button type="button" id="deskBglButton"><span aria-hidden="true">▤</span><strong id="deskBglButtonLabel">REPORT</strong><span aria-hidden="true">›</span></button>
         </div>
         <div id="deskBglDetails" class="desk-bgl-details hidden">
-          <div class="desk-bgl-title"><button id="deskBglBack" type="button" aria-label="Back to Desk">‹</button><strong>MONTHLY BGL DETAILS</strong></div>
+          <div class="desk-bgl-title"><button id="deskBglBack" type="button" aria-label="Back to Desk">‹</button><strong>REPORT</strong></div>
+          <div class="desk-report-tabs" role="group" aria-label="Report period"><button type="button" data-desk-report="daily">DAILY</button><button type="button" data-desk-report="weekly">WEEKLY</button><button type="button" data-desk-report="monthly">MONTHLY</button><button type="button" data-desk-report="bgl">BGL</button></div>
+          <div id="deskReportStatement" class="desk-report-statement hidden"></div>
+          <div id="deskReportBglPanel" class="desk-report-bgl-panel">
           <div id="deskBglMonth" class="desk-bgl-month"></div>
           <div class="desk-metrics desk-detail-summary">
             <div class="desk-metric desk-blue"><span>BGL AMT</span><strong id="deskDetailAmt">—</strong></div>
@@ -306,6 +309,7 @@ window.asFitWeeklyPaymentCell=function(cell,max){
             <div class="desk-bgl-row desk-bgl-total" role="row"><span role="rowheader">TOTAL</span><span id="deskTableAmt" class="desk-blue" role="cell">—</span><span id="deskTableDep" class="desk-green" role="cell">—</span><span id="deskTableDue" class="desk-red" role="cell">—</span></div>
           </div>
           <p class="desk-bgl-note">Total due is the month’s total amount less total deposit (minimum ₹0).</p>
+          </div>
         </div>
       </section>
 
@@ -675,16 +679,16 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 </script>
 
 
-<script src="background-sync.js?v=2.2.58"></script>
-<script src="script.js?v=2.2.58"></script>
-<script src="entry-scroll-fit.js?v=2.2.58"></script>
+<script src="background-sync.js?v=2.2.59"></script>
+<script src="script.js?v=2.2.59"></script>
+<script src="entry-scroll-fit.js?v=2.2.59"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.58-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.59-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
-<script src="staff-report-ui.js?v=2.2.58"></script>
-<script src="staff-settings-ui.js?v=2.2.58"></script>
+<script src="staff-report-ui.js?v=2.2.59"></script>
+<script src="staff-settings-ui.js?v=2.2.59"></script>
 <script>
 (function(){
   const refresh=document.getElementById("adminHeaderRefresh");

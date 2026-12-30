@@ -847,3 +847,49 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-refresh-row
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-refresh-row>div>strong{color:#637a91!important;-webkit-text-fill-color:#637a91!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-bgl-head>span{color:#193d61!important;-webkit-text-fill-color:#193d61!important}
 html body #mainApp#mainApp #tabDashboard#tabDashboard.desk-v56 .desk-bgl-title>strong{color:#183451!important;-webkit-text-fill-color:#183451!important}
+
+/* V2.2.59: Staff Report, read-only compact financial statements. */
+html body #mainApp #tabDashboard.desk-v56 .desk-bgl-details:not(.hidden){gap:clamp(3px,.85cqh,8px)!important}
+#tabDashboard.desk-v56 .desk-report-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;flex:none;height:clamp(24px,6.6cqh,38px)}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-tabs button{min-width:0!important;min-height:0!important;height:100%!important;padding:0!important;background:#e7f1f9!important;background-image:none!important;box-shadow:none!important;border:1px solid #b6cddd!important;border-radius:8px!important;font:900 clamp(8px,2.7cqw,12px)/1 Arial,sans-serif!important;color:#183b60!important;-webkit-text-fill-color:#183b60!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-tabs button.active{background:#1259ad!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#1259ad!important}
+#tabDashboard.desk-v56 .desk-report-bgl-panel:not(.hidden),#tabDashboard.desk-v56 .desk-report-statement:not(.hidden){display:flex!important;flex-direction:column;gap:clamp(3px,1cqh,9px);flex:1 1 0;min-height:0;overflow:hidden}
+#tabDashboard.desk-v56 .desk-report-period{display:flex;flex-direction:column;flex:none;align-items:center;justify-content:center;gap:2px;padding:3px 2px;text-align:center;font:900 clamp(11px,min(3.2cqw,3cqh),17px)/1.05 Arial,sans-serif;color:#183451}
+#tabDashboard.desk-v56 .desk-report-period strong{font:inherit!important;color:#183451!important;-webkit-text-fill-color:#183451!important}
+#tabDashboard.desk-v56 .desk-report-period small{display:block;margin:2px 0 0;font:800 clamp(8px,min(2.65cqw,2.2cqh),12px)/1.05 Arial,sans-serif;color:#60778b!important;-webkit-text-fill-color:#60778b!important}
+#tabDashboard.desk-v56 .desk-report-countband{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:0 0 auto;min-height:0;padding:3px 0;background:#eaf3f9;border-radius:10px}
+#tabDashboard.desk-v56 .desk-report-countband>div,#tabDashboard.desk-v56 .desk-report-averages>div{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;gap:2px;padding:3px 1px;white-space:nowrap;text-align:center}
+#tabDashboard.desk-v56 .desk-report-countband>div+div,#tabDashboard.desk-v56 .desk-report-averages>div+div{border-left:1px solid #c9dce9}
+#tabDashboard.desk-v56 .desk-report-countband small,#tabDashboard.desk-v56 .desk-report-averages small{font:800 clamp(8px,min(2.8cqw,2.5cqh),11px)/1 Arial,sans-serif;color:#244765!important;-webkit-text-fill-color:#244765!important}
+#tabDashboard.desk-v56 .desk-report-countband strong{font:900 clamp(13px,min(5.6cqw,4.8cqh),26px)/1.05 Arial,sans-serif}
+#tabDashboard.desk-v56 .desk-report-ledger{display:flex;flex-direction:column;justify-content:stretch;flex:1 1 0;min-height:0;overflow:hidden;border:1px solid #c0d5e5;border-radius:12px;background:#fff;padding:3px;box-sizing:border-box}
+#tabDashboard.desk-v56 .desk-report-heading{display:flex;justify-content:space-between;align-items:center;background:#dce9f5;border-radius:5px;padding:2px 7px;flex:0 0 auto;min-height:clamp(14px,3.8cqh,24px);font:900 clamp(8px,min(2.8cqw,2.35cqh),13px)/1.06 Arial,sans-serif;color:#193b60!important;-webkit-text-fill-color:#193b60!important}
+#tabDashboard.desk-v56 .desk-report-line{display:flex;gap:3px;justify-content:space-between;align-items:center;padding:1px 7px;min-height:0;flex:1 1 0;border-bottom:1px solid #e0eaf1;font:700 clamp(9px,min(3.6cqw,3.2cqh),16px)/1.06 Arial,sans-serif;color:#183451!important;-webkit-text-fill-color:#183451!important}
+#tabDashboard.desk-v56 .desk-report-line>span{color:#183451!important;-webkit-text-fill-color:#183451!important}
+#tabDashboard.desk-v56 .desk-report-line strong{font:900 clamp(10px,min(4cqw,3.4cqh),17px)/1.06 Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tabDashboard.desk-v56 .desk-report-line.report-em{background:#f0f1fb;font-weight:900}
+#tabDashboard.desk-v56 .desk-report-net{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:0;flex:1.25 1 0;border-radius:8px;border:1px solid #c6a565;background:#fbf4e4;margin:3px;padding:3px 7px;color:#183451!important;-webkit-text-fill-color:#183451!important;font:900 clamp(10px,min(3.7cqw,3.2cqh),16px)/1.1 Arial,sans-serif}
+#tabDashboard.desk-v56 .desk-report-net>span{color:#183451!important;-webkit-text-fill-color:#183451!important}
+#tabDashboard.desk-v56 .desk-report-net>strong{font:900 clamp(12px,min(5.3cqw,4.2cqh),24px)/1 Arial,sans-serif;white-space:nowrap}
+#tabDashboard.desk-v56 .desk-monthly-ledger .desk-report-line{font-size:clamp(8px,min(3.3cqw,2.7cqh),14px);padding:1px 6px}
+#tabDashboard.desk-v56 .desk-monthly-ledger .desk-report-line strong{font-size:clamp(9px,min(3.65cqw,2.9cqh),15px)}
+#tabDashboard.desk-v56 .desk-monthly-ledger .desk-report-countband strong{font-size:clamp(11px,min(4.8cqw,3.8cqh),21px)}
+#tabDashboard.desk-v56 .desk-report-averages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:none;padding:2px 0}
+#tabDashboard.desk-v56 .desk-report-averages strong{font:900 clamp(10px,min(3.8cqw,3cqh),17px)/1 Arial,sans-serif}
+#tabDashboard.desk-v56 .desk-report-caption{flex:none;margin:0!important;text-align:center;color:#60778b!important;-webkit-text-fill-color:#60778b!important;font:600 clamp(7px,min(2.5cqw,2cqh),10px)/1.1 Arial,sans-serif}
+#tabDashboard.desk-v56 .desk-report-week-period{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;background:#f1f6fa;border:1px solid #cfdeea;border-radius:8px;padding:2px}
+html body #mainApp #tabDashboard.desk-v56 .desk-report-week-period button{height:100%!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font:900 23px/1 Arial,sans-serif!important;color:#1468a4!important;-webkit-text-fill-color:#1468a4!important}
+#tabDashboard.desk-v56 .desk-report-week-period button:disabled{opacity:.28}
+#tabDashboard.desk-v56 .desk-report-week-table{display:flex;flex:1 1 0;min-height:0;flex-direction:column;overflow:hidden;background:white;border:1px solid #a4bfd9;border-radius:9px}
+#tabDashboard.desk-v56 .desk-week-body{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain}
+#tabDashboard.desk-v56 .desk-week-row{display:grid;grid-template-columns:12% 17% 14% 15% 15% 12% 15%;align-items:stretch;min-height:clamp(28px,6.7cqh,46px);flex:1 0 auto;border-bottom:1px solid #d1dfea;color:#183451!important;-webkit-text-fill-color:#183451!important;text-align:center;font:800 clamp(7px,2.65cqw,12px)/1.08 Arial,sans-serif;font-variant-numeric:tabular-nums}
+#tabDashboard.desk-v56 .desk-week-row>*{min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:1px;word-break:normal;overflow-wrap:anywhere;border-right:1px solid #dbe5ed;white-space:normal}
+#tabDashboard.desk-v56 .desk-week-row>*:last-child{border-right:0}
+#tabDashboard.desk-v56 .desk-week-row strong{font:inherit!important;display:inline!important;white-space:nowrap;letter-spacing:-.22px}
+#tabDashboard.desk-v56 .desk-week-row .desk-report-double{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+#tabDashboard.desk-v56 .desk-week-row .desk-report-double>span{white-space:nowrap}
+#tabDashboard.desk-v56 .desk-week-head,#tabDashboard.desk-v56 .desk-week-total{flex:0 0 auto;background:#d9e9f6;color:#193b60!important;-webkit-text-fill-color:#193b60!important;font-weight:900}
+#tabDashboard.desk-v56 .desk-week-head small{font:700 clamp(6px,1.9cqw,9px)/1 Arial,sans-serif;white-space:nowrap;margin-top:2px;color:#60778b!important;-webkit-text-fill-color:#60778b!important}
+#tabDashboard.desk-v56 .desk-week-body .desk-week-row:nth-child(even){background:#f5f9fc}
+#tabDashboard.desk-v56 .desk-report-statement .desk-zero{color:#202020!important;-webkit-text-fill-color:#202020!important}
+@media(max-width:320px){#tabDashboard.desk-v56 .desk-week-row{font-size:7.5px}#tabDashboard.desk-v56 .desk-week-row strong{letter-spacing:-.35px}}
