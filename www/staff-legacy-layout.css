@@ -996,3 +996,20 @@ html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-rows>
  flex:1 0 15px!important;min-height:15px!important;max-height:24px!important;height:auto!important;
 }
 html body #mainApp #tabDashboard.desk-v56 .desk-report-bgl-panel .desk-bgl-note{font-size:clamp(7px,2.1cqw,10px)!important;line-height:1.1!important;margin:0!important}
+
+/* V2.2.66: compact weekly work rows, each still holds two centered lines. */
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact{flex:0 0 auto!important;min-height:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-body{flex:0 0 auto!important;overflow:hidden!important;min-height:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-row,
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-body .desk-week-row{
+ flex:0 0 auto!important;height:clamp(21px,4.25cqh,27px)!important;min-height:0!important;max-height:27px!important;
+ font-size:clamp(7px,min(2.65cqw,1.8cqh),11px)!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-row .desk-week-cell{padding:0 1px!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-report-double{gap:1px!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-money{
+ font-size:clamp(6px,min(calc(100cqw / var(--amount-chars,7) * 1.52),1.85cqh),11px)!important;
+}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-single .desk-week-money{
+ font-size:clamp(7px,min(calc(100cqw / var(--amount-chars,7) * 1.52),2.2cqh),12px)!important;
+}
