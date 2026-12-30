@@ -531,6 +531,7 @@
         }).catch(err => { data.dueCarryUnavailable = true; console.warn("Associate due carry refresh pending:", err.message); })
       : Promise.resolve();
     await Promise.all([...Array.from({ length: Math.min(options.staffOnly ? 4 : 5, names.length) }, () => worker()), carryTask]);
+    if(options.staffOnly && APP_MODE==="staff") data.staffMonthLoaded=options.fromDate;
     return data;
   }
 
@@ -763,7 +764,7 @@
       }
     }
 
-    if (APP_MODE === "staff" && String(profile?.role || "").toUpperCase() !== "ADMIN") {
+    if (APP_MODE === "staff" && String(profile?.role || "").toUpperCase() !== "ADMIN" && remoteData.staffMonthLoaded === todayDateKey().slice(0,7)+"-01") {
       // Keep only last working-day rows locally, but preserve compact monthly
       // totals so the Staff Dashboard can still show the current month.
       const summaryToday = todayDateKey();
@@ -800,6 +801,9 @@
       const associateWaived = monthPayments.filter(item => item.type === "waiver").reduce((sum, item) => sum + (Number(item.waivedAmount) || 0), 0);
       writeJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, {
         month: summaryMonth,
+        scope: syncOwnerScope(profile),
+        verifiedAt: new Date().toISOString(),
+        bglDaily: deskBglDailyRows(bglRows,summaryMonth,summaryToday),
         workingDays: new Set(monthRows.filter(e=>["agent","bank","bgl"].includes(e.type)).map(recordDateKey).filter(Boolean)).size,
         associateExecuted: assocRows.filter(e=>e.status!=="Rejected").length,
         associateEntries: assocRows.length,
@@ -986,23 +990,6 @@
     if (Number.isNaN(d.getTime())) return "";
     d.setDate(d.getDate() + 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  }
-
-  // Login performance: cache-first Staff workspace with background cloud refresh.
-  // Ask Supabase for the first missing date after the local Staff cache.
-  // Always include today so edits/new entries made today are refreshed.
-  function staffIncrementalFromDate() {
-    const today = todayDateKey();
-    const monthStart = today.slice(0, 7) + "-01";
-    const cached = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const dates = Array.isArray(cached) ? cached
-      .map(item => String(item?.dateKey || "").slice(0, 10))
-      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= monthStart && date <= today)
-      .sort() : [];
-    if (!dates.length) return monthStart;
-    const latest = dates[dates.length - 1];
-    const next = nextDateKey(latest);
-    return next && next < today ? next : today;
   }
 
   function formatDateTime(iso) {
@@ -1576,99 +1563,103 @@
 
 
 
-  function renderCompactDeskDashboard() {
-    // Show the most recent date that actually has an Entry. This prevents
-    // the Last Day's Report cards from showing zero when today is empty.
-    const today = todayDateKey();
-    const cachedEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const cachedPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-    const stats = getAgentStatsMap();
-    // One consistent local snapshot per visible Desk render.
-    const deskSnapshot = { entries: cachedEntries, payments: cachedPayments, statsMap: stats };
-    const chosen = new Date(today + "T12:00:00");
-    const monthHeading = document.querySelector("#tabDashboard .desk-monthly-report .desk-section-heading");
-    if (monthHeading) monthHeading.textContent = chosen.toLocaleDateString("en-IN", {month:"long"}).toUpperCase() + " ACCOUNT SUMMARY";
-    const monthStart = new Date(chosen.getFullYear(),chosen.getMonth(),1,12);
-    const monthEnd = new Date(chosen.getFullYear(),chosen.getMonth()+1,0,12);
-    const monthlyPeriod = {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"};
-    const renderCards = (period) => {
-      const records = accountingRecords(period.start,period.end,deskSnapshot);
-      const agentEntries = records.entries.filter(e=>e.type==="agent" && e.status!=="Rejected");
-      const bankEntries = records.entries.filter(e=>e.type==="bank");
-      const bglEntries = records.entries.filter(e=>e.type==="bgl");
-      const expenseEntries = records.entries.filter(e=>["expense","expenses"].includes(String(e.type||"").toLowerCase()));
-      const bankAmount = bankEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
-      const associateOutstandingBase = agentEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
-      const associateAmount = agentEntries.reduce((sum,e)=>{
-        if (!isLegacyAssociateEntry(e)) return sum+getEntryAmount(e,stats);
-        const rate=Number(stats[normalizeKey(e.agentName)]?.rate)||250;
-        return sum+rate;
-      },0);
-      const bglAmount = bglEntries.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
-      const bglDeposit = bglEntries.reduce((sum,e)=>sum+(Number(e.bglDeposit)||0),0);
-      const expenses = expenseEntries.reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||Number(e.amount)||Number(e.welfare)||Number(e.fuel)||Number(e.stationery)||0),0)
-        + bglEntries.reduce((sum,e)=>sum+(Number(e.expenses)||0),0);
-      const associatePayments = records.payments.filter(p=>p.type!=="waiver" && (p.agentKey || p.agentName));
-      const associatePaid = associatePayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
-      const associateWaived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
-      const associateDue = APP_MODE==="staff" ? getCurrentDueTotal(stats) : Math.max(0,associateOutstandingBase-associatePaid-associateWaived);
-      const bglDue = Math.max(0,bglAmount-bglDeposit);
-      const bankTotalCount = bankEntries.reduce((sum,e)=>sum+(Number(e.count||e.qty||e.pcs)>0?Number(e.count||e.qty||e.pcs):1),0);
-      const money=n=>"₹ "+(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
-      const entry=n=>String(n);
-      const cards = [
-      ["ASSOC ENTRY",entry(agentEntries.length),"green","users"],["ASSOC AMT",money(associateAmount),"green","money"],["BANK ENTRY",entry(bankTotalCount),"blue","bank"],["BANK AMT",money(bankAmount),"blue","money"],["TOTAL ENTRY",entry(count+bankTotalCount),"indigo","grid"],["TOTAL AMT",money(associateAmount+bankAmount),"indigo","money"],["COLLECTED",money(associatePaid),"teal","check"],["DUES",money(associateDue),"red","clock"],["BGL AMT",money(bglAmount),"blue","receipt"],["BGL DEP",money(bglDeposit),"green","down"],["BGL DUES",money(bglDue),"red","clock"],["EXPENSES",money(expenses),"orange","wallet"]];
-      const paths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",cross:"m6 6 12 12M18 6 6 18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
-      const host=document.getElementById(period.host);
-      if(host) host.innerHTML=cards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
-    };
-    const staffSummary = APP_MODE === "staff" ? readJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, null) : null;
-    if (staffSummary && staffSummary.month === today.slice(0, 7)) {
-      const summaryCards = [
-        ["ASSOC ENTRY", staffSummary.associateEntries, "green", "users"],
-        ["ASSOC AMT", "₹ " + Number(staffSummary.associateAmount || 0).toLocaleString("en-IN"), "green", "money"],
-        ["BANK ENTRY", staffSummary.bankEntries, "blue", "bank"],
-        ["BANK AMT", "₹ " + Number(staffSummary.bankAmount || 0).toLocaleString("en-IN"), "blue", "money"],
-        ["TOTAL ENTRY", Number(staffSummary.associateEntries || 0) + Number(staffSummary.bankEntries || 0), "indigo", "grid"],
-        ["TOTAL AMT", "₹ " + Number((staffSummary.associateAmount || 0) + (staffSummary.bankAmount || 0)).toLocaleString("en-IN"), "indigo", "money"],
-        ["COLLECTED", "₹ " + Number(staffSummary.collected || 0).toLocaleString("en-IN"), "teal", "check"],
-        ["DUES", "₹ " + getCurrentDueTotal(stats).toLocaleString("en-IN"), "red", "clock"],
-        ["BGL AMT", "₹ " + Number(staffSummary.bglAmount || 0).toLocaleString("en-IN"), "blue", "receipt"],
-        ["BGL DEP", "₹ " + Number(staffSummary.bglDeposit || 0).toLocaleString("en-IN"), "green", "down"],
-        ["BGL DUES", "₹ " + Number(staffSummary.bglDue || 0).toLocaleString("en-IN"), "red", "clock"],
-        ["EXPENSES", "₹ " + Number(staffSummary.expenses || 0).toLocaleString("en-IN"), "orange", "wallet"]
-      ];
-      const summaryPaths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
-      const host=document.getElementById("deskMonthlyCards");
-      if(host) host.innerHTML=summaryCards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+summaryPaths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
-    } else {
-      renderCards(monthlyPeriod);
+  // Compact Desk: only branch-scoped totals and one aggregate row per BGL date.
+  // Customer records continue to be retained locally for the existing seven-day window.
+  function deskBglDailyRows(entries,month,today) {
+    const days=new Map();
+    for(const row of entries||[]){
+      if(row?.type!=="bgl")continue;
+      const date=recordDateKey(row);
+      if(!date||date.slice(0,7)!==month||date>today)continue;
+      const value=days.get(date)||{date,amount:0,deposit:0};
+      value.amount+=Number(row.bglAmount)||0;
+      value.deposit+=Number(row.bglDeposit)||0;
+      days.set(date,value);
     }
-
-
-    const monthlyHost=document.getElementById("deskMonthlyCards");
-    if(monthlyHost){
-      const labels=["ASSOC","AMT","BANK","AMT","TOTAL","AMT","COLL.","DUES","BGL AMT","BGL DEP","BGL DUE","EXP."];
-      monthlyHost.querySelectorAll(".desk-metric-card").forEach((card,i)=>{
-        const copy=card.querySelector(".crystal-kpi-copy"), icon=card.querySelector(".crystal-kpi-icon"), label=copy?.querySelector("span");
-        if(label&&icon){label.textContent=labels[i]||label.textContent;label.prepend(icon);}
-      });
-      let capsule=document.getElementById("deskAverageCapsule");
-      if(!capsule){capsule=document.createElement("div");capsule.id="deskAverageCapsule";monthlyHost.after(capsule);}
-      const m=staffSummary?.month===today.slice(0,7)?staffSummary:null;
-      const rows= m?[]:accountingRecords(monthlyPeriod.start,monthlyPeriod.end).entries;
-      const days=m?Number(m.workingDays||0):new Set(rows.filter(e=>["agent","bank","bgl"].includes(e.type)).map(recordDateKey).filter(Boolean)).size;
-      const executed=m?Number(m.associateExecuted??m.associateValid??0):rows.filter(e=>e.type==="agent"&&e.status!=="Rejected").length;
-      const vals=Array.from(monthlyHost.querySelectorAll(".crystal-kpi-copy strong")).map(e=>Number(e.textContent.replace(/[^0-9.-]/g,""))||0);
-      const net=vals[5]-vals[9]-vals[11];
-      capsule.innerHTML='<span>AVG ASSOC '+(days?(executed/days).toLocaleString("en-IN",{maximumFractionDigits:2}):"—")+'</span><b>✦ A.S. INFOTECH ✦</b><span>AVG NET '+(days?"₹"+(net/days).toLocaleString("en-IN",{maximumFractionDigits:2}):"—")+'</span>';
-    }
-    const monthlyReportSection = document.querySelector("#tabDashboard .desk-monthly-report");
-    if (monthlyReportSection) monthlyReportSection.classList.remove("hidden");
-
+    return [...days.values()].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>({...x,due:Math.max(0,x.amount-x.deposit)}));
   }
-
-  // Visible 3D Staff Desk only; retired hidden analytics must not render.
+  function deskTodayStats(entries,today) {
+    const rows=(entries||[]).filter(row=>recordDateKey(row)===today);
+    const assoc=rows.filter(row=>row.type==="agent");
+    const rejected=assoc.filter(row=>String(row.status||"").trim().toLowerCase()==="rejected").length;
+    const executed=assoc.length-rejected;
+    const bank=rows.filter(row=>row.type==="bank").reduce((n,row)=>n+(Number(row.count||row.qty||row.pcs)>0?Number(row.count||row.qty||row.pcs):1),0);
+    const bgl=rows.filter(row=>row.type==="bgl");
+    const expenses=rows.filter(row=>["expense","expenses"].includes(String(row.type||"").toLowerCase())).reduce((n,row)=>n+(Number(row.total)||Number(row.expenses)||Number(row.amount)||0),0);
+    return {executed,rejected,bank,total:assoc.length+bank,bglAmount:bgl.reduce((n,r)=>n+(Number(r.bglAmount)||0),0),bglDeposit:bgl.reduce((n,r)=>n+(Number(r.bglDeposit)||0),0),expenses};
+  }
+  function deskVerifiedMonth(profile,today,saved=readJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY,null)) {
+    return profile&&saved?.scope===syncOwnerScope(profile)&&saved.month===today.slice(0,7)&&Array.isArray(saved.bglDaily)&&saved.verifiedAt?saved:null;
+  }
+  function deskText(id,value) {const el=document.getElementById(id);if(el)el.textContent=String(value);}
+  function deskMoney(id,value) {
+    const el=document.getElementById(id);if(!el)return;
+    el.textContent=value==null?"—":formatMoney(value);
+    el.classList.toggle("desk-zero",value===0);
+  }
+  function deskClock() {
+    const profile=getCurrentStaff();
+    if(!profile)return;
+    const now=new Date();
+    const month=now.toLocaleDateString("en-IN",{month:"long"}).toUpperCase();
+    deskText("deskStaffName",profile.name||"STAFF");
+    deskText("deskStaffScope",[profile.bankName||profile.bank,profile.branchName||profile.branch].filter(Boolean).join(" • "));
+    deskText("deskDateTime",now.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase()+" • "+now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true}).toUpperCase());
+    deskText("deskMonthLabel",month);
+    deskText("deskBglButtonLabel",month+" BGL DETAILS");
+    deskText("deskBglMonth",now.toLocaleDateString("en-IN",{month:"long",year:"numeric"}).toUpperCase());
+  }
+  function renderDeskBglDetails(summary) {
+    const host=document.getElementById("deskBglRows");if(!host)return;
+    const priorScroll=host.scrollTop;
+    host.replaceChildren();
+    deskMoney("deskDetailAmt",summary?.bglAmount);deskMoney("deskDetailDep",summary?.bglDeposit);deskMoney("deskDetailDue",summary?.bglDue);
+    deskMoney("deskTableAmt",summary?.bglAmount);deskMoney("deskTableDep",summary?.bglDeposit);deskMoney("deskTableDue",summary?.bglDue);
+    if(!summary||!summary.bglDaily.length){
+      const note=document.createElement("p");note.className="desk-empty";
+      note.textContent=summary?"No BGL entries this month.":"Monthly data not yet verified. Return to Desk and Refresh.";
+      host.append(note);return;
+    }
+    for(const item of summary.bglDaily){
+      const row=document.createElement("div");row.className="desk-bgl-row";row.setAttribute("role","row");
+      const parts=[item.date.split("-").reverse().join("/"),formatMoney(item.amount),formatMoney(item.deposit),formatMoney(item.due)];
+      for(let i=0;i<parts.length;i++){
+        const cell=document.createElement("span");cell.setAttribute("role","cell");cell.textContent=parts[i];
+        if(i)cell.className=["","desk-blue","desk-green","desk-red"][i]+([null,item.amount,item.deposit,item.due][i]===0?" desk-zero":"");
+        row.append(cell);
+      }
+      host.append(row);
+    }
+    host.scrollTop=priorScroll;
+  }
+  function showDeskBglDetails(open) {
+    const home=document.getElementById("deskHome"),details=document.getElementById("deskBglDetails");
+    if(!home||!details)return;
+    home.classList.toggle("hidden",open);details.classList.toggle("hidden",!open);
+    if(open){renderDeskBglDetails(deskVerifiedMonth(getCurrentStaff(),todayDateKey()));document.getElementById("deskBglBack")?.focus();}
+    else if(document.getElementById("tabDashboard")?.classList.contains("hidden")===false)document.getElementById("deskBglButton")?.focus();
+  }
+  let deskRenderedDay="";
+  function renderCompactDeskDashboard() {
+    const today=todayDateKey(),profile=getCurrentStaff();
+    deskRenderedDay=today;
+    if(!profile)return;
+    deskClock();
+    const summary=deskVerifiedMonth(profile,today);
+    const day=deskTodayStats(readJSON(STORAGE_KEYS.ENTRIES,[]),today);
+    const count=n=>String(n).padStart(2,"0");
+    for(const [id,value] of [["deskExe",day.executed],["deskRej",day.rejected],["deskBank",day.bank],["deskTotal",day.total]])deskText(id,count(value));
+    deskMoney("deskTodayBglAmt",day.bglAmount);deskMoney("deskTodayBglDep",day.bglDeposit);deskMoney("deskTodayExpenses",day.expenses);
+    deskText("deskMonthAssoc",summary?Number(summary.associateEntries||0).toLocaleString("en-IN"):"—");
+    deskText("deskMonthBank",summary?Number(summary.bankEntries||0).toLocaleString("en-IN"):"—");
+    deskText("deskMonthTotal",summary?(Number(summary.associateEntries||0)+Number(summary.bankEntries||0)).toLocaleString("en-IN"):"—");
+    deskText("deskMonthAvg",summary&&summary.workingDays?(Number(summary.associateExecuted||0)/Number(summary.workingDays)).toLocaleString("en-IN",{maximumFractionDigits:2}):"—");
+    deskMoney("deskMonthBglAmt",summary?.bglAmount);deskMoney("deskMonthBglDep",summary?.bglDeposit);deskMoney("deskMonthBglDue",summary?.bglDue);
+    const at=summary?new Date(summary.verifiedAt):null;
+    deskText("deskLastUpdated",at&&!Number.isNaN(at.getTime())?at.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})+" • "+at.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true}).toUpperCase():"NOT VERIFIED");
+    if(!document.getElementById("deskBglDetails")?.classList.contains("hidden"))renderDeskBglDetails(summary);
+    document.getElementById("dashboardRenderError")?.remove();
+  }
   function renderDashboard() { renderCompactDeskDashboard(); }
 
   // ---------- Session & Auth ----------
@@ -1779,36 +1770,19 @@
     }
   }
 
-  function showLoginLoadingWelcome(name, verified = true) {
-    const previousLoad = Number(localStorage.getItem("asLoginLoadSeconds") || 0);
-    const estimate = Number.isFinite(previousLoad) && previousLoad > 0 ? Math.max(1, Math.ceil(previousLoad)) : 5;
-    const overlay = document.createElement("div");
-    overlay.id = "loginLoadingWelcome";
-    overlay.setAttribute("role","status");
-    overlay.setAttribute("aria-live","polite");
+  // Authentication still waits for the verified profile and required data.
+  // This small status overlay replaces the separate decorative welcome page.
+  function showLoginLoadingWelcome(name,verified=true) {
+    const overlay=document.createElement("div");
+    overlay.id="loginLoadingWelcome";
+    overlay.setAttribute("role","status");overlay.setAttribute("aria-live","polite");
     overlay.innerHTML = `<style>
-    #loginLoadingWelcome{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;padding:12px;box-sizing:border-box;color:#102b78;background:linear-gradient(145deg,#79c5ff 0%,#eef8ff 26%,#d1e8ff 70%,#9ecfff 100%);font-family:inherit}
-    #loginLoadingWelcome .cw-wrap{width:min(100%,420px);display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5dvh,14px);text-align:center}
-    #loginLoadingWelcome .cw-logo{height:clamp(75px,21dvh,165px);max-width:80%;object-fit:contain;filter:none}
-    #loginLoadingWelcome .cw-title{font-size:clamp(17px,5vw,26px);font-weight:900}
-    #loginLoadingWelcome .cw-card{width:100%;box-sizing:border-box;border:2px solid #fff;border-radius:28px;padding:clamp(9px,2dvh,20px) 10px;background:#e8f4ff;box-shadow:none;display:grid;justify-items:center;gap:clamp(6px,1.5dvh,14px)}
-    #loginLoadingWelcome .cw-banner{font:italic 800 clamp(24px,5dvh,40px) Georgia,serif;color:white;background:linear-gradient(120deg,#8d22e9,#143ac7,#008adf);border:2px solid #fff;border-radius:30px;padding:3px 32px;box-shadow:none}
-    #loginLoadingWelcome .cw-profile{border:1px solid white;border-radius:24px;background:#f4f9ff;padding:6px 20px;box-shadow:none}
-    #loginLoadingWelcome .cw-ring{width:clamp(100px,23dvh,180px);aspect-ratio:1;border-radius:50%;padding:9px;box-sizing:border-box;background:#2076d6;box-shadow:none;display:grid;place-items:center}
-    #loginLoadingWelcome .cw-inner{width:100%;height:100%;border-radius:50%;background:#eaf5ff;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid white;box-sizing:border-box}
-    #loginLoadingWelcome .cw-steps{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px;font-size:clamp(9px,2.6vw,12px);font-weight:700}
-    #loginLoadingWelcome .cw-steps b{display:block;margin:0 auto 4px;padding:6px;border:1px solid white;border-radius:12px;background:#f4f9ff;font-size:19px;box-shadow:none}
-    </style><div class="cw-wrap"><img class="cw-logo" src="staff-logo.webp" alt="A.S INFOTECH"><div class="cw-title">AS AADHAAR DESK</div><small style="font-weight:800">AADHAAR DATA ENTRY PORTAL</small><div class="cw-card"><div class="cw-banner">Welcome</div><div class="cw-profile"><strong data-welcome-name style="font-size:22px"></strong><div data-welcome-branch style="font-size:12px"></div></div><small data-login-status></small><div class="cw-ring"><div class="cw-inner"><strong data-count style="font-size:clamp(36px,8dvh,65px);line-height:1"></strong><small data-loading-label style="font-weight:700;max-width:90%">Loading your data…</small></div></div><div class="cw-steps"><div><b>▤</b>Syncing Data</div><div><b>▥</b>Loading Dashboard</div><div><b>☷</b>Preparing Reports</div><div><b>✓</b>Almost Ready</div></div></div><small style="font-weight:800;background:#ffffff99;border:1px solid white;border-radius:24px;padding:8px 12px">♛ DULCIS PUER REX · WhatsApp Support</small></div>`;
-    overlay.querySelector("[data-welcome-name]").textContent = verified ? name : "Staff";
-    overlay.querySelector("[data-login-status]").textContent = verified ? "✓ Login Successful" : "Checking PIN…";
-    document.body.appendChild(overlay);
-    const started = performance.now();
-    const count = overlay.querySelector("[data-count]");
-    const label = overlay.querySelector("[data-loading-label]");
-    function tick(){const remaining=Math.max(0,estimate-Math.floor((performance.now()-started)/1000));const next=remaining?String(remaining):"…";if(count.textContent!==next)count.textContent=next;if(!remaining&&label.textContent!=="Please wait…")label.textContent="Please wait…";}
-    tick();
-    const timer=setInterval(tick,250);
-    return (completed=false)=>{clearInterval(timer);if(completed){try{localStorage.setItem("asLoginLoadSeconds",String((performance.now()-started)/1000));}catch(_){}}overlay.remove();};
+    #loginLoadingWelcome{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#f1f7fc;color:#173e68;padding:16px}
+    #loginLoadingWelcome .login-status-box{width:min(100%,320px);padding:18px;text-align:center;border:1px solid #b7cde1;border-radius:14px;background:white;display:grid;gap:10px}
+    </style><div class="login-status-box"><strong>A.S. INFOTECH</strong><b data-login-status></b><span data-welcome-name></span><small data-welcome-branch></small><small data-loading-label>Loading your data…</small></div>`;
+    overlay.querySelector("[data-welcome-name]").textContent=verified?name:"";
+    overlay.querySelector("[data-login-status]").textContent=verified?"Login successful":"Checking PIN…";
+    document.body.appendChild(overlay);return ()=>overlay.remove();
   }
 
   // Retry once only for a transport failure. Rejected PINs and server responses
@@ -1838,7 +1812,7 @@
     document.getElementById("loginForm").setAttribute("aria-busy", "true");
     button.textContent = "Logging in…";
     let closeWelcome = null;
-    let loginCompleted = false;
+    let loginCompleted = false, needWorkspaceRefresh = false;
     try {
       closeWelcome = showLoginLoadingWelcome("Welcome", false);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -1876,20 +1850,6 @@
         readJSON(STORAGE_KEYS.AGENTS, null) &&
         typeof readJSON(STORAGE_KEYS.AGENTS, null) === "object" &&
         (role !== "STAFF" || Boolean(readJSON(LOGIN_SNAPSHOT_KEY, null)));
-      const refreshInBackground = () => {
-        window.setTimeout(async () => {
-          try {
-            const fresh = await loadCloudPages(role === "STAFF" ? { staffOnly: true, fromDate: staffIncrementalFromDate() } : {});
-            const refreshed = applyCloudData(fresh, profile);
-            cloudSharedLastRefreshAt = Date.now();
-
-            refreshAllViews();
-            rememberVerifiedSnapshot(profile, null, fresh, refreshed);
-          } catch (error) {
-            console.warn("Background workspace refresh pending:", error);
-          }
-        }, 0);
-      };
       if (cacheMatches) {
         data = {
           version: 3,
@@ -1908,9 +1868,8 @@
         const label = document.querySelector("#loginLoadingWelcome [data-loading-label]");
         if (label) label.textContent = "Opening saved workspace…";
         await new Promise(resolve => requestAnimationFrame(resolve));
-        refreshInBackground();
+        needWorkspaceRefresh=true;
       } else {
-        const welcomeMinimum = new Promise(resolve => setTimeout(resolve, 1000));
         let fullData;
         if (role === "STAFF") {
           const initialKey = "as_staff_initial_loaded_v1_" + String(profile.id || "");
@@ -1930,7 +1889,6 @@
         }
         data = fullData;
         merged = applyCloudData(data, profile);
-        await welcomeMinimum;
       }
       if (role === "STAFF") staffDataLoadedForSession = true;
       rememberVerifiedSnapshot(profile, null, data, merged);
@@ -1975,6 +1933,7 @@
       button.textContent = "Login";
       if (pinInput) { pinInput.value = ""; pinInput.disabled = false; }
       document.getElementById("loginForm").removeAttribute("aria-busy");
+      if(loginCompleted&&needWorkspaceRefresh) setTimeout(()=>refreshCloudSharedData(true),0);
     }
   }
 
@@ -2048,33 +2007,24 @@
     }
   }
 
-  function switchMainTab(tabName, showStaffWelcome = false) {
+  function switchMainTab(tabName) {
     if (APP_MODE === "staff" && ["salary", "logs", "view"].includes(tabName)) tabName = "dashboard";
     const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", view: "tabView",
       payment: "tabPayment", due: "tabDue", salary: "tabSalary", logs: "tabLogs", settings: "staffSettingsPanel" };
     const selectedPanel = document.getElementById(pageIds[tabName] || "");
-    if (!showStaffWelcome && tabName !== "settings" &&
-        selectedPanel && !selectedPanel.classList.contains("hidden")) return;
-
-    const welcomeScreen = document.getElementById("staffWelcomeScreen");
-    if (welcomeScreen) welcomeScreen.classList.toggle("hidden", !showStaffWelcome);
+    if (tabName !== "settings" && selectedPanel && !selectedPanel.classList.contains("hidden")) {
+      if(tabName==="dashboard"&&!document.getElementById("deskBglDetails")?.classList.contains("hidden"))showDeskBglDetails(false);
+      return;
+    }
+    if(tabName==="dashboard"){document.getElementById("deskHome")?.classList.remove("hidden");document.getElementById("deskBglDetails")?.classList.add("hidden");}
     const brandHeading = document.getElementById("brandHeading");
     if (brandHeading) brandHeading.textContent = tabName === "dashboard" ? "AS Aadhaar Desk" : "AS INFOTECH";
     document.querySelectorAll(".nav-item").forEach((btn) => {
-      btn.classList.toggle("active", !showStaffWelcome && btn.dataset.tab === tabName);
+      btn.classList.toggle("active", btn.dataset.tab === tabName);
     });
     for (const [name, id] of Object.entries(pageIds)) {
       const panel = document.getElementById(id);
-      if (panel) panel.classList.toggle("hidden", showStaffWelcome || tabName !== name);
-    }
-    if (showStaffWelcome) {
-      navigationSwitchToken++;
-      const current = getCurrentStaff();
-      const welcomeName = document.getElementById("staffWelcomeName");
-      if (welcomeName) welcomeName.textContent = current && current.role === "ADMIN" ? "Dulcis Puer Rex" : (current && current.name ? current.name : "Staff");
-      document.getElementById("deskSyncFooter")?.classList.add("hidden");
-      if (brandHeading) brandHeading.textContent = "AS Aadhaar Desk";
-      return;
+      if (panel) panel.classList.toggle("hidden", tabName !== name);
     }
     document.getElementById("deskSyncFooter")?.classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
@@ -4378,7 +4328,7 @@ async function handleAgentEntrySubmit(e) {
     return previous.revision===revision;
   }
   function staffRefreshViewSafe(){
-    if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#staffSettingsDetail form"))return false;
+    if(document.querySelector(".modal-overlay:not(.hidden),#loginLoadingWelcome,#staffSettingsPanel:not(.hidden) #staffSettingsDetail:not(.hidden) form"))return false;
     const el=document.activeElement;
     if(el?.matches("input,textarea,select,[contenteditable='true']"))return false;
     const page=document.getElementById("tabPayment");
@@ -4388,20 +4338,22 @@ async function handleAgentEntrySubmit(e) {
 
   async function refreshCloudSharedData(force = false) {
     const profile = getCurrentStaff();
-    if (!profile || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY) || cloudSharedRefreshInFlight) return;
+    if (!profile || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return "unavailable";
+    if (!navigator.onLine) return "offline";
+    if (cloudSharedRefreshInFlight) return "busy";
     const staffSession = String(profile.role || "").toUpperCase() === "STAFF";
-    if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || activeSyncTask || bglQueueWorkerRunning || !navigator.onLine || (staffSession&&!staffRefreshViewSafe())) return;
+    if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || activeSyncTask || bglQueueWorkerRunning || !navigator.onLine || (staffSession&&!staffRefreshViewSafe())) return "busy";
 
     const now = Date.now();
-    if (!force && now - cloudSharedLastRefreshAt < (staffSession ? 30000 : 60000)) return;
+    if (!force && now - cloudSharedLastRefreshAt < (staffSession ? 30000 : 60000)) return "unchanged";
     cloudSharedRefreshInFlight = true;
     cloudSharedLastRefreshAt = now;
     try {
       const localRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
       const pendingAtStart=localStorage.getItem(CLOUD_SYNC_PENDING_KEY);
       const revision = await getSnapshotRevision();
-      if(staffSession&&staffRefreshUnchanged({previous:lastStaffFullRefresh,revision,scope:snapshotScope(profile),day:todayDateKey(),now:Date.now(),force,pending:pendingAtStart==="1",carryUnavailable:currentAssociateCarry().unavailable}))return;
-      if (!staffSession && !force && snapshotIsCurrent(profile, revision)) return;
+      if(staffSession&&staffRefreshUnchanged({previous:lastStaffFullRefresh,revision,scope:snapshotScope(profile),day:todayDateKey(),now:Date.now(),force,pending:pendingAtStart==="1",carryUnavailable:currentAssociateCarry().unavailable||!deskVerifiedMonth(profile,todayDateKey())}))return "unchanged";
+      if (!staffSession && !force && snapshotIsCurrent(profile, revision)) return "unchanged";
       const result = staffSession
         // Re-read the entire current month on each forced refresh. This heals
         // gaps in a Staff cache instead of assuming every earlier day arrived.
@@ -4413,9 +4365,10 @@ async function handleAgentEntrySubmit(e) {
            STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.INVESTMENTS,
            STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS];
       const before = changedKeys.map((key) => localStorage.getItem(key) || "");
-      if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || activeSyncTask || bglQueueWorkerRunning || getCurrentStaff()?.id !== profile.id) return;
+      if ((!staffSession && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") || cloudAutoSyncInFlight || activeSyncTask || bglQueueWorkerRunning || getCurrentStaff()?.id !== profile.id) return "busy";
       // A stale response must never overwrite a new entry or just-confirmed sync.
-      if(staffSession&&(localStorage.getItem(CLOUD_LOCAL_REVISION_KEY)!==localRevision||localStorage.getItem(CLOUD_SYNC_PENDING_KEY)!==pendingAtStart||snapshotScope(getCurrentStaff())!==snapshotScope(profile)||!staffRefreshViewSafe()))return;
+      if(staffSession&&(localStorage.getItem(CLOUD_LOCAL_REVISION_KEY)!==localRevision||localStorage.getItem(CLOUD_SYNC_PENDING_KEY)!==pendingAtStart||snapshotScope(getCurrentStaff())!==snapshotScope(profile)||!staffRefreshViewSafe()))return "busy";
+      if(staffSession&&result.data?.staffMonthLoaded!==todayDateKey().slice(0,7)+"-01")return "busy";
       const merged = applyCloudData(result.data || {}, profile);
       rememberVerifiedSnapshot(profile, revision, result.data || {}, merged);
       if(staffSession&&!result.data?.dueCarryUnavailable)lastStaffFullRefresh={scope:snapshotScope(profile),day:todayDateKey(),revision,at:Date.now()};
@@ -4450,8 +4403,10 @@ async function handleAgentEntrySubmit(e) {
         const salaryTab = document.getElementById("adminTabSalary");
         if (salaryTab && !salaryTab.classList.contains("hidden")) void 0;
       }
+      return "updated";
     } catch (error) {
       console.warn("Automatic shared cloud refresh failed:", error);
+      return "failed";
     } finally {
       cloudSharedRefreshInFlight = false;
     }
@@ -4461,6 +4416,33 @@ async function handleAgentEntrySubmit(e) {
   // A forced screen refresh must bypass the cached snapshot shortcut.
   window.refreshStaffReportCloudData = () => refreshCloudSharedData(true);
   window.refreshStaffDeskCloudData = () => refreshCloudSharedData(true);
+  async function refreshDeskManually(button) {
+    const panel=document.getElementById("tabDashboard");
+    if(!panel||panel.classList.contains("hidden")||button.disabled)return;
+    button.disabled=true;button.setAttribute("aria-busy","true");
+    deskText("deskRefreshLabel","CHECKING…");
+    try{
+      const deadline=Date.now()+10000;
+      let result;
+      do{
+        if(panel.classList.contains("hidden"))return;
+        result=await refreshCloudSharedData(true);
+        if(result!=="busy"||Date.now()>=deadline)break;
+        await new Promise(resolve=>setTimeout(resolve,500));
+      }while(Date.now()<deadline);
+      if(panel.classList.contains("hidden"))return;
+      if(result==="updated")showToast("Latest data refreshed.");
+      else if(result==="offline")showToast("Offline. Saved data unchanged.","error");
+      else if(result==="busy")showToast("Sync is busy. Refresh again shortly.","error");
+      else showToast("Refresh could not be confirmed. Saved work remains.","error");
+    }finally{
+      button.disabled=false;button.removeAttribute("aria-busy");deskText("deskRefreshLabel","REFRESH");
+    }
+  }
+  const deskRefreshButton=document.getElementById("deskRefreshButton");
+  deskRefreshButton?.addEventListener("click",()=>refreshDeskManually(deskRefreshButton));
+  document.getElementById("deskBglButton")?.addEventListener("click",()=>showDeskBglDetails(true));
+  document.getElementById("deskBglBack")?.addEventListener("click",()=>showDeskBglDetails(false));
   function bindStaffScreenCloudRefresh(id, label) {
     const panel = document.getElementById(id);
     if (!panel || panel.dataset.cloudRefreshBound === "1") return;
@@ -4827,6 +4809,7 @@ async function handleAgentEntrySubmit(e) {
       scheduleSyncIndicator();
       if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)||scopedPendingPaymentIds(getCurrentStaff()).length) queueCloudAutoSync(300);
       processBglUploadQueue();
+      scheduleResumeRefresh();
     });
     window.addEventListener("offline",scheduleSyncIndicator);
     window.setInterval(() => {
@@ -4848,8 +4831,9 @@ async function handleAgentEntrySubmit(e) {
     // Keep background checks infrequent; writes still sync immediately.
     // The shared refresh already includes Associate data, so avoid a second full read.
     window.setInterval(() => {
-      if (!document.hidden && navigator.onLine && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
-        refreshCloudSharedData();
+      if (!document.hidden && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
+        if(!document.getElementById("tabDashboard")?.classList.contains("hidden")){if(deskRenderedDay!==todayDateKey())renderCompactDeskDashboard();else deskClock();}
+        if(navigator.onLine)refreshCloudSharedData();
       }
     }, 60000);
 

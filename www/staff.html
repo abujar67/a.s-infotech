@@ -8,13 +8,13 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.55"></script>
+<script src="update-gate.js?v=2.2.56"></script>
 
   <link rel="stylesheet" href="style.css?v=2.2.27" />
   <link rel="stylesheet" href="ui-refresh.css?v=2.2.27" />
   <link rel="stylesheet" href="crystal.css?v=2.2.7" />
   <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.55" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.56" />
   
 
 
@@ -61,7 +61,7 @@
 
 <script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.55";
+ const version="V2.2.56";
  const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
  function update(){
   const profile=document.getElementById("staffProfile");
@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  for(const link of links){link.addEventListener("click",update,true);link.addEventListener("pointerdown",update);}
  update();
 });
-</script><script>document.addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("tabPayment"),nav=document.getElementById("bottomNav"),list=document.getElementById("paymentHistoryList");if(!p||!nav||!list)return;const set=(e,o)=>{for(const [k,v] of Object.entries(o))if(e.style.getPropertyValue(k)!==v)e.style.setProperty(k,v,"important")};let queued=false;function fit(){queued=false;if(p.classList.contains("hidden")||!nav.getBoundingClientRect().height)return;const wrap=list.querySelector(".payment-table-wrap"),table=wrap?.querySelector("table"),footer=list.querySelector(".payment-weekly-total");if(!wrap||!table||!footer)return;const rect=list.getBoundingClientRect(), bottom=nav.getBoundingClientRect().top-8;const h=Math.max(40,Math.floor(bottom-rect.top));set(list,{"display":"flex","flex-direction":"column","position":"fixed","top":rect.top+"px","left":rect.left+"px","width":rect.width+"px","height":h+"px","min-height":"0","max-height":"none","margin":"0","padding":"0","box-sizing":"border-box","border":"1px solid #a8c5df","border-radius":"16px","background":"white","overflow":"hidden","z-index":"5"});set(wrap,{"position":"relative","inset":"auto","flex":"1 1 0","min-height":"0","height":"auto","width":"100%","max-height":"none","overflow-y":"auto","overflow-x":"hidden","overscroll-behavior":"contain","border":"0","margin":"0","padding":"0","box-sizing":"border-box"});set(footer,{"position":"relative","display":"flex","flex":"0 0 30px","height":"30px","min-height":"30px","max-height":"30px","width":"100%","overflow":"hidden","background":"#eaf2fa","border-top":"1px solid #7c9db8","box-sizing":"border-box"});set(table,{"height":"auto","min-height":"0","max-height":"none","border-collapse":"separate","border-spacing":"0","overflow":"visible"});const rows=table.querySelectorAll("tr"),rh=Math.max(18,Math.min(28,Math.floor((wrap.clientHeight-2)/Math.max(1,Math.min(rows.length,8)))));for(const row of rows){set(row,{"height":rh+"px","min-height":"0","max-height":rh+"px"});for(const cell of row.cells)set(cell,{"height":rh+"px","min-height":"0","padding-top":"0","padding-bottom":"0","font-size":Math.max(7.5,Math.min(9.5,rh*.42))+"px","line-height":"1.1","box-sizing":"border-box"});for(const cell of row.cells)window.asFitWeeklyPaymentCell?.(cell,Math.max(7.5,Math.min(9.5,rh*.42)));}for(const th of table.querySelectorAll("th"))set(th,{"position":"sticky","top":"0","background":"#d5e8fa","z-index":"2"});}function schedule(){if(!queued){queued=true;requestAnimationFrame(fit)}}new MutationObserver(()=>{if(p.classList.contains("hidden")){for(const k of ["position","top","left","width","height","z-index"])list.style.removeProperty(k);}schedule()}).observe(p,{attributes:true,attributeFilter:["class"]});new MutationObserver(schedule).observe(list,{childList:true});new ResizeObserver(schedule).observe(nav);window.addEventListener("resize",()=>{list.style.removeProperty("position");list.style.removeProperty("top");list.style.removeProperty("left");list.style.removeProperty("width");schedule()});schedule();});</script><script>document.addEventListener("DOMContentLoaded",()=>{const desk=document.getElementById("tabDashboard"),grid=document.getElementById("deskMonthlyCards"),nav=document.getElementById("bottomNav"),main=document.getElementById("mainApp"),head=document.querySelector(".app-header");if(!desk||!grid||!nav||!main||!head)return;let pending=false;function fit(){pending=false;if(desk.classList.contains("hidden")||!grid.getBoundingClientRect().width)return;const avg=document.getElementById("deskAverageCapsule");const bottom=nav.getBoundingClientRect().top;if(!bottom||!avg)return;const a=getComputedStyle(avg);const reserve=avg.getBoundingClientRect().height+(parseFloat(a.marginTop)||0)+(parseFloat(a.marginBottom)||0)+8;const limit=Math.min(bottom,main.getBoundingClientRect().bottom,desk.getBoundingClientRect().bottom);const h=Math.floor(limit-grid.getBoundingClientRect().top-reserve);if(h<60)return;const v=h+"px";if(grid.style.getPropertyValue("--desk-grid-height")!==v)grid.style.setProperty("--desk-grid-height",v);grid.style.setProperty("height",v,"important");grid.style.setProperty("max-height",v,"important");}function schedule(){if(desk.classList.contains("hidden"))return;if(!pending){pending=true;requestAnimationFrame(fit)}}const ro=new ResizeObserver(schedule);for(const e of [nav,head,main,desk])ro.observe(e);const mo=new MutationObserver(schedule);mo.observe(desk,{attributes:true,attributeFilter:["class"]});mo.observe(grid,{childList:true});window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);document.fonts?.ready.then(schedule);schedule();});</script>
+</script><script>document.addEventListener("DOMContentLoaded",()=>{const p=document.getElementById("tabPayment"),nav=document.getElementById("bottomNav"),list=document.getElementById("paymentHistoryList");if(!p||!nav||!list)return;const set=(e,o)=>{for(const [k,v] of Object.entries(o))if(e.style.getPropertyValue(k)!==v)e.style.setProperty(k,v,"important")};let queued=false;function fit(){queued=false;if(p.classList.contains("hidden")||!nav.getBoundingClientRect().height)return;const wrap=list.querySelector(".payment-table-wrap"),table=wrap?.querySelector("table"),footer=list.querySelector(".payment-weekly-total");if(!wrap||!table||!footer)return;const rect=list.getBoundingClientRect(), bottom=nav.getBoundingClientRect().top-8;const h=Math.max(40,Math.floor(bottom-rect.top));set(list,{"display":"flex","flex-direction":"column","position":"fixed","top":rect.top+"px","left":rect.left+"px","width":rect.width+"px","height":h+"px","min-height":"0","max-height":"none","margin":"0","padding":"0","box-sizing":"border-box","border":"1px solid #a8c5df","border-radius":"16px","background":"white","overflow":"hidden","z-index":"5"});set(wrap,{"position":"relative","inset":"auto","flex":"1 1 0","min-height":"0","height":"auto","width":"100%","max-height":"none","overflow-y":"auto","overflow-x":"hidden","overscroll-behavior":"contain","border":"0","margin":"0","padding":"0","box-sizing":"border-box"});set(footer,{"position":"relative","display":"flex","flex":"0 0 30px","height":"30px","min-height":"30px","max-height":"30px","width":"100%","overflow":"hidden","background":"#eaf2fa","border-top":"1px solid #7c9db8","box-sizing":"border-box"});set(table,{"height":"auto","min-height":"0","max-height":"none","border-collapse":"separate","border-spacing":"0","overflow":"visible"});const rows=table.querySelectorAll("tr"),rh=Math.max(18,Math.min(28,Math.floor((wrap.clientHeight-2)/Math.max(1,Math.min(rows.length,8)))));for(const row of rows){set(row,{"height":rh+"px","min-height":"0","max-height":rh+"px"});for(const cell of row.cells)set(cell,{"height":rh+"px","min-height":"0","padding-top":"0","padding-bottom":"0","font-size":Math.max(7.5,Math.min(9.5,rh*.42))+"px","line-height":"1.1","box-sizing":"border-box"});for(const cell of row.cells)window.asFitWeeklyPaymentCell?.(cell,Math.max(7.5,Math.min(9.5,rh*.42)));}for(const th of table.querySelectorAll("th"))set(th,{"position":"sticky","top":"0","background":"#d5e8fa","z-index":"2"});}function schedule(){if(!queued){queued=true;requestAnimationFrame(fit)}}new MutationObserver(()=>{if(p.classList.contains("hidden")){for(const k of ["position","top","left","width","height","z-index"])list.style.removeProperty(k);}schedule()}).observe(p,{attributes:true,attributeFilter:["class"]});new MutationObserver(schedule).observe(list,{childList:true});new ResizeObserver(schedule).observe(nav);window.addEventListener("resize",()=>{list.style.removeProperty("position");list.style.removeProperty("top");list.style.removeProperty("left");list.style.removeProperty("width");schedule()});schedule();});</script>
 
 
 
@@ -152,8 +152,8 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 
 
 
-<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.55" />
-<link rel="stylesheet" href="bright-ui.css?v=2.2.55" />
+<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.56" />
+<link rel="stylesheet" href="bright-ui.css?v=2.2.56" />
 </head>
 <body>
   <div class="app-container">
@@ -245,25 +245,68 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 
     <!-- Main Authenticated App -->
     <main id="mainApp" class="main-app hidden">
-      <!-- Staff welcome home shown immediately after a successful staff login -->
-      <section id="staffWelcomeScreen" class="staff-welcome-screen hidden" aria-label="Staff welcome">
-        <div class="staff-welcome-content">
-          <img src="staff-logo.webp" alt="AS Aadhaar Desk Logo" class="staff-welcome-logo" />
-          <div class="staff-welcome-kicker">AS INFOTECH PRESENTS</div>
-          <div class="staff-welcome-word">WELCOME</div>
-          <h2 id="staffWelcomeName" class="staff-welcome-name">Welcome</h2>
-          <div class="staff-welcome-brand">AS AADHAAR DESK</div>
-          <p class="staff-welcome-description">Welcome to your workspace. Your dedication and commitment make our team stronger. Manage your daily work with confidence, accuracy and care.</p>
-          <div class="staff-welcome-note">Select any option below to continue.</div>
+      <!-- Welcome Desk; all financial detail stays scoped to this Staff's branch. -->
+      <section id="tabDashboard" class="tab-panel desk-v56 hidden" aria-label="Staff Desk">
+        <div id="deskHome" class="desk-home">
+          <div class="desk-royal-welcome">
+            <div class="desk-welcome-kicker">✦ WELCOME ✦</div>
+            <div id="deskStaffName" class="desk-welcome-name">STAFF</div>
+            <div id="deskStaffScope" class="desk-welcome-scope"></div>
+            <div id="deskDateTime" class="desk-welcome-date"></div>
+          </div>
+          <section class="desk-data-section desk-today-section" aria-label="Today's work">
+            <h2 class="desk-section-label">TODAY'S WORK</h2>
+            <div class="desk-summary-panel desk-today-panel">
+              <div class="desk-metrics desk-today-metrics">
+                <div class="desk-metric desk-green"><span>✓ EXECUTED</span><strong id="deskExe">—</strong></div>
+                <div class="desk-metric desk-red"><span>✕ REJECTED</span><strong id="deskRej">—</strong></div>
+                <div class="desk-metric desk-blue"><span>▥ BANK</span><strong id="deskBank">—</strong></div>
+                <div class="desk-metric desk-purple"><span>▦ TOTAL</span><strong id="deskTotal">—</strong></div>
+              </div>
+              <div class="desk-metrics desk-strip">
+                <div class="desk-metric desk-blue"><span>BGL AMT</span><strong id="deskTodayBglAmt">—</strong></div>
+                <div class="desk-metric desk-green"><span>BGL DEP</span><strong id="deskTodayBglDep">—</strong></div>
+                <div class="desk-metric desk-orange"><span>EXPENSES</span><strong id="deskTodayExpenses">—</strong></div>
+              </div>
+            </div>
+          </section>
+          <div class="desk-refresh-row">
+            <div><span>LAST UPDATED</span><strong id="deskLastUpdated">NOT VERIFIED</strong></div>
+            <button id="deskRefreshButton" type="button"><span aria-hidden="true">⟳</span><strong id="deskRefreshLabel">REFRESH</strong></button>
+          </div>
+          <section class="desk-data-section desk-month-section" aria-label="Monthly summary">
+            <h2 class="desk-section-label"><span id="deskMonthLabel">MONTH</span><small>MONTHLY SUMMARY</small></h2>
+            <div class="desk-summary-panel desk-month-panel">
+              <div id="deskMonthMetrics" class="desk-metrics desk-month-metrics">
+                <div class="desk-metric desk-green"><span>ASSOC</span><strong id="deskMonthAssoc">—</strong></div>
+                <div class="desk-metric desk-blue"><span>BANK</span><strong id="deskMonthBank">—</strong></div>
+                <div class="desk-metric desk-purple"><span>TOTAL</span><strong id="deskMonthTotal">—</strong></div>
+                <div class="desk-metric desk-orange"><span>AVG EXE</span><strong id="deskMonthAvg">—</strong></div>
+              </div>
+              <div class="desk-metrics desk-strip">
+                <div class="desk-metric desk-blue"><span>BGL AMT</span><strong id="deskMonthBglAmt">—</strong></div>
+                <div class="desk-metric desk-green"><span>BGL DEP</span><strong id="deskMonthBglDep">—</strong></div>
+                <div class="desk-metric desk-red"><span>BGL DUE</span><strong id="deskMonthBglDue">—</strong></div>
+              </div>
+            </div>
+          </section>
+          <button type="button" id="deskBglButton"><span aria-hidden="true">▤</span><strong id="deskBglButtonLabel">BGL DETAILS</strong><span aria-hidden="true">›</span></button>
         </div>
-      </section>
-      <!-- Accounting dashboard -->
-      <section id="tabDashboard" class="tab-panel hidden">
-        <section class="desk-period-report desk-monthly-report" aria-label="Monthly report">
-          <div class="desk-section-heading">MONTHLY REPORT</div>
-          <div id="deskMonthlyCards" class="desk-daily-grid"></div>
-        </section>
-        
+        <div id="deskBglDetails" class="desk-bgl-details hidden">
+          <div class="desk-bgl-title"><button id="deskBglBack" type="button" aria-label="Back to Desk">‹</button><strong>MONTHLY BGL DETAILS</strong></div>
+          <div id="deskBglMonth" class="desk-bgl-month"></div>
+          <div class="desk-metrics desk-detail-summary">
+            <div class="desk-metric desk-blue"><span>BGL AMT</span><strong id="deskDetailAmt">—</strong></div>
+            <div class="desk-metric desk-green"><span>BGL DEP</span><strong id="deskDetailDep">—</strong></div>
+            <div class="desk-metric desk-red"><span>BGL DUE</span><strong id="deskDetailDue">—</strong></div>
+          </div>
+          <div class="desk-bgl-table" role="table" aria-label="Monthly BGL, date-wise amount, deposit and due">
+            <div class="desk-bgl-row desk-bgl-head" role="row"><span role="columnheader">DATE</span><span role="columnheader">AMOUNT</span><span role="columnheader">DEPOSIT</span><span role="columnheader">DUE</span></div>
+            <div id="deskBglRows" role="rowgroup" class="desk-bgl-rows"></div>
+            <div class="desk-bgl-row desk-bgl-total" role="row"><span role="rowheader">TOTAL</span><span id="deskTableAmt" class="desk-blue" role="cell">—</span><span id="deskTableDep" class="desk-green" role="cell">—</span><span id="deskTableDue" class="desk-red" role="cell">—</span></div>
+          </div>
+          <p class="desk-bgl-note">Total due is the month’s total amount less total deposit (minimum ₹0).</p>
+        </div>
       </section>
 
       <!-- 1. ENTRY TAB -->
@@ -632,16 +675,16 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 </script>
 
 
-<script src="background-sync.js?v=2.2.55"></script>
-<script src="script.js?v=2.2.55"></script>
-<script src="entry-scroll-fit.js?v=2.2.55"></script>
+<script src="background-sync.js?v=2.2.56"></script>
+<script src="script.js?v=2.2.56"></script>
+<script src="entry-scroll-fit.js?v=2.2.56"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.55-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.56-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
-<script src="staff-report-ui.js?v=2.2.55"></script>
-<script src="staff-settings-ui.js?v=2.2.55"></script>
+<script src="staff-report-ui.js?v=2.2.56"></script>
+<script src="staff-settings-ui.js?v=2.2.56"></script>
 <script>
 (function(){
   const refresh=document.getElementById("adminHeaderRefresh");
