@@ -1033,3 +1033,16 @@ html body #mainApp #tabDashboard.desk-v56 .desk-due-heading{font-size:clamp(7px,
 html body #mainApp #tabDashboard.desk-v56 .desk-due-row{font-size:clamp(7px,2.45cqw,10.5px)!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-due-cell>strong{font-size:clamp(6px,min(calc(100cqw / var(--amount-chars,7) * 1.52),2.3cqh),10.5px)!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-performance-panel.hidden{display:none!important}
+
+/* V2.2.68: one compact account ledger, seven columns, fixed footer. */
+html body #mainApp #tabDashboard.desk-v56 .desk-week-account-panel{flex:1 1 0!important;min-height:0!important;gap:2px!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-account-panel .desk-week-due-table{flex:1 1 0!important;min-height:0!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-account-panel .desk-due-rows{flex:1 1 0!important;height:auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-account-row{grid-template-columns:19% 13% 14% 14% 12% 15% 13%!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-account-row.desk-due-head{font-size:clamp(6.5px,2.25cqw,10px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-rating-cell{color:#60778b!important;-webkit-text-fill-color:#60778b!important;font:900 clamp(8px,2.8cqw,12px)/1 Arial,sans-serif!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-rating-cell>strong{font:inherit!important;white-space:nowrap!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-rating-cell>.desk-rating-gold{color:#a16a0d!important;-webkit-text-fill-color:#a16a0d!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-account-panel .desk-due-heading>span{font-size:clamp(6px,2.15cqw,10px)!important;min-width:0!important;white-space:nowrap!important;text-align:right}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-account-panel .desk-due-heading strong{font-size:clamp(7px,2.4cqw,11px)!important}
+html body #mainApp #tabDashboard.desk-v56 .desk-week-account-panel .desk-due-empty{height:100%!important}

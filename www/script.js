@@ -800,14 +800,14 @@
       const associatePaid = monthPayments.filter(item => item.type !== "waiver").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
       const associateWaived = monthPayments.filter(item => item.type === "waiver").reduce((sum, item) => sum + (Number(item.waivedAmount) || 0), 0);
       const reportDaily=deskReportDailyRows(monthRows,rateFor,summaryMonth,summaryToday);
-      const reportPaidDaily=deskWeeklyPaidDaily(payments,remoteAgents,weeklyDateRange(summaryMonth+"-01").start,summaryToday,readJSON("as_deleted_associate_keys",[]));
+      const reportLegacyAccountsDaily=deskWeeklyLegacyAccountsDaily(monthRows,monthPayments,remoteAgents,rateFor,summaryMonth,summaryToday,readJSON("as_deleted_associate_keys",[]));
       writeJSON(STORAGE_KEYS.STAFF_MONTHLY_SUMMARY, {
         month: summaryMonth,
         scope: syncOwnerScope(profile),
         verifiedAt: new Date().toISOString(),
         bglDaily: deskBglDailyRows(bglRows,summaryMonth,summaryToday),
         reportDaily,
-        reportPaidDaily,
+        reportLegacyAccountsDaily,
         workingDays: reportDaily.length,
         associateExecuted: assocRows.filter(e=>e.status!=="Rejected").length,
         associateEntries: assocRows.length,
@@ -1663,7 +1663,7 @@
   // Read-only due snapshot using the very same post-cutoff, branch-scoped
   // ledger inputs as Staff Payments. A selected past week stops at its end,
   // so later settlements cannot change that historical week's Due.
-  function deskWeeklyDueRows(statsMap,payments,weekStart,asOf,carryState,dueStart=ASSOCIATE_DUE_START_DATE){
+  function deskWeeklyDueRows(statsMap,payments,weekStart,asOf,carryState,dueStart=ASSOCIATE_DUE_START_DATE,includeSettled=false){
     if(asOf<dueStart)return [];
     if(carryState?.unavailable)return null;
     const byKey=new Map();
@@ -1693,52 +1693,76 @@
         if(day<weekStart){priorWork+=work;priorPaid+=p+w;}else{amount+=work;paid+=p;waive+=w;}
       }
       const prior=priorWork-priorPaid,due=Math.max(0,prior+amount-paid-waive);
-      if(due>0)result.push({name:String(a.name||key),previous:Math.max(0,prior),amount,paid,waived:waive,due});
+      if(due>0||(includeSettled&&(amount>0||paid>0||waive>0||prior>0)))result.push({name:String(a.name||key),previous:Math.max(0,prior),amount,paid,waived:waive,due});
     }
     return result.sort((a,b)=>b.due-a.due||a.name.localeCompare(b.name));
   }
 
-  // Small per-date/associate paid aggregates before device history is pruned.
-  // Waivers, test data, and ambiguous unscoped settlements are not payments.
-  function deskWeeklyPaidDaily(payments,agents,start,today,deletedKeys=[]){
+
+  // The pre-settlement-cutoff days still have historical work and receipts.
+  // Store only per-Associate/date sums before the local seven-day pruning;
+  // the user confirmed all pre-cutoff dues were settled.
+  function deskWeeklyLegacyAccountsDaily(entries,payments,agents,rateFor,month,today,deletedKeys=[],dueStart=ASSOCIATE_DUE_START_DATE){
     const deleted=new Set((deletedKeys||[]).map(normalizeKey)),data=new Map();
+    const find=(name,day)=>{
+      const key=normalizeKey(name),agent=agents?.[key];
+      if(!day||day.slice(0,7)!==month||day>today||day>=dueStart||!key||deleted.has(key)||["xxx","yyy","zzz"].includes(key)||agent?.testOnly===true)return null;
+      const id=day+"|"+key,row=data.get(id)||{date:day,key,name:String(agent?.name||name),amount:0,paid:0,waived:0};
+      data.set(id,row);return row;
+    };
+    for(const e of entries||[]){
+      if(e.type!=="agent"||e.testOnly===true||normalizeKey(e.status)==="rejected"||isLegacyAssociateEntry(e))continue;
+      const name=e.agentName||e.associateName,row=find(name,recordDateKey(e));
+      if(row)row.amount+=Math.max(0,Number(rateFor(name))||0);
+    }
     for(const p of payments||[]){
-      const day=recordDateKey(p),key=normalizeKey(p.agentName||p.associateName||p.agentKey),paid=Number(p.amount)||0;
-      const agent=agents?.[key];
-      if(!day||day<start||day>today||!key||deleted.has(key)||["xxx","yyy","zzz"].includes(key)||p.testOnly||agent?.testOnly||normalizeKey(p.type)==="waiver"||paid<=0||!(p.bankName||p.bank)||!(p.branchName||p.branch))continue;
-      const id=day+"|"+key,row=data.get(id)||{date:day,key,name:String(agent?.name||p.agentName||p.associateName||p.agentKey),paid:0};
-      row.paid+=paid;data.set(id,row);
+      if(p.testOnly===true||!(p.bankName||p.bank)||!(p.branchName||p.branch))continue;
+      const row=find(p.agentName||p.associateName||p.agentKey,recordDateKey(p));
+      if(!row)continue;
+      if(normalizeKey(p.type)==="waiver")row.waived+=Math.max(0,Number(p.waivedAmount??p.amount)||0);
+      else row.paid+=Math.max(0,Number(p.amount)||0);
     }
     return [...data.values()];
   }
-  function deskWeeklyPaidRank(daily,start,end){
+  function deskWeeklyLegacyAccounts(daily,start,end){
     if(!Array.isArray(daily))return null;
     const groups=new Map();
     for(const x of daily){
-      if(x.date<start||x.date>end||!(Number(x.paid)>0)||!x.key)continue;
-      const r=groups.get(x.key)||{name:x.name,paid:0};r.paid+=Number(x.paid);groups.set(x.key,r);
+      if(x.date<start||x.date>end||!x.key)continue;
+      const r=groups.get(x.key)||{name:x.name,previous:0,amount:0,paid:0,waived:0,due:0};
+      for(const key of ["amount","paid","waived"])r[key]+=Number(x[key])||0;
+      groups.set(x.key,r);
     }
-    return [...groups.values()].sort((a,b)=>b.paid-a.paid||a.name.localeCompare(b.name));
+    return [...groups.values()].filter(r=>r.amount||r.paid||r.waived);
   }
-  function deskWeeklyPerformanceTable(rows,asOf,optional=false){
-    const verified=Array.isArray(rows),count=verified?rows.length:0;
-    const total=verified?rows.reduce((sum,r)=>sum+r.paid,0):null;
-    const row=(name,rank,paid,extra="")=>'<div class="desk-due-row desk-performance-row '+extra+'" role="row"><div class="desk-performance-rank">'+rank+'</div><div class="desk-due-name" title="'+escapeHtml(name)+'">'+escapeHtml(name)+'</div><div class="desk-due-cell"><strong class="desk-due-money '+(paid===0?"desk-zero":"desk-green")+'" style="--amount-chars:'+Math.max(3,deskReportMoney(paid).length)+'">'+deskReportMoney(paid)+'</strong></div></div>';
-    return '<section class="desk-week-due-panel desk-performance-panel'+(optional?' desk-performance-optional hidden':'')+'" data-row-count="'+count+'" aria-label="Weekly payment performance" style="--visible-due-rows:1"><div class="desk-due-heading"><strong>PAYMENT PERFORMANCE</strong><span>'+(verified?(optional?deskReportMoney(total):"NO DUE"):"NOT VERIFIED")+'</span></div><div class="desk-week-due-table" role="table"><div class="desk-due-row desk-due-head desk-performance-row" role="row"><span>RANK</span><span>ASSOCIATE</span><span>PAID</span></div><div class="desk-due-rows" id="deskWeeklyPerformanceRows">'+(verified?(count?rows.map((r,i)=>row(r.name,String(i+1).padStart(2,"0"),r.paid,i===0?"desk-performance-first":"")).join(""):'<p class="desk-due-empty">NO PAYMENT THIS WEEK</p>'):'<p class="desk-due-empty">REFRESH TO VERIFY PAYMENTS</p>')+'</div>'+row("TOTAL","",total,"desk-due-total")+'</div><p class="desk-report-caption">PAYMENTS THROUGH '+deskReportDate(asOf,{day:"2-digit",month:"short"})+' · WAIVERS EXCLUDED</p></section>';
+  // Dense work-amount rank: ties share the same base stars. Deduct one star
+  // for any outstanding due, two if more than half remains unpaid.
+  function deskWeeklyAccountRatings(rows){
+    if(!Array.isArray(rows))return null;
+    const amounts=[...new Set(rows.map(r=>Number(r.amount)||0).filter(v=>v>0))].sort((a,b)=>b-a);
+    return rows.map(r=>{
+      const work=Number(r.amount)||0,due=Math.max(0,Number(r.due)||0),paid=Math.max(0,Number(r.paid)||0);
+      const base=work>0?Math.max(1,5-amounts.indexOf(work)):null;
+      const penalty=due>0?(due>(paid+due)/2?2:1):0;
+      return {...r,rating:base==null?null:Math.max(1,base-penalty)};
+    }).sort((a,b)=>(b.due>0)-(a.due>0)||b.due-a.due||b.paid-a.paid||b.amount-a.amount||a.name.localeCompare(b.name));
   }
-
-  function deskWeeklyDueTable(rows,asOf,ranked=null){
-    if(Array.isArray(rows)&&rows.length===0)return deskWeeklyPerformanceTable(ranked,asOf);
+  function deskWeeklyAccountsTable(rows,asOf){
     const available=Array.isArray(rows);
     const totals=available?rows.reduce((sum,r)=>{for(const key of ["previous","amount","paid","waived","due"])sum[key]+=Number(r[key])||0;return sum;},{previous:0,amount:0,paid:0,waived:0,due:0}):null;
     const money=(value,color)=>{
       const out=deskReportMoney(value);
-      return '<div role="cell" class="desk-due-cell"><strong class="desk-due-money '+(value===0?"desk-zero":color.trim())+'" style="--amount-chars:'+Math.max(3,out.length)+'">'+out+'</strong></div>';
+      return '<div role="cell" class="desk-due-cell"><strong class="desk-due-money '+(value===0?"desk-zero":color)+'" style="--amount-chars:'+Math.max(3,out.length)+'">'+out+'</strong></div>';
     };
-    const row=(r,label,extra="")=>'<div role="row" class="desk-due-row '+extra+'"><div role="cell" class="desk-due-name" title="'+escapeHtml(label)+'">'+escapeHtml(label)+'</div>'+money(r?.previous,"desk-red")+money(r?.amount,"desk-blue")+money(r?.paid,"desk-green")+money(r?.waived,"desk-orange")+money(r?.due,"desk-red")+'</div>';
-    return '<section class="desk-week-due-panel" data-row-count="'+(available?rows.length:0)+'" aria-label="Associate due details" style="--visible-due-rows:1"><div class="desk-due-heading"><strong>ASSOCIATE DUE DETAILS</strong><span>'+ (available?rows.length+" DUE · "+deskReportMoney(totals.due):"NOT VERIFIED")+'</span></div>'+
-      '<div class="desk-week-due-table" role="table"><div role="row" class="desk-due-row desk-due-head"><span>NAME</span><span>P.DUE</span><span>AMT</span><span>PAID</span><span>WAIVE</span><span>T.DUE</span></div><div class="desk-due-rows" id="deskWeeklyDueRows">'+(available?(rows.length?rows.map(r=>row(r,r.name)).join(""):'<p class="desk-due-empty">NO OUTSTANDING DUE</p>'):'<p class="desk-due-empty">REFRESH TO VERIFY DUE</p>')+'</div>'+row(totals,"TOTAL","desk-due-total")+'</div>'+
-      '<p class="desk-report-caption">DUE AS OF '+deskReportDate(asOf,{day:"2-digit",month:"short"})+' · ONLY OUTSTANDING ACCOUNTS</p></section>';
+    const rating=r=>{
+      if(r?.rating==null)return '<div role="cell" class="desk-rating-cell">—</div>';
+      const color=["","desk-red","desk-orange","desk-blue","desk-green","desk-rating-gold"][r.rating];
+      return '<div role="cell" class="desk-rating-cell"><strong class="'+color+'">'+r.rating+'★</strong></div>';
+    };
+    const row=(r,label,extra="")=>'<div role="row" class="desk-due-row desk-account-row '+extra+'"><div role="cell" class="desk-due-name" title="'+escapeHtml(label)+'">'+escapeHtml(label)+'</div>'+money(r?.previous,"desk-red")+money(r?.amount,"desk-blue")+money(r?.paid,"desk-green")+money(r?.waived,"desk-orange")+money(r?.due,"desk-red")+rating(r)+'</div>';
+    return '<section class="desk-week-due-panel desk-week-account-panel" aria-label="Associate accounts"><div class="desk-due-heading"><strong>ASSOCIATE ACCOUNTS</strong><span>'+(available?'<b class="desk-green">PAID '+deskReportMoney(totals.paid)+'</b> · <b class="desk-red">DUE '+deskReportMoney(totals.due)+'</b>':"NOT VERIFIED")+'</span></div>'+
+      '<div class="desk-week-due-table" role="table"><div role="row" class="desk-due-row desk-account-row desk-due-head"><span>NAME</span><span>P.DUE</span><span>AMT</span><span>PAID</span><span>WAIVE</span><span>T.DUE</span><span>RATING</span></div><div class="desk-due-rows" id="deskWeeklyDueRows">'+(available?(rows.length?rows.map(r=>row(r,r.name)).join(""):'<p class="desk-due-empty">NO ACCOUNT ACTIVITY</p>'):'<p class="desk-due-empty">REFRESH TO VERIFY ACCOUNTS</p>')+'</div>'+row(totals,"TOTAL","desk-due-total")+'</div>'+
+      '<p class="desk-report-caption">AS OF '+deskReportDate(asOf,{day:"2-digit",month:"short"})+' · RATING: WORK AMOUNT − DUE PENALTY</p></section>';
   }
 
   let deskReportMode="daily",deskReportWeek="",deskReportCalendarOpen=false;
@@ -1813,10 +1837,8 @@
     const weekTotal=summary?deskReportTotals(visibleRows.filter(row=>row.available).map(row=>row.values)):null;
     const end=visibleRows[visibleRows.length-1].date;
     const dueAsOf=rows[6].date>today?today:rows[6].date;
-    const dueRows=dueAsOf<ASSOCIATE_DUE_START_DATE?[]:summary?deskWeeklyDueRows(getAgentStatsMap(),readJSON(STORAGE_KEYS.PAYMENTS,[]),deskReportWeek,dueAsOf,currentAssociateCarry()):null;
-    const ranked=Array.isArray(dueRows)?deskWeeklyPaidRank(summary?.reportPaidDaily,deskReportWeek,dueAsOf):null;
+    const accountRows=deskWeeklyAccountRatings(dueAsOf<ASSOCIATE_DUE_START_DATE?deskWeeklyLegacyAccounts(summary?.reportLegacyAccountsDaily,deskReportWeek,dueAsOf):summary?deskWeeklyDueRows(getAgentStatsMap(),readJSON(STORAGE_KEYS.PAYMENTS,[]),deskReportWeek,dueAsOf,currentAssociateCarry(),ASSOCIATE_DUE_START_DATE,true):null);
     const previousDueScroll=host.querySelector("#deskWeeklyDueRows")?.scrollTop||0;
-    const previousPerformanceScroll=host.querySelector("#deskWeeklyPerformanceRows")?.scrollTop||0;
     const dateLabel=date=>deskReportDate(date,{day:"2-digit",month:"short"});
     const renderRow=(v,date,extra="")=>{
       const number=(key,color)=>deskReportStat(v?.[key],color);
@@ -1830,38 +1852,10 @@
         (v?split('<span>'+number("executed","desk-green")+' / '+number("rejected","desk-red")+'</span>',amount("assocAmount","desk-blue"))+split(number("bank","desk-blue"),amount("bankAmount","desk-blue"))+split(number("total","desk-purple"),amount("totalAmount","desk-purple"))+split(amount("bglAmount","desk-blue"),amount("bglDeposit","desk-green"))+cell(amount("expenses","desk-orange"))+cell(amount("net",v.net<0?"desk-red":"desk-green")):cell("<span>—</span>").repeat(6))+'</div>';
     };
     host.innerHTML='<div class="desk-report-period desk-report-week-period"><button type="button" data-report-week="-1" aria-label="Previous week" '+(deskReportWeek===first?"disabled":"")+'>‹</button><div><strong>WEEKLY REPORT</strong><small>'+dateLabel(deskReportWeek)+' – '+dateLabel(end)+'</small></div><button type="button" data-report-week="1" aria-label="Next week" '+(deskReportWeek===last?"disabled":"")+'>›</button></div>'+
-      '<div class="desk-report-week-table desk-week-compact" role="table" aria-label="Weekly report"><div class="desk-week-row desk-week-head" role="row"><div>DATE</div><div>ASSOC<small>E/R · ₹</small></div><div>BANK<small>NO · ₹</small></div><div>TOTAL<small>NO · ₹</small></div><div>BGL<small>AMT · DEP</small></div><div>EXP</div><div>NET</div></div><div id="deskWeeklyRows" class="desk-week-body">'+visibleRows.map(r=>renderRow(r.values,deskReportDate(r.date,{day:"2-digit",weekday:"short"}))).join("")+'</div>'+renderRow(weekTotal,"TOTAL","desk-week-total")+'</div><p class="desk-report-caption">'+(summary?(rows.some(row=>row.holiday&&row.hasActivity)?"HOLIDAY ENTRIES INCLUDED IN MONTHLY ONLY":"CURRENT MONTH DATES ONLY · ALL AMOUNTS IN ₹"):"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>'+deskWeeklyDueTable(dueRows,dueAsOf,ranked)+(Array.isArray(dueRows)&&dueRows.length&&ranked?.length?deskWeeklyPerformanceTable(ranked,dueAsOf,true):"");
-    fitDeskWeeklyPanels();
+      '<div class="desk-report-week-table desk-week-compact" role="table" aria-label="Weekly report"><div class="desk-week-row desk-week-head" role="row"><div>DATE</div><div>ASSOC<small>E/R · ₹</small></div><div>BANK<small>NO · ₹</small></div><div>TOTAL<small>NO · ₹</small></div><div>BGL<small>AMT · DEP</small></div><div>EXP</div><div>NET</div></div><div id="deskWeeklyRows" class="desk-week-body">'+visibleRows.map(r=>renderRow(r.values,deskReportDate(r.date,{day:"2-digit",weekday:"short"}))).join("")+'</div>'+renderRow(weekTotal,"TOTAL","desk-week-total")+'</div><p class="desk-report-caption">'+(summary?(rows.some(row=>row.holiday&&row.hasActivity)?"HOLIDAY ENTRIES INCLUDED IN MONTHLY ONLY":"CURRENT MONTH DATES ONLY · ALL AMOUNTS IN ₹"):"Monthly data not yet verified. Return to Desk and Refresh.")+'</p>'+deskWeeklyAccountsTable(accountRows,dueAsOf);
     const dueHost=host.querySelector("#deskWeeklyDueRows");if(dueHost)dueHost.scrollTop=previousDueScroll;
-    const performanceHost=host.querySelector("#deskWeeklyPerformanceRows");if(performanceHost)performanceHost.scrollTop=previousPerformanceScroll;
   }
 
-
-  // Allocate the available space to outstanding balances first. Only if every
-  // due row fits do we reveal the optional payment ranking. Both tables keep
-  // their fixed header and total and scroll their own row body if necessary.
-  function fitDeskWeeklyPanels(){
-    const host=document.getElementById("deskReportStatement");
-    if(!host||host.classList.contains("hidden")||!host.querySelector(".desk-week-compact")||!host.clientHeight)return;
-    const primary=host.querySelector(".desk-week-due-panel:not(.desk-performance-optional)");
-    const optional=host.querySelector(".desk-performance-optional");
-    if(!primary)return;
-    optional?.classList.add("hidden");primary.style.setProperty("--visible-due-rows","1");
-    if(optional)optional.style.setProperty("--visible-due-rows","1");
-    const fit=panel=>{
-      const count=Math.max(1,Number(panel.dataset.rowCount)||0),height=panel.querySelector(".desk-due-head")?.getBoundingClientRect().height||0;
-      const space=host.getBoundingClientRect().bottom-panel.getBoundingClientRect().bottom;
-      const rows=height>0?Math.max(1,Math.min(count,1+Math.floor((space-1)/height))):1;
-      panel.style.setProperty("--visible-due-rows",String(rows));
-      return rows>=count;
-    };
-    const allDueVisible=fit(primary);
-    if(optional&&allDueVisible){
-      optional.classList.remove("hidden");
-      if(optional.getBoundingClientRect().bottom>host.getBoundingClientRect().bottom-1)optional.classList.add("hidden");
-      else fit(optional);
-    }
-  }
 
   function deskText(id,value) {const el=document.getElementById(id);if(el)el.textContent=String(value);}
   function deskMoney(id,value) {
@@ -1889,7 +1883,7 @@
     const header=document.querySelector(".app-header"),nav=document.getElementById("bottomNav");
     if(!panel||!main||!header||!nav)return;
     let pending=false;
-    const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;fitDeskScreen();fitDeskWeeklyPanels();});};
+    const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;fitDeskScreen();});};
     new MutationObserver(schedule).observe(panel,{attributes:true,attributeFilter:["class"]});
     const resize=new ResizeObserver(schedule);resize.observe(header);resize.observe(nav);
     window.addEventListener("resize",schedule);window.visualViewport?.addEventListener("resize",schedule);
@@ -1934,7 +1928,7 @@
     const home=document.getElementById("deskHome"),details=document.getElementById("deskBglDetails");
     if(!home||!details)return;
     home.classList.toggle("hidden",open);details.classList.toggle("hidden",!open);
-    if(open){deskReportWeek=weeklyDateRange(todayDateKey()).start;selectDeskReport("daily");document.getElementById("deskBglBack")?.focus();if(!Array.isArray(deskReportVerifiedMonth(getCurrentStaff(),todayDateKey())?.reportPaidDaily)&&navigator.onLine)Promise.resolve(refreshCloudSharedData(true)).catch(()=>{});}
+    if(open){deskReportWeek=weeklyDateRange(todayDateKey()).start;selectDeskReport("daily");document.getElementById("deskBglBack")?.focus();if(!Array.isArray(deskReportVerifiedMonth(getCurrentStaff(),todayDateKey())?.reportLegacyAccountsDaily)&&navigator.onLine)Promise.resolve(refreshCloudSharedData(true)).catch(()=>{});}
     else if(document.getElementById("tabDashboard")?.classList.contains("hidden")===false)document.getElementById("deskBglButton")?.focus();
   }
   let deskRenderedDay="";
@@ -4652,7 +4646,7 @@ async function handleAgentEntrySubmit(e) {
       const localRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
       const pendingAtStart=localStorage.getItem(CLOUD_SYNC_PENDING_KEY);
       const revision = await getSnapshotRevision();
-      if(staffSession&&staffRefreshUnchanged({previous:lastStaffFullRefresh,revision,scope:snapshotScope(profile),day:todayDateKey(),now:Date.now(),force,pending:pendingAtStart==="1",carryUnavailable:currentAssociateCarry().unavailable||!Array.isArray(deskReportVerifiedMonth(profile,todayDateKey())?.reportPaidDaily)}))return "unchanged";
+      if(staffSession&&staffRefreshUnchanged({previous:lastStaffFullRefresh,revision,scope:snapshotScope(profile),day:todayDateKey(),now:Date.now(),force,pending:pendingAtStart==="1",carryUnavailable:currentAssociateCarry().unavailable||!Array.isArray(deskReportVerifiedMonth(profile,todayDateKey())?.reportLegacyAccountsDaily)}))return "unchanged";
       if (!staffSession && !force && snapshotIsCurrent(profile, revision)) return "unchanged";
       const result = staffSession
         // Re-read the entire current month on each forced refresh. This heals
