@@ -23,6 +23,15 @@
     html body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){
       height:42px!important;min-height:42px!important;max-height:42px!important;
     }
+    /* On unusually short phones reserve space for the read-only seven-row
+       table while keeping the entry form and Save controls usable. */
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry:not(.hidden){gap:3px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden){padding:5px!important;gap:3px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry .entry-form .form-group{margin:0!important;gap:2px!important;padding:0!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry .entry-form :is(input:not([type=file]),select){height:29px!important;min-height:26px!important;max-height:32px!important;padding:3px 5px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry .entry-form label{font-size:10px!important;line-height:1.1!important;margin:0!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry .entry-form :is(.chip-btn,.status-btn,.bgl-slip-picker){height:30px!important;min-height:28px!important;max-height:32px!important;padding:2px!important}
+    html.entry-recent-compact:not(.entry-keyboard-open) body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){height:36px!important;min-height:36px!important;max-height:36px!important}
     html.entry-keyboard-open body #mainApp#mainApp:has(#tabEntry:not(.hidden)){padding-bottom:62px!important;scroll-padding-bottom:62px!important}
     html.entry-keyboard-open body #mainApp#mainApp #tabEntry#tabEntry > .entry-form:not(.hidden) > :is(#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn){
       position:fixed!important;top:var(--entry-save-top)!important;left:var(--entry-save-left)!important;width:var(--entry-save-width)!important;
@@ -98,6 +107,7 @@
       else root.style.removeProperty("--entry-visible-height");
     }
     root.classList.toggle("entry-keyboard-open",keyboard);
+    root.classList.toggle("entry-recent-compact",mobile&&visible&&!keyboard&&main.clientHeight<455);
     const fits = visible && !editing && !keyboard && main.scrollHeight <= main.clientHeight + 1;
     root.classList.toggle("entry-screen-fits",fits);
     if (fits && main.scrollTop) main.scrollTop=0;

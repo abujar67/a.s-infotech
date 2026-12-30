@@ -2024,6 +2024,7 @@
       operatorPhoto.classList.add("hidden");
       avatarInitials.classList.add("hidden");
       syncFooter.classList.add("hidden");
+      renderEntryRecent(null);
       headerBranch.textContent = "AADHAAR DATA ENTRY PORTAL";
     }
   }
@@ -2292,7 +2293,7 @@
       navigationSwitchToken++;
       return;
     }
-    if (tabName === "entry") switchEntryMode("agent");
+    if (tabName === "entry") {switchEntryMode("agent");renderEntryRecent(getCurrentStaff());}
 
     scheduleNavigationTask(() => {
       renderCurrentNavigationTab(tabName);
@@ -2360,6 +2361,86 @@
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
   }
 
+  // A display-only, branch-scoped list across all four entry types. Never
+  // create, modify or remove actual entries, and never read photo contents.
+  function entryRecentScope(bank,branch) {
+    const b=normalizeKey(bank||"").replace(/[^a-z0-9]+/g,"").replace(/^the/,"");
+    const br=normalizeKey(String(branch||"").replace(/[._-]+/g," ").replace(/\s+branch$/i,"").trim());
+    return b&&br?(b==="ubi"?"unionbankofindia":b)+"|"+br:"";
+  }
+  function entryRecentMoment(entry) {
+    // All normal client IDs include the creation instant, even Expenses
+    // backdated to noon. Do not sort newly saved expense by its account date.
+    const m=String(entry.id||"").match(/^id_(\d{13})_/);
+    const n=m?Number(m[1]):NaN;
+    if(Number.isFinite(n)&&n>=946684800000&&n<4102444800000)return n;
+    const t=Date.parse(entry.createdAt||entry.timestamp||"");
+    if(Number.isFinite(t))return t;
+    const fallback=Date.parse(recordDateKey(entry)+"T00:00:00+05:30");
+    return Number.isFinite(fallback)?fallback:0;
+  }
+  function entryRecentRows(entries,profile,today) {
+    const scope=entryRecentScope(profile?.bankName||profile?.bank,profile?.branchName||profile?.branch);
+    if(!scope||!profile?.id||String(profile.role||"").toUpperCase()!=="STAFF")return [];
+    const names={agent:"ASSOC",bank:"BANK",bgl:"BGL",expense:"EXP",expenses:"EXP"};
+    const seen=new Set(),rows=[];
+    for(const e of Array.isArray(entries)?entries:[]){
+      if(!e||!e.id||e.testOnly===true||e.isLegacy===true||String(e.staffId)==="LEGACY")continue;
+      const type=String(e.type||"").trim().toLowerCase(),id=String(e.id);
+      if(!names[type]||seen.has(id)||entryRecentScope(e.bankName||e.bank,e.branchName||e.branch)!==scope)continue;
+      seen.add(id);rows.push({entry:e,type,id,at:entryRecentMoment(e)});
+    }
+    rows.sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id));
+    return rows.slice(0,7).map(({entry:e,type,id,at})=>{
+      const clean=v=>String(v??"").trim().replace(/\s+/g," ");
+      const money=n=>n==null||n===""?"—":formatMoney(Number(n)||0);
+      const fullTime=at?new Date(at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):"—";
+      const parts=at?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(at)):[];
+      const part=k=>parts.find(p=>p.type===k)?.value||"";
+      const savedDay=at?part("year")+"-"+part("month")+"-"+part("day"):"";
+      const time=at?(savedDay===today?part("hour")+":"+part("minute"):part("day")+"/"+part("month")):"—";
+      let detail="—",work="—",status="SAVED";
+      if(type==="agent"){
+        detail=[clean(e.customerName),clean(e.agentName||e.associateName)].filter(Boolean).join(" / ")||"—";
+        work=(Array.isArray(e.workDetails)?e.workDetails.map(clean).filter(Boolean).join(", "):clean(e.workDetails||e.workDetail))||"—";
+        const st=clean(e.status).toLowerCase();
+        status=st==="rejected"||st==="reject"?"REJ":st==="executed"||st==="execute"?"EXE":"—";
+      }else if(type==="bank"){
+        detail=clean(e.customerName)||"BANK WORK";work=money(e.amount);
+      }else if(type==="bgl"){
+        detail=clean(e.slipName)&&!/^no slip attached$/i.test(clean(e.slipName))?"SLIP":"BGL";
+        work=money(e.bglAmount)+" / "+money(e.bglDeposit);
+      }else{
+        detail=[Number(e.welfare)>0?"WELFARE":"",Number(e.fuel)>0?"FUEL":"",Number(e.stationery)>0?"STATIONERY":""].filter(Boolean).join(" + ")||"EXPENSE";
+        work=money(e.total??e.expenses??e.amount??((Number(e.welfare)||0)+(Number(e.fuel)||0)+(Number(e.stationery)||0)));
+      }
+      return {id,time,fullTime,type:names[type],detail,work,status};
+    });
+  }
+  function renderEntryRecent(profile){
+    const host=document.getElementById("entryRecentRows"),panel=document.getElementById("tabEntry");
+    if(!host)return;
+    if(!profile){host.replaceChildren();delete host.dataset.signature;return;}
+    if(!panel||panel.classList.contains("hidden"))return;
+    const rows=entryRecentRows(readJSON(STORAGE_KEYS.ENTRIES,[]),profile,todayDateKey());
+    const sig=JSON.stringify([syncOwnerScope(profile),rows]);if(sig===host.dataset.signature)return;
+    host.dataset.signature=sig;host.replaceChildren();
+    if(!rows.length){const empty=document.createElement("p");empty.className="entry-recent-empty";empty.textContent="NO RECENT ENTRIES";host.append(empty);return;}
+    const frag=document.createDocumentFragment();
+    for(const item of rows){
+      const row=document.createElement("div");row.className="entry-recent-row";row.setAttribute("role","row");
+      const values=[item.time,item.type,item.detail,item.work,item.status];
+      values.forEach((value,i)=>{
+        const cell=document.createElement("span");cell.setAttribute("role","cell");cell.textContent=value;cell.title=i===0?item.fullTime:value;
+        if(i===1)cell.className="entry-type-"+item.type.toLowerCase();
+        if(i===3){cell.classList.add("entry-recent-amount");cell.style.setProperty("--entry-cell-chars",Math.max(4,value.length));}
+        if(i===4)cell.className=item.status==="REJ"?"entry-recent-rej":item.status==="—"?"":"entry-recent-ok";
+        row.append(cell);
+      });
+      frag.append(row);
+    }
+    host.append(frag);
+  }
   function updateCounters() {
     const current = getCurrentStaff();
     const isAdmin = String(current?.role || "").toUpperCase() === "ADMIN";
@@ -2378,6 +2459,7 @@
     document.getElementById("syncedCount").textContent = String(syncedCount);
     document.getElementById("unuploadedCount").textContent = String(entries.length - syncedCount);
     renderEntryLastSync(current);
+    renderEntryRecent(current);
     scheduleSyncIndicator();
   }
 
