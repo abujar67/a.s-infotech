@@ -505,6 +505,60 @@ async function main(req:Request){
       }
       return json({success:true,before,rows:[...grouped.values()]});
     }
+    // Read only the narrow prior-month tail needed by the earliest visible
+    // weekly comparison. Return date/associate aggregates, never customer rows,
+    // slip attachments, IDs, payments, or raw historical record payloads.
+    if(action==="staffWeeklyHistory"){
+      if(admin||user.role!=="STAFF")return json({success:false,message:"Staff access required."},403);
+      const bank=String(user.bankName||user.bank||"").trim(),branch=String(user.branchName||user.branch||"").trim().replace(/\s+branch$/i,"");
+      if(!bank||!branch)return json({success:false,message:"Staff Bank and Branch are not assigned."},403);
+      const first=new Date(currentMonthStart+"T12:00:00Z");
+      first.setUTCDate(first.getUTCDate()-((first.getUTCDay()+6)%7)-7);
+      const from=first.toISOString().slice(0,10),staffRows=await getStaffRows(db);
+      const days=new Map<string,any>(),work=new Map<string,any>();
+      let cursor="",complete=false;
+      for(let scan=0;scan<200;scan++){
+        let query=db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name")
+          .eq("collection","entries").gte("payload_json->>dateKey",from).lt("payload_json->>dateKey",currentMonthStart).order("record_id").limit(500);
+        if(bank&&branch&&!/[%_*]/.test(bank+branch))query=query.ilike("bank_name",bank).ilike("branch_name",branch+"%");
+        if(cursor)query=query.gt("record_id",cursor);
+        const {data:chunk,error}=await query;
+        if(error)throw error;
+        for(const item of chunk||[]){
+          const v={...(item.payload_json||{})};
+          if(!v.staffId&&item.staff_id)v.staffId=item.staff_id;
+          if(!v.staffMobileNumber&&item.staff_id)v.staffMobileNumber=item.staff_id;
+          if(!v.bankName&&item.bank_name)v.bankName=item.bank_name;
+          if(!v.branchName&&item.branch_name)v.branchName=item.branch_name;
+          if(!sameBranch(v,user,staffRows))continue;
+          const date=String(v.dateKey||""),type=norm(v.type);
+          if(v.testOnly===true||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<from||date>=currentMonthStart||!["agent","bank","bgl","expense","expenses"].includes(type))continue;
+          const r=days.get(date)||{date,executed:0,rejected:0,bank:0,assocAmount:0,bankAmount:0,bglAmount:0,bglDeposit:0,expenses:0};
+          if(type==="agent"){
+            if(norm(v.status)==="rejected")r.rejected++;
+            else{
+              r.executed++;
+              // Same revenue cutoff as the Staff report, not the due cutoff.
+              const name=String(v.agentName||v.associateName||"").trim(),key=norm(name);
+              if(date>="2026-12-21"&&key){
+                const id=date+"|"+key,g=work.get(id)||{date,name,executed:0};g.executed++;work.set(id,g);
+              }
+            }
+          }else if(type==="bank"){
+            const n=Number(v.count||v.qty||v.pcs);r.bank+=n>0?n:1;r.bankAmount+=Number(v.amount)||0;
+          }else if(type==="bgl"){
+            r.bglAmount+=Number(v.bglAmount)||0;r.bglDeposit+=Number(v.bglDeposit)||0;r.expenses+=Number(v.expenses)||0;
+          }else r.expenses+=Number(v.total)||Number(v.expenses)||Number(v.amount)||Number(v.welfare)+Number(v.fuel)+Number(v.stationery)||0;
+          days.set(date,r);
+        }
+        if(!chunk||chunk.length<500){complete=true;break;}
+        const next=String(chunk[chunk.length-1].record_id);
+        if(next===cursor)throw Error("Weekly comparison pagination stalled.");
+        cursor=next;
+      }
+      if(!complete)throw Error("Weekly comparison pagination incomplete.");
+      return json({success:true,from,before:currentMonthStart,daily:[...days.values()],work:[...work.values()]});
+    }
     if(action==="me")return json({success:true,profile:user});
     // Notice Board is isolated from record sync and only writable by Admin.
     if(["staffNoticeList","adminNoticeList","adminNoticePublish","adminNoticeArchive"].includes(action)){
