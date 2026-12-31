@@ -559,6 +559,49 @@ async function main(req:Request){
       if(!complete)throw Error("Weekly comparison pagination incomplete.");
       return json({success:true,from,before:currentMonthStart,daily:[...days.values()],work:[...work.values()]});
     }
+    // Read-only prior-month tail for the Entry table only. Never merge into
+    // accounting data, expose raw records, or run a notification/sync queue.
+    if(action==="staffRecentPriorEntries"){
+      if(admin||user.role!=="STAFF")return json({success:false,message:"Staff access required."},403);
+      const bank=String(user.bankName||user.bank||"").trim(),branch=String(user.branchName||user.branch||"").trim().replace(/\s+branch$/i,"");
+      if(!bank||!branch)return json({success:false,message:"Staff Bank and Branch are not assigned."},403);
+      const start=new Date(indiaToday+"T12:00:00Z");start.setUTCDate(start.getUTCDate()-6);
+      const from=start.toISOString().slice(0,10);
+      if(from>=currentMonthStart)return json({success:true,rows:[]});
+      const staffRows=await getStaffRows(db),rows:any[]=[];
+      const canonicalBank=(value:unknown)=>{const n=bankNorm(value);return n==="ubi"?"unionbankofindia":n;};
+      let cursor="",complete=false;
+      for(let scan=0;scan<200;scan++){
+        let query=db.from("app_records").select("record_id,payload_json,staff_id,bank_name,branch_name")
+          .eq("collection","entries").gte("payload_json->>dateKey",from).lt("payload_json->>dateKey",currentMonthStart).order("record_id").limit(500);
+        if(!/[%_*]/.test(branch))query=query.ilike("branch_name",branch+"%");
+        if(cursor)query=query.gt("record_id",cursor);
+        const {data:chunk,error}=await query;if(error)throw error;
+        for(const row of chunk||[]){
+          const v={...(row.payload_json||{})},type=norm(v.type),date=String(v.dateKey||"");
+          if(!v.staffId&&row.staff_id)v.staffId=row.staff_id;
+          if(!v.bankName&&row.bank_name)v.bankName=row.bank_name;
+          if(!v.branchName&&row.branch_name)v.branchName=row.branch_name;
+          if(canonicalBank(v.bankName)!==canonicalBank(bank)||branchNorm(v.branchName)!==branchNorm(branch)||!sameBranch(v,user,staffRows))continue;
+          if(v.testOnly===true||v.isLegacy===true||String(v.staffId)==="LEGACY"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<from||date>=currentMonthStart||!["agent","bank","bgl","expense","expenses"].includes(type))continue;
+          const id=String(v.id||row.record_id||"");if(!id)continue;
+          const owner=staffRows.find(member=>String(member.id||"")!==""&&String(member.id)===String(v.staffId||""));
+          // Only the fields the table renders, never slip paths, image data,
+          // mobile numbers, auth data, payments, or other branch records.
+          const tiny={id,type,dateKey:date,createdAt:String(v.createdAt||v.timestamp||""),bankName:bank,branchName:branch,staffName:String(v.staffName||owner?.name||"")};
+          if(type==="agent")Object.assign(tiny,{customerName:String(v.customerName||""),agentName:String(v.agentName||v.associateName||""),workDetails:Array.isArray(v.workDetails)?v.workDetails.map(String):String(v.workDetails||v.workDetail||"")});
+          else if(type==="bank")Object.assign(tiny,{customerName:String(v.customerName||""),amount:v.amount});
+          else if(type==="bgl")Object.assign(tiny,{bglAmount:v.bglAmount,bglDeposit:v.bglDeposit,slipName:v.slipName&&!/^no slip attached$/i.test(String(v.slipName).trim())?"ATTACHED":""});
+          else Object.assign(tiny,{welfare:v.welfare,fuel:v.fuel,stationery:v.stationery,total:v.total??v.expenses??v.amount});
+          rows.push(tiny);
+        }
+        if(!chunk||chunk.length<500){complete=true;break;}
+        const next=String(chunk[chunk.length-1].record_id);if(next===cursor)throw Error("Recent history pagination stalled.");cursor=next;
+      }
+      if(!complete)throw Error("Recent history pagination incomplete.");
+      const dates=[...new Set(rows.map(row=>row.dateKey))].sort().reverse().slice(0,2);
+      return json({success:true,rows:rows.filter(row=>dates.includes(row.dateKey))});
+    }
     if(action==="me")return json({success:true,profile:user});
     // Notice Board is isolated from record sync and only writable by Admin.
     if(["staffNoticeList","adminNoticeList","adminNoticePublish","adminNoticeArchive"].includes(action)){

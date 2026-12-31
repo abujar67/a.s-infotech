@@ -2395,25 +2395,27 @@
     const seen=new Set(),rows=[];
     for(const e of Array.isArray(entries)?entries:[]){
       if(!e||!e.id||e.testOnly===true||e.isLegacy===true||String(e.staffId)==="LEGACY")continue;
-      const type=String(e.type||"").trim().toLowerCase(),id=String(e.id);
-      if(!names[type]||seen.has(id)||entryRecentScope(e.bankName||e.bank,e.branchName||e.branch)!==scope)continue;
-      seen.add(id);rows.push({entry:e,type,id,at:entryRecentMoment(e)});
+      const type=String(e.type||"").trim().toLowerCase(),id=String(e.id),day=recordDateKey(e);
+      if(!names[type]||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>today||seen.has(id)||entryRecentScope(e.bankName||e.bank,e.branchName||e.branch)!==scope)continue;
+      seen.add(id);rows.push({entry:e,type,id,day,at:entryRecentMoment(e)});
     }
-    rows.sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id));
-    return rows.slice(0,7).map(({entry:e,type,id,at})=>{
+    rows.sort((a,b)=>b.day.localeCompare(a.day)||b.at-a.at||b.id.localeCompare(a.id));
+    // The newest actual work date is fully represented. If it has fewer
+    // than seven records, include the previous available work date in full.
+    const latest=rows[0]?.day||"",latestCount=rows.filter(r=>r.day===latest).length;
+    const previous=latestCount<7?rows.find(r=>r.day<latest)?.day:"";
+    return rows.filter(r=>r.day===latest||r.day===previous).map(({entry:e,type,id,day,at})=>{
       const clean=v=>String(v??"").trim().replace(/\s+/g," ");
       const money=n=>n==null||n===""?"—":formatMoney(Number(n)||0);
       const fullTime=at?new Date(at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):"—";
       const parts=at?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(at)):[];
       const part=k=>parts.find(p=>p.type===k)?.value||"";
       const savedDay=at?part("year")+"-"+part("month")+"-"+part("day"):"";
-      const time=at?(savedDay===today?part("hour")+":"+part("minute"):part("day")+"/"+part("month")):"—";
-      let detail="—",work="—",status="SAVED";
+      const time=at&&savedDay===day&&day===today?part("hour")+":"+part("minute"):day.slice(8,10)+"/"+day.slice(5,7);
+      let detail="—",work="—";
       if(type==="agent"){
         detail=[clean(e.customerName),clean(e.agentName||e.associateName)].filter(Boolean).join(" / ")||"—";
         work=(Array.isArray(e.workDetails)?e.workDetails.map(clean).filter(Boolean).join(", "):clean(e.workDetails||e.workDetail))||"—";
-        const st=clean(e.status).toLowerCase();
-        status=st==="rejected"||st==="reject"?"REJ":st==="executed"||st==="execute"?"EXE":"—";
       }else if(type==="bank"){
         detail=clean(e.customerName)||"BANK WORK";work=money(e.amount);
       }else if(type==="bgl"){
@@ -2423,32 +2425,56 @@
         detail=[Number(e.welfare)>0?"WELFARE":"",Number(e.fuel)>0?"FUEL":"",Number(e.stationery)>0?"STATIONERY":""].filter(Boolean).join(" + ")||"EXPENSE";
         work=money(e.total??e.expenses??e.amount??((Number(e.welfare)||0)+(Number(e.fuel)||0)+(Number(e.stationery)||0)));
       }
-      return {id,time,fullTime,type:names[type],detail,work,status};
+      // Never substitute the signed-in staff for somebody else's entry.
+      const staffName=clean(e.staffName)||(String(e.staffId||"")===String(profile.id)?clean(profile.name):"")||"—";
+      return {id,day,time,fullTime,type:names[type],detail,work,staffName};
     });
+  }
+  // In the first few days of a month the normal current-month snapshot
+  // excludes earlier days. Read only the prior tail when the table needs it;
+  // hold it in memory, never in the accounting/sync collections.
+  let entryPriorCache=null,entryPriorInFlight="",entryPriorChecked=null;
+  async function ensureEntryRecentPrior(profile,today,rows){
+    if(!profile||!navigator.onLine||Number(today.slice(8,10))>6||rows.length>=7||new Set(rows.map(r=>r.day)).size>=2)return;
+    const key=syncOwnerScope(profile)+"|"+today;
+    if(entryPriorInFlight===key||entryPriorChecked?.key===key&&Date.now()-entryPriorChecked.at<180000)return;
+    entryPriorInFlight=key;entryPriorChecked={key,at:Date.now()};
+    try{
+      const response=await callCloudApi("staffRecentPriorEntries",{}),active=getCurrentStaff();
+      if(!active||syncOwnerScope(active)+"|"+todayDateKey()!==key||!response?.success||!Array.isArray(response.rows))return;
+      entryPriorCache={key,rows:response.rows};entryPriorChecked={key,at:Date.now()};renderEntryRecent(active);
+    }catch{/* Offline/current-month entries remain visible; retry later. */}
+    finally{if(entryPriorInFlight===key)entryPriorInFlight="";}
   }
   function renderEntryRecent(profile){
     const host=document.getElementById("entryRecentRows"),panel=document.getElementById("tabEntry");
     if(!host)return;
-    if(!profile){host.replaceChildren();delete host.dataset.signature;return;}
+    const dateLabel=document.getElementById("entryRecentDateLabel");
+    if(!profile){entryPriorCache=null;entryPriorChecked=null;host.replaceChildren();delete host.dataset.signature;if(dateLabel)dateLabel.textContent="ALL TYPES";return;}
     if(!panel||panel.classList.contains("hidden"))return;
-    const rows=entryRecentRows(readJSON(STORAGE_KEYS.ENTRIES,[]),profile,todayDateKey());
+    const today=todayDateKey(),key=syncOwnerScope(profile)+"|"+today;
+    const localRows=readJSON(STORAGE_KEYS.ENTRIES,[]),rows=entryRecentRows([...localRows,...(entryPriorCache?.key===key?entryPriorCache.rows:[])],profile,today);
+    // Defer the prior read so the normal Entry page and Save never wait.
+    if(Number(today.slice(8,10))<=6&&entryPriorCache?.key===key)void ensureEntryRecentPrior(profile,today,entryRecentRows(localRows,profile,today));
+    else void ensureEntryRecentPrior(profile,today,rows);
     const sig=JSON.stringify([syncOwnerScope(profile),rows]);if(sig===host.dataset.signature)return;
-    host.dataset.signature=sig;host.replaceChildren();
+    const savedScroll=host.scrollTop;host.dataset.signature=sig;host.replaceChildren();
+    if(dateLabel){const dates=[...new Set(rows.map(item=>item.day))].map(day=>day.slice(8,10)+"/"+day.slice(5,7));dateLabel.textContent=dates.length?dates.join(" + ")+" · "+rows.length:"ALL TYPES";}
     if(!rows.length){const empty=document.createElement("p");empty.className="entry-recent-empty";empty.textContent="NO RECENT ENTRIES";host.append(empty);return;}
     const frag=document.createDocumentFragment();
     for(const item of rows){
       const row=document.createElement("div");row.className="entry-recent-row";row.setAttribute("role","row");
-      const values=[item.time,item.type,item.detail,item.work,item.status];
+      const values=[item.time,item.type,item.detail,item.work,item.staffName];
       values.forEach((value,i)=>{
         const cell=document.createElement("span");cell.setAttribute("role","cell");cell.textContent=value;cell.title=i===0?item.fullTime:value;
         if(i===1)cell.className="entry-type-"+item.type.toLowerCase();
         if(i===3){cell.classList.add("entry-recent-amount");cell.style.setProperty("--entry-cell-chars",Math.max(4,value.length));}
-        if(i===4)cell.className=item.status==="REJ"?"entry-recent-rej":item.status==="—"?"":"entry-recent-ok";
+        if(i===4){cell.className="entry-recent-name";cell.style.setProperty("--entry-name-chars",Math.max(4,value.length));}
         row.append(cell);
       });
       frag.append(row);
     }
-    host.append(frag);
+    host.append(frag);host.scrollTop=savedScroll;
   }
   function updateCounters() {
     const current = getCurrentStaff();
