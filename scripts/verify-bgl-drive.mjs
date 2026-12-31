@@ -3,7 +3,7 @@ import {newDeliveryJob,processBglDelivery,dueDelivery,confirmNewBglDelivery,matc
 import {deliverVerifiedBglSlip,waitForBglSlip} from "../supabase/functions/app-api/bgl-telegram.mjs";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
-import { BGL_UPLOAD_START, BglUploadError, validateBglRow, identifyBglMime, makeBglDrive, readStaffBglRaw, uploadStaffBgl } from "../supabase/functions/app-api/bgl-drive.mjs";
+import { BGL_UPLOAD_START, BglUploadError, validateBglRow, identifyBglMime, makeBglDrive, readStaffBglRaw, readStaffBglJson, uploadStaffBgl } from "../supabase/functions/app-api/bgl-drive.mjs";
 const user={id:"staff-A",role:"STAFF",bankName:"Union Bank of India",branchName:"SURI",mobileNumber:"9000000000"};
 const photo=new Blob([new Uint8Array([255,216,255,224,0,4,1,2,3,4,255,217])],{type:"image/jpeg"});
 Object.defineProperty(photo,"name",{value:"fixture.jpg"});
@@ -60,8 +60,11 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  const swSource=readFileSync(new URL("../www/sw.js",import.meta.url),"utf8");
  const section=swSource.slice(swSource.indexOf("async function bgRequest("),swSource.indexOf('self.addEventListener("sync"'));
  let backgroundRequests=0;
+ const transportContext={AbortController,setTimeout,clearTimeout,Response,Uint8Array,btoa};
+ vm.runInNewContext(readFileSync(new URL("../www/background-sync.js",import.meta.url),"utf8"),transportContext);
+ const transport=transportContext.AsStaffBackgroundSync;
  const backgroundContext={BG_API:"https://test.invalid/upload",BG_KEY:"fixture-key",AbortController,setTimeout,clearTimeout,
-  self:{AsStaffBackgroundSync:{flush:async({upload})=>await upload("bgl-test",{file:photo,name:"fixture.jpg"},"fixture-session")}},
+  self:{AsStaffBackgroundSync:{flush:async({upload})=>await upload("bgl-test",{file:photo,name:"fixture.jpg"},"fixture-session"),uploadBglPhoto:args=>transport.uploadBglPhoto({...args,fetcher:backgroundContext.fetch})}},
   fetch:async(url,opts)=>{
    backgroundRequests++;
    assert.equal(opts.headers.Authorization,"Bearer fixture-session");
@@ -76,6 +79,28 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  await vm.runInNewContext(section+"\nflushStaffBackground();",backgroundContext);
  assert.equal(backgroundRequests,1);
  console.log("BGL background binary request reached the backend parser with matching action and entry ID.");
+ // WebKit's observed TypeError becomes a standard authenticated JSON upload,
+ // with the exact original bytes and record ID, not a second new Entry.
+ let calls=[];
+ const input={url:"https://test.invalid/upload",key:"fixture-key",token:"fixture-session",id:"bgl-test",name:"fixture.jpg",file:photo};
+ const result=await transport.uploadBglPhoto({...input,fetcher:async(_url,opts)=>{
+  calls.push(opts.headers["Content-Type"]);
+  if(calls.length===1)throw new TypeError("Load failed");
+  assert.equal(opts.headers.Authorization,"Bearer fixture-session");assert.equal(opts.headers["X-BGL-Upload"],undefined);
+  const b=JSON.parse(opts.body);assert.equal(b.action,"staffBglDriveUpload");assert.equal(b.sessionToken,"fixture-session");
+  const decoded=readStaffBglJson(b.data);assert.equal(decoded.entryId,"bgl-test");assert.equal(decoded.file.name,"fixture.jpg");
+  assert.deepEqual([...new Uint8Array(await decoded.file.arrayBuffer())],[...new Uint8Array(await photo.arrayBuffer())]);
+  return new Response(JSON.stringify({success:true,fileId:"same-id",url:"https://test.invalid/file",telegramStatus:"sent"}),{status:200});
+ }});
+ assert.deepEqual(calls,["application/octet-stream","application/json"]);assert.equal(result.fileId,"same-id");
+ assert.throws(()=>readStaffBglJson({entryId:"bgl-test",base64:"invalid!"}),e=>e.status===400);
+ assert.throws(()=>readStaffBglJson({entryId:"bgl-test",base64:"AAAA".repeat(Math.ceil(5*1024*1024/3)+1)}),e=>e.status===400);
+ calls=[];await assert.rejects(()=>transport.uploadBglPhoto({...input,fetcher:async(_url,opts)=>{calls.push(opts.headers["Content-Type"]);return new Response(JSON.stringify({success:false,message:"Scope denied"}),{status:403});}}),e=>e.status===403);
+ assert.equal(calls.length,1); // no fallback for explicit authentication/scope rejection
+ calls=[];await transport.uploadBglPhoto({...input,preferJson:true,fetcher:async(_url,opts)=>{calls.push(opts.headers["Content-Type"]);return new Response(JSON.stringify({success:true,fileId:"same-id",url:"https://test.invalid/file"}),{status:200});}});
+ assert.deepEqual(calls,["application/json"]); // previously failed raw skips repeating the failed path
+
+ console.log("WebKit LOAD FAILED: shared byte-buffer raw/JSON fallback reaches authenticated parser with identical bytes; no fallback on explicit rejection.");
 
  // Telegram integration: only newly queued Staff slips defer entry text.
  const newSlip={type:"bgl",slipName:"fixture.jpg",timestamp:"2026-12-29T10:00:00Z"};

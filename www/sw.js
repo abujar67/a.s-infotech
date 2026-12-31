@@ -1,7 +1,7 @@
-const SHELL_VERSION = "2.2.81";
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.81-auto-update";
-importScripts("./background-sync.js?v=2.2.81");
-const VERSIONED = ["./background-sync.js?v=2.2.81","./update-gate.js?v=2.2.81","./style.css?v=2.2.81","./ui-refresh.css?v=2.2.81","./crystal.css?v=2.2.81","./deep-crystal.css?v=2.2.81","./mobile-login-nav.css?v=2.2.81","./script.js?v=2.2.81","./entry-scroll-fit.js?v=2.2.81","./bright-ui.css?v=2.2.81","./staff-legacy-layout.css?v=2.2.81","./staff-report-ui.js?v=2.2.81","./staff-settings-ui.js?v=2.2.81"];
+const SHELL_VERSION = "2.2.82";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.82-auto-update";
+importScripts("./background-sync.js?v=2.2.82");
+const VERSIONED = ["./background-sync.js?v=2.2.82","./update-gate.js?v=2.2.82","./style.css?v=2.2.82","./ui-refresh.css?v=2.2.82","./crystal.css?v=2.2.82","./deep-crystal.css?v=2.2.82","./mobile-login-nav.css?v=2.2.82","./script.js?v=2.2.82","./entry-scroll-fit.js?v=2.2.82","./bright-ui.css?v=2.2.82","./staff-legacy-layout.css?v=2.2.82","./staff-report-ui.js?v=2.2.82","./staff-settings-ui.js?v=2.2.82"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -161,13 +161,8 @@ async function flushStaffBackground(){
     send:(batch,token)=>bgRequest(token,{action:"sync",data:{version:3,syncedAt:new Date().toISOString(),...batch}},true,15000),
     getSlip:readBackgroundSlip,
     upload:async(id,slip,token)=>{
-      // Same authenticated raw binary protocol as foreground BGL uploads.
-      const result=await bgRequest(token,slip.file,false,120000,{
-        "Content-Type":"application/octet-stream","X-BGL-Upload":"1",
-        "X-BGL-Entry-ID":encodeURIComponent(String(id)),
-        "X-BGL-File-Name":encodeURIComponent(String(slip.name||"BGL-slip").slice(0,160))
-      });
-      if(!result.fileId||!result.url)throw Error("BGL receipt unverified");
+      // Same byte-safe raw/JSON fallback and receipt requirement as foreground.
+      await api.uploadBglPhoto({url:BG_API,key:BG_KEY,token,id,name:slip.name,file:slip.file,preferJson:/load failed|binary connection failed/i.test(String(slip.lastError||""))});
       // Leave the original blob and local entry for the foreground's existing
       // verified receipt path. Server file reservations prevent duplicates.
     },

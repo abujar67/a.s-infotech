@@ -96,5 +96,39 @@
       await clear(job.revision);await notify();return true;
     }catch(e){if(e?.status===401){await disable(job.revision);return false;}throw e;}
   }
-  globalThis.AsStaffBackgroundSync={TAG,LOCK,readJob,saveJob,clearJob,clearIf,disableIf,flush,batches,deliverBatches};
+  // Shared upload transport for foreground and Service Worker. WebKit can
+  // fail a request when its body is an IndexedDB-backed File. Materialize
+  // exactly those bytes first; if raw transport fails, use the same working
+  // authenticated JSON API as Entry sync. Base64 is transient transport only.
+  async function uploadBglPhoto({url,key,token,id,name,file,preferJson=false,fetcher=fetch,timeout=120000}){
+    const fail=(message,status=0)=>{const e=Error(message);e.status=status;e.pendingRetained=true;return e;};
+    if(!file||!Number.isFinite(file.size)||file.size<1||file.size>5*1024*1024)throw fail("Saved BGL file is unavailable or exceeds 5 MB.");
+    let buffer;
+    try{buffer=await file.arrayBuffer();}
+    catch{try{buffer=await new Response(file).arrayBuffer();}catch{throw fail("Saved BGL photo could not be read. Photo remains on this device.");}}
+    const bytes=new Uint8Array(buffer);
+    if(bytes.byteLength!==file.size)throw fail("Saved BGL photo is incomplete. Photo remains on this device.");
+    const baseHeaders={Authorization:"Bearer "+token,apikey:key};
+    async function send(json){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+      try{
+        const headers=json?{...baseHeaders,"Content-Type":"application/json"}:{...baseHeaders,"Content-Type":"application/octet-stream","X-BGL-Upload":"1","X-BGL-Entry-ID":encodeURIComponent(String(id)),"X-BGL-File-Name":encodeURIComponent(String(name||"BGL-slip").slice(0,160))};
+        // Build bounded strings without spreading a multi-megabyte byte array.
+        let body=buffer;
+        if(json){let binary="";for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));body=JSON.stringify({action:"staffBglDriveUpload",sessionToken:token,data:{entryId:String(id),fileName:String(name||"BGL-slip").slice(0,160),base64:btoa(binary)}});}
+        let response,text;
+        try{response=await fetcher(url,{method:"POST",headers,body,cache:"no-store",signal:controller.signal});text=await response.text();}
+        catch{const e=fail(json?"BGL JSON connection failed. Photo remains pending.":"BGL binary connection failed. Photo remains pending.");e.transportFailed=true;throw e;}
+        let result;try{result=JSON.parse(text);}catch{}
+        if(!response.ok||result?.success!==true||!result.fileId||!result.url){
+          throw fail(result?.message||"BGL "+(json?"JSON":"binary")+" upload not confirmed (HTTP "+response.status+"). Photo remains pending.",response.status);
+        }
+        return result;
+      }finally{clearTimeout(timer);}
+    }
+    // Do not retry a server rejection with another encoding. A lost response
+    // may have committed; the exact same ID/hash makes fallback idempotent.
+    try{return await send(Boolean(preferJson));}catch(error){if(!error.transportFailed)throw error;return await send(!preferJson);}
+  }
+  globalThis.AsStaffBackgroundSync={TAG,LOCK,readJob,saveJob,clearJob,clearIf,disableIf,flush,batches,deliverBatches,uploadBglPhoto};
 })();

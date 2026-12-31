@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { prepareStaffSync, commitStaffSync, StaffSyncError, backgroundNotification } from "./staff-sync.mjs";
 import { SecurityActionError, readStaffEntryLock, enforceEntryLocks, listStaffEntryLocks, listValidSessions, forceStaffLogout, setStaffEntryLock } from "./admin-security.mjs";
 import { failedLoginDetails, loginDeviceDetails } from "./login-model.mjs";
-import { BGL_UPLOAD_START, BglUploadError, identifyBglMime, makeBglDrive, readStaffBglRaw, uploadStaffBgl, validateBglRow } from "./bgl-drive.mjs";
+import { BGL_UPLOAD_START, BglUploadError, identifyBglMime, makeBglDrive, readStaffBglRaw, readStaffBglJson, uploadStaffBgl, validateBglRow } from "./bgl-drive.mjs";
 import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
 import { BGL_TELEGRAM_PREFIX, BGL_TELEGRAM_RECOVERY_START, newDeliveryJob, processBglDelivery, confirmNewBglDelivery, matchVerifiedReceipt, verifiedJobOwnerMatches } from "./bgl-telegram-outbox.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
@@ -1031,9 +1031,10 @@ async function main(req:Request){
       }
     }
     if(action==="staffBglDriveUpload"){
-      if((!multipart&&!rawBgl)||req.method!=="POST")return json({success:false,message:"BGL upload requires authenticated binary POST."},400);
+      const jsonBgl=!multipart&&!rawBgl&&/^application\/json\b/i.test(req.headers.get("content-type")||"");
+      if((!multipart&&!rawBgl&&!jsonBgl)||req.method!=="POST")return json({success:false,message:"BGL upload requires authenticated POST."},400);
       if(admin||user.role!=="STAFF")return json({success:false,message:"Staff BGL upload access required."},403);
-      let stage=rawBgl?"BINARY_READ":"FORM_PARSE",authorizedUpload=false,uploadId="";
+      let stage=rawBgl?"BINARY_READ":jsonBgl?"JSON_FALLBACK_READ":"FORM_PARSE",authorizedUpload=false,uploadId="";
       const saveUploadState=async(status:string,phase:string,code:string,httpStatus:number)=>{
         if(!authorizedUpload||!uploadId)return;
         try{const key="bgl.upload.state."+await sha(uploadId);
@@ -1042,10 +1043,10 @@ async function main(req:Request){
       };
       try{
         const length=Number(req.headers.get("content-length")||0);
-        if(length>6*1024*1024)return json({success:false,message:"BGL file exceeds 5 MB."},413);
+        if(length>(jsonBgl?8:6)*1024*1024)return json({success:false,message:"BGL file exceeds 5 MB."},413);
         // Parse the small authenticated multipart body in memory, avoiding
         // runtime FormData temporary-file handling. Never persist raw bytes.
-        const form=rawBgl?await readStaffBglRaw(req):await readBglMultipart(req);
+        const form=rawBgl?await readStaffBglRaw(req):multipart?await readBglMultipart(req):readStaffBglJson(body.data);
         if(form.action!=="staffBglDriveUpload")return json({success:false,message:"Invalid BGL upload request."},400);
         const id=form.entryId;uploadId=id;
         const file=form.file;
@@ -1081,12 +1082,12 @@ async function main(req:Request){
         // identifier; use the already validated private receipt for all staff.
         // The same promise is also registered for background survival if the
         // phone closes. Telegram status never rolls back Entry or Drive.
+        await saveUploadState("drive_confirmed","METADATA_COMMITTED","OK",200);
         let telegramStatus="pending";
         try{
           const job=await ensureBglTelegramJob(db,id,result.fileId,receipt);
           telegramStatus=await confirmNewBglDelivery(()=>runBglTelegramJob(db,job,receipt));
         }catch{console.warn("BGL Telegram enqueue/delivery paused; recent receipt reconciliation will retry");}
-        await saveUploadState("drive_confirmed","METADATA_COMMITTED","OK",200);
         return json({success:true,...result,telegramStatus});
       }catch(error){
         if(error instanceof BglUploadError){

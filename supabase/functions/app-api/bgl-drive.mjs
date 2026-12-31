@@ -146,6 +146,17 @@ export async function readStaffBglRaw(req){
   arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};
 }
 
+// JSON fallback uses the same authenticated upload and private receipt path;
+// base64 is never persisted or logged. Enforce size before and after decoding.
+export function readStaffBglJson(data){
+ const id=clean(data?.entryId),name=safeName(data?.fileName)||"BGL-slip",encoded=String(data?.base64||"");
+ if(!id||id.length>200)reject("Invalid BGL entry reference");
+ if(!encoded||encoded.length>4*Math.ceil(LIMIT/3)||encoded.length%4!==0||!/^([A-Za-z0-9+/]+={0,2})$/.test(encoded))reject("Invalid BGL fallback data. Saved photo remains pending.",400);
+ let bytes;try{bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));}catch{reject("Invalid BGL fallback encoding. Saved photo remains pending.");}
+ if(!bytes.length||bytes.length>LIMIT)reject("BGL photo exceeds 5 MB. Saved photo remains pending.",413);
+ return {action:"staffBglDriveUpload",entryId:id,file:{name,size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}};
+}
+
 export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage=()=>{},onVerifiedReceipt=()=>{}}){
  onStage("VALIDATE_FILE");
  id=clean(id);if(!id||id.length>200||!file||typeof file.arrayBuffer!=="function"||!Number.isFinite(file.size)||file.size<1||file.size>LIMIT)reject("Select a BGL photo or PDF up to 5 MB.");

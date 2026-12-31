@@ -2815,25 +2815,12 @@ async function handleAgentEntrySubmit(e) {
             if(!activeSyncTask&&!cloudAutoSyncInFlight)queueCloudAutoSync(300);
             continue;
           }
-          // Keep the IndexedDB photo Blob until the server confirms Drive + DB.
-          // Raw binary avoids iOS/Supabase multipart boundary mismatches.
-          const response = await fetch(SUPABASE_API_URL, {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + uploadToken,
-              "apikey": SUPABASE_PUBLISHABLE_KEY,
-              "Content-Type": "application/octet-stream",
-              "X-BGL-Upload": "1",
-              "X-BGL-Entry-ID": encodeURIComponent(String(item.id)),
-              "X-BGL-File-Name": encodeURIComponent(String(item.name || "BGL-slip").slice(0,160))
-            },
-            body: item.file,
-            cache: "no-store",
-            signal: AbortSignal.timeout(120000)
-          });
-          let result=null;
-          try{const body=await response.text();result=body?JSON.parse(body):null;}catch(_error){}
-          if(!result||!response.ok||result.success!==true||!result.fileId||!result.url)throw new Error(result?.message||"BGL photo upload not confirmed (HTTP "+response.status+"). Photo is saved on this device.");
+          // Keep the original IndexedDB Blob until Drive and DB confirm.
+          // Shared transport handles WebKit raw-body failures without changing
+          // the entry ID, auth scope, or file bytes.
+          const transport=window.AsStaffBackgroundSync?.uploadBglPhoto;
+          if(typeof transport!=="function")throw Error("BGL upload transport is updating. Photo remains pending.");
+          const result=await transport({url:SUPABASE_API_URL,key:SUPABASE_PUBLISHABLE_KEY,token:uploadToken,id:item.id,name:item.name,file:item.file,preferJson:/load failed|binary connection failed/i.test(String(item.lastError||""))});
           const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
           const index = latest.findIndex(row => String(row.id) === String(item.id));
           if (index >= 0) {
