@@ -1,7 +1,7 @@
-const SHELL_VERSION = "2.2.75";
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.75-auto-update";
-importScripts("./background-sync.js?v=2.2.75");
-const VERSIONED = ["./background-sync.js?v=2.2.75","./update-gate.js?v=2.2.75","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.75","./script.js?v=2.2.75","./entry-scroll-fit.js?v=2.2.75","./bright-ui.css?v=2.2.75","./staff-legacy-layout.css?v=2.2.75","./staff-report-ui.js?v=2.2.75","./staff-settings-ui.js?v=2.2.75"];
+const SHELL_VERSION = "2.2.76";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.76-auto-update";
+importScripts("./background-sync.js?v=2.2.76");
+const VERSIONED = ["./background-sync.js?v=2.2.76","./update-gate.js?v=2.2.76","./style.css?v=2.2.27","./ui-refresh.css?v=2.2.27","./crystal.css?v=2.2.7","./deep-crystal.css?v=2.2.7","./mobile-login-nav.css?v=2.2.76","./script.js?v=2.2.76","./entry-scroll-fit.js?v=2.2.76","./bright-ui.css?v=2.2.76","./staff-legacy-layout.css?v=2.2.76","./staff-report-ui.js?v=2.2.76","./staff-settings-ui.js?v=2.2.76"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -63,10 +63,19 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin && event.request.mode === 'navigate') {
     // Keep the precached offline shell tied to its worker. Never overwrite it
     // with a different release fetched during a rolling deployment.
-    event.respondWith(fetch(event.request,{cache:'no-store'}).catch(async () => {
-      const cache = await caches.open(CACHE_NAME);
-      return await cache.match('./index.html') || Response.error();
-    }));
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      try{
+        const response=await fetch(event.request,{cache:'no-store'});
+        if(response.ok){
+          const html=await response.clone().text();
+          const version=html.match(/update-gate\.js\?v=(\d+\.\d+\.\d+)["']/)?.[1];
+          // Reject stale edge responses: current-or-newer HTML only.
+          if(version&&staffGateVersionAtMost(SHELL_VERSION,version)&&html.includes('id="deskWorkRing"')&&html.includes('id="deskReportStatement"'))return response;
+        }
+      }catch{}
+      return await cache.match('./index.html')||Response.error();
+    })());
     return;
   }
 

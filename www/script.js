@@ -1,5 +1,52 @@
 (() => {
   "use strict";
+  // A legacy cached HTML can load today's unversioned physical JS file.
+  // Do not initialize against an incompatible DOM or touch saved records.
+  function recoverMismatchedStaffShell() {
+    const root=document.getElementById("tabDashboard");
+    if(!root||["deskWorkRing","deskAmountRing","deskReportStatement"].every(id=>document.getElementById(id)))return false;
+    let busy=false,lastInteraction=Date.now(),nextAttempt=0;
+    const note=document.createElement("p");
+    note.setAttribute("role","status");note.style.cssText="margin:16px;text-align:center;color:#173e68;font-weight:bold";
+    note.textContent="CONNECTING TO THE LATEST STAFF APP…";
+    root.appendChild(note);
+    const draft=()=>document.hidden||!navigator.onLine||Date.now()-lastInteraction<3000||
+      Array.from(document.querySelectorAll("form input,form textarea")).some(input=>{
+        if(input.type==="hidden"||input.type==="date"||input.type==="submit"||input.type==="button")return false;
+        if(input.type==="file")return !!input.files?.length;
+        if(input.type==="checkbox"||input.type==="radio")return input.checked!==input.defaultChecked;
+        return String(input.value||"")!==String(input.defaultValue||"");
+      });
+    const repair=async()=>{
+      if(busy||draft()||Date.now()<nextAttempt)return;
+      busy=true;nextAttempt=Date.now()+30000;
+      try{
+        // Preserve all durable work, even if the legacy UI cannot report queue state.
+        localStorage.setItem("as_staff_update_preserve_pending_v1","1");
+        localStorage.setItem("as_cloud_sync_pending","1");
+        const next=new URL(location.href);next.searchParams.set("appv","repair-"+Date.now());
+        const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+        let html;
+        try{const response=await fetch(next.toString(),{cache:"no-store",signal:abort.signal});if(!response.ok)return;html=await response.text();}
+        finally{clearTimeout(timer);}
+        if(!/update-gate\.js\?v=\d+\.\d+\.\d+/.test(html)||!["deskWorkRing","deskAmountRing","deskReportStatement"].every(id=>html.includes('id="'+id+'"')))return;
+        if(draft())return;
+        // Limit retries across reloads if a stale worker still intercepts navigation.
+        const key="as_staff_shell_repair_at_v1";
+        if(Date.now()-Number(sessionStorage.getItem(key)||0)<30000)return;
+        sessionStorage.setItem(key,String(Date.now()));
+        navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{});
+        location.replace(next.toString());
+      }catch{/* Retain saved data and try again when online. */}
+      finally{busy=false;}
+    };
+    for(const name of ["input","keydown","pointerdown","change"])document.addEventListener(name,()=>{lastInteraction=Date.now();},{capture:true,passive:true});
+    window.addEventListener("online",repair);window.addEventListener("pageshow",repair);
+    document.addEventListener("visibilitychange",repair);
+    setTimeout(repair,3500);setInterval(repair,10000);
+    return true;
+  }
+  if(recoverMismatchedStaffShell())return;
   // Uppercase human-entered text only; never alter credentials or record keys.
   const upperTextIds = new Set(["agentCustomerName","agentNameInput","bankCustomerName","bankRemarks","editAgentCustomer","staffNameInput","staffBankNameInput","staffBranchNameInput","associateNameInput","investmentCategory","investmentNote","salaryPaymentNote"]);
   function upperHumanInput(el) { if (!el || !upperTextIds.has(el.id) || typeof el.value !== "string" || el.tagName === "SELECT") return; const old=el.value, next=old.toUpperCase(); if(old===next)return; const start=el.selectionStart,end=el.selectionEnd; el.value=next; if(start!==null&&end!==null&&typeof el.setSelectionRange==="function")el.setSelectionRange(old.slice(0,start).toUpperCase().length,old.slice(0,end).toUpperCase().length); }

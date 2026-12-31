@@ -24,3 +24,38 @@
 
 /update-gate.js
   Cache-Control: no-store, max-age=0, must-revalidate
+/script.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/staff-report-ui.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/staff-settings-ui.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/entry-scroll-fit.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/background-sync.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/staff-legacy-layout.css
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/mobile-login-nav.css
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/bright-ui.css
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/style.css
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/ui-refresh.css
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/crystal.css
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/deep-crystal.css
+  Cache-Control: no-store, max-age=0, must-revalidate
