@@ -940,27 +940,6 @@
     return { staff, entries, agents, payments, salaryPayments, attendance, investments, weeklyFundEvents, weeklyClosings };
   }
 
-  function downloadBglSlip(entryId) {
-    const entry = readJSON(STORAGE_KEYS.ENTRIES, []).find((item) => item.id === entryId && item.type === "bgl");
-    if (entry?.bglPhotoLink) { window.open(entry.bglPhotoLink, "_blank", "noopener,noreferrer"); return; }
-    const dataUrl = entry && String(entry.slipData || "");
-    const match = dataUrl && dataUrl.match(/^data:([^;,]+);base64,([a-z0-9+/=]+)$/i);
-    if (!match) {
-      showToast("The saved BGL slip is unavailable.", "error");
-      return;
-    }
-    const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: match[1] }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = entry.slipName || "BGL_Slip";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("BGL slip downloaded.");
-  }
-
   function initDefaults() {
     localStorage.removeItem(STORAGE_KEYS.ADMIN_PIN);
     const storedStaff = readJSON(STORAGE_KEYS.STAFF, null);
@@ -1091,50 +1070,6 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
-  // Bind directly after rendering: no delegated click and no inline onclick/CSP dependency.
-  function bindEntryActionButtons(container) {
-    if (!container) return;
-    container.querySelectorAll("button[data-edit-entry], button[data-delete-entry], button[data-download-slip]").forEach((button) => {
-      if (button.dataset.entryActionBound === "1") return;
-      button.dataset.entryActionBound = "1";
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const id = button.getAttribute("data-edit-entry") || button.getAttribute("data-delete-entry") || button.getAttribute("data-download-slip");
-        try {
-          if (button.hasAttribute("data-edit-entry")) editEntryRecord(id);
-          else if (button.hasAttribute("data-delete-entry")) deleteEntryRecord(id);
-          else downloadBglSlip(id);
-        } catch (error) {
-          console.error("View entry action failed:", error);
-          showToast("Action failed: " + (error && error.message ? error.message : "Please try again."), "error");
-        }
-      });
-    });
-  }
-
-  // Capture View actions at document level so dynamically rendered cards work
-  // even if a parent/container handler prevents normal bubbling.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target && target.closest("#totalEntriesContainer button[data-edit-entry], #totalEntriesContainer button[data-delete-entry], #agentWiseEntriesContainer button[data-edit-entry], #agentWiseEntriesContainer button[data-delete-entry], #totalEntriesContainer button[data-download-slip], #agentWiseEntriesContainer button[data-download-slip]");
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    const id = button.getAttribute("data-edit-entry") || button.getAttribute("data-delete-entry") || button.getAttribute("data-download-slip");
-    try {
-      if (button.hasAttribute("data-edit-entry")) editEntryRecord(id);
-      else if (button.hasAttribute("data-delete-entry")) deleteEntryRecord(id);
-      else downloadBglSlip(id);
-    } catch (error) {
-      console.error("View entry action failed:", error);
-      showToast("View action failed: " + (error && error.message ? error.message : "Please try again."), "error");
-    }
-  }, true);
-
-
-  
   // Direct PDF download; async work stays in the current app tab.
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -2322,14 +2257,13 @@
   }
 
   function renderCurrentNavigationTab(tabName) {
-    const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", view: "tabView",
-      due: "tabDue", payment: "tabPayment", salary: "tabSalary", logs: "tabLogs", settings: "staffSettingsPanel" };
+    const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", 
+      due: "tabDue", payment: "tabPayment",  settings: "staffSettingsPanel" };
     const page = document.getElementById(pageIds[tabName] || "");
     if (!page || page.classList.contains("hidden")) return;
     if (navigationRenderedVersion.get(tabName) === navigationDataVersion) return;
     try {
       if (tabName === "dashboard") renderDashboard();
-      else if (tabName === "view") renderViewTab();
       else if (tabName === "due") renderDueTab();
       else if (tabName === "payment") renderPaymentTab();
 
@@ -2352,8 +2286,8 @@
 
   function switchMainTab(tabName) {
     if (APP_MODE === "staff" && ["salary", "logs", "view"].includes(tabName)) tabName = "dashboard";
-    const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", view: "tabView",
-      payment: "tabPayment", due: "tabDue", salary: "tabSalary", logs: "tabLogs", settings: "staffSettingsPanel" };
+    const pageIds = { dashboard: "tabDashboard", entry: "tabEntry", 
+      payment: "tabPayment", due: "tabDue",  settings: "staffSettingsPanel" };
     const selectedPanel = document.getElementById(pageIds[tabName] || "");
     if (tabName !== "settings" && selectedPanel && !selectedPanel.classList.contains("hidden")) {
       if(tabName==="dashboard"&&!document.getElementById("deskBglDetails")?.classList.contains("hidden"))showDeskBglDetails(false);
@@ -2424,15 +2358,6 @@
     if (mode === "expense" && !document.getElementById("expenseEntryDate").value) {
       document.getElementById("expenseEntryDate").value = todayDateKey();
     }
-  }
-
-  function switchViewSubtab(viewName) {
-    document.querySelectorAll(".subtab-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.view === viewName);
-    });
-    document.getElementById("viewTotalPanel").classList.toggle("hidden", viewName !== "total");
-    document.getElementById("viewAgentPanel").classList.toggle("hidden", viewName !== "agent");
-    renderViewTab();
   }
 
   // ---------- Entry Tab Logic ----------
@@ -3048,7 +2973,6 @@ async function handleAgentEntrySubmit(e) {
   }
 
   // ---------- View Tab Logic ----------
-  let crystalRecordType = "all";
   function latestStaffEntryDate(user) {
     if (!user) return "";
     return readJSON(STORAGE_KEYS.ENTRIES, [])
@@ -3066,75 +2990,6 @@ async function handleAgentEntrySubmit(e) {
     // remain the sole exception for a correction; Staff can never delete.
     return entry.type==="bgl" || String(entry.dateKey||"")===latestStaffEntryDate(user);
   }
-  function renderCrystalRecord(e) {
-    const user = getCurrentStaff(), admin=String(user?.role).toUpperCase()==="ADMIN";
-    const importedLegacy=e.isLegacy===true;
-    const canEdit=!importedLegacy && crystalCanEdit(e,user);
-    const rejected=e.status==="Rejected";
-    const title=e.customerName || (e.type==="bgl"?"BGL":["expense","expenses"].includes(String(e.type||"").toLowerCase())?"Expenses":"Entry");
-    const work=(Array.isArray(e.workDetails)?e.workDetails:[e.workDetails]).filter(Boolean).join(", ");
-    const entryDate = String(e.dateKey || e.date || e.createdAt || "").slice(0, 10);
-    const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(entryDate) ? entryDate.split("-").reverse().join("/") : "Date unavailable";
-    const detail=e.type==="agent"?[work,e.agentName]:e.type==="bank"?[work]:e.type==="bgl"?["Amount "+formatMoney(e.bglAmount),"Deposit "+formatMoney(e.bglDeposit)]:["Total "+formatMoney(e.total)];
-    const statusLabel = rejected ? "REJ" : "EXE";
-    const statusClass = rejected ? "record-rejected" : "record-executed";
-    const actionButtons = admin && !importedLegacy
-      ? '<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button><button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>'
-      : (importedLegacy ? '<span class="helper-note">Imported history · read-only</span>' : '');
-    return '<article class="crystal-record admin-mini-capsule '+statusClass+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Open actions for '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><span class="admin-status-bar" aria-hidden="true"></span><div class="admin-capsule-body"><div class="admin-capsule-top"><strong>'+escapeHtml(title)+'</strong><span class="crystal-entry-date">'+escapeHtml(dateLabel)+'</span></div><div class="admin-capsule-bottom"><span>'+escapeHtml(e.type==="agent" ? (e.agentName || "Associate") : (e.type==="bank" ? "Bank Entry" : e.type.toUpperCase()))+'</span><span>'+escapeHtml(e.type==="agent" ? (work || "Work") : detail.filter(Boolean).join(" • "))+'</span></div><div class="crystal-record-actions"'+(admin?' style="display:none!important"':'')+'>'+actionButtons+((e.slipData||e.bglPhotoLink)?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></div></article>';
-  }
-  document.addEventListener("click", event=>{
-    const target=event.target instanceof Element?event.target:null;
-    if(!target || target.closest("button,a,input,select,textarea")) return;
-    const card=target.closest(".crystal-record[data-card-edit]");
-    if(card) activateCrystalCard(card);
-  });
-  document.addEventListener("keydown", event=>{
-    const card=event.target instanceof Element?event.target.closest(".crystal-record[data-card-edit]"):null;
-    if(card && event.target===card && (event.key==="Enter"||event.key===" ")){
-      event.preventDefault(); activateCrystalCard(card);
-    }
-  });
-  function activateCrystalCard(card) {
-    if (!card.closest("#adminViewDeskHost")) { editEntryRecord(card.dataset.cardEdit); return; }
-    const actions=card.querySelector(".crystal-record-actions");
-    if(!actions) return;
-    const open=actions.style.getPropertyValue("display")==="flex";
-    card.closest("#adminViewDeskHost").querySelectorAll(".crystal-record-actions").forEach(el=>el.style.setProperty("display","none","important"));
-    if(!open) actions.style.setProperty("display","flex","important");
-  }
-  // Staff frontend omits Admin-only injected record styling.
-
-  function getFilteredTotalEntries() {
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const dateFilter = document.getElementById("filterEntryDate").value;
-    const search = document.getElementById("filterEntrySearch").value.trim().toLowerCase();
-
-    return entries.filter((e) => {
-      // Default View shows today's entries; a search spans all dates.
-      if (!search && dateFilter && recordDateKey(e) !== dateFilter) return false;
-      if (crystalRecordType !== "all" && e.type !== crystalRecordType) return false;
-      if (search) {
-        const hay = [
-          e.type,
-          e.type === "agent" ? "Associate" : ["expense","expenses"].includes(String(e.type||"").toLowerCase()) ? "Expenses" : e.type === "bgl" ? "BGL" : e.type === "bank" ? "Bank" : "",
-          e.customerName,
-          e.agentName,
-          e.staffName,
-          e.staffId,
-          e.bankName,
-          e.branchName,
-          (e.workDetails || []).join(" "),
-          e.status
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(search)) return false;
-      }
-      return true;
-    });
-  }
-
   function getEntryHistorySnapshot(entry) {
     const common = { dateKey: entry.dateKey || "" };
     if (entry.type === "agent") return { ...common, customerName: entry.customerName || "", agentName: entry.agentName || "", workDetails: Array.isArray(entry.workDetails) ? entry.workDetails.slice() : [], status: entry.status || "" };
@@ -3142,94 +2997,6 @@ async function handleAgentEntrySubmit(e) {
     if (entry.type === "bgl") return { ...common, bglAmount: Number(entry.bglAmount) || 0, bglDeposit: Number(entry.bglDeposit) || 0 };
     if (["expense","expenses"].includes(String(entry.type||"").toLowerCase())) return { ...common, welfare: Number(entry.welfare) || 0, fuel: Number(entry.fuel) || 0, stationery: Number(entry.stationery) || 0, total: Number(entry.total) || 0 };
     return common;
-  }
-
-  function renderEntryHistoryHTML(entry) {
-    const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
-    if (!history.length) return "";
-    const labels = { dateKey: "Entry Date", customerName: "Customer", agentName: "Associate", workDetails: "Work Details", status: "Status", amount: "Amount", bglAmount: "BGL Amount", bglDeposit: "BGL Deposit", welfare: "Welfare", fuel: "Fuel", stationery: "Stationery", total: "Total" };
-    const records = history.slice().reverse().map((item) => {
-      const before = item.previousData || {};
-      const after = item.newData || {};
-      const changes = Object.keys(after).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
-      const rows = changes.map((key) => {
-        const valueText = (value) => Array.isArray(value) ? value.join(", ") : String(value ?? "—");
-        return '<div class="entry-history-change"><strong>' + escapeHtml(labels[key] || key) + ':</strong> <span>' + escapeHtml(valueText(before[key])) + '</span> <span aria-hidden="true">→</span> <strong>' + escapeHtml(valueText(after[key])) + '</strong></div>';
-      }).join("");
-      return '<div class="entry-history-record"><div class="entry-meta">' + escapeHtml(formatDateTime(item.editedAt)) + ' · ' + escapeHtml(item.editedByName || "Unknown") + ' (' + escapeHtml(item.editedByRole || "Staff") + ')</div>' + (rows || '<div class="entry-meta">No field changes recorded.</div>') + '</div>';
-    }).join("");
-    return '<details class="entry-history"><summary>View Edit History (' + history.length + ')</summary>' + records + '</details>';
-  }
-
-  function renderEntryCardHTML(e) {
-    const badgeClass =
-      e.type === "agent" ? "badge-agent" : e.type === "bank" ? "badge-bank" : ["expense","expenses"].includes(String(e.type||"").toLowerCase()) ? "badge-expense" : "badge-bgl";
-    const typeLabel =
-      e.type === "agent" ? "Associate Entry" : e.type === "bank" ? "Bank Entry" : ["expense","expenses"].includes(String(e.type||"").toLowerCase()) ? "Expenses" : "BGL Entry";
-
-    const current = getCurrentStaff();
-    const canEdit = crystalCanEdit(e,current);
-    const canDelete = current && String(current.role || "").toUpperCase() === "ADMIN";
-    let bodyHtml = "";
-    let associateBylineHtml = "";
-    if (e.type === "agent") {
-      const stClass = e.status === "Rejected" ? "badge-rejected" : "badge-executed";
-      associateBylineHtml = `<div class="associate-entry-byline">By: ${escapeHtml(e.staffName)} (${escapeHtml((readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(e.staffId)) || {}).customId || e.staffId)}) • ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>`;
-      bodyHtml = `
-        <div class="associate-entry-grid">
-          <div class="associate-entry-cell"><strong>Customer:</strong> ${escapeHtml(e.customerName)}</div>
-          <div class="associate-entry-cell"><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
-          <div class="associate-entry-action">${canEdit ? `<button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}">Edit</button>` : ""}</div>
-          <div class="associate-entry-cell"><strong>Associate:</strong> ${escapeHtml(e.agentName)}</div>
-          <div class="associate-entry-cell"><strong>Status:</strong> <span class="badge ${stClass}">${escapeHtml(e.status)}</span></div>
-          <div class="associate-entry-action">${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}">Delete</button>` : ""}</div>
-        </div>
-      `;
-    } else if (e.type === "bank") {
-      bodyHtml = `
-        <div><strong>Customer:</strong> ${escapeHtml(e.customerName)}</div>
-        <div><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
-        <div><strong>Amount:</strong> ${formatMoney(e.amount)}</div>
-      `;
-    } else if (["expense","expenses"].includes(String(e.type||"").toLowerCase())) {
-      bodyHtml = `
-        <div><strong>Welfare:</strong> ${formatMoney(e.welfare)} &nbsp;|&nbsp; <strong>Fuel:</strong> ${formatMoney(e.fuel)}</div>
-        <div><strong>Stationery:</strong> ${formatMoney(e.stationery)} &nbsp;|&nbsp; <strong>Total:</strong> ${formatMoney(e.total)}</div>
-      `;
-    } else {
-      bodyHtml = `
-        <div><strong>BGL Amount:</strong> ${formatMoney(e.bglAmount)} &nbsp;|&nbsp; <strong>Deposit:</strong> ${formatMoney(e.bglDeposit)}</div>
-        ${Number(e.expenses) > 0 ? `<div><strong>Legacy BGL Expenses:</strong> ${formatMoney(e.expenses)}</div>` : ""}
-        <div><strong>Slip:</strong> ${escapeHtml(e.slipName || "None")}</div>
-        ${(e.slipData || e.bglPhotoLink) ? `<button type="button" class="btn btn-outline btn-xs" data-download-slip="${escapeHtml(e.id)}">Open Slip</button>` : ""}
-      `;
-    }
-
-    const actionHtml = e.type !== "agent" && canEdit ? `
-      <div class="entry-actions">
-        <button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}">Edit</button>
-        ${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}">Delete</button>` : ""}
-      </div>` : "";
-
-    return `
-      <div class="entry-item ${e.type === "agent" ? "associate-entry-card" : ""}">
-        ${e.type === "agent" ? `
-          <div class="associate-entry-heading-line">
-            <span class="associate-entry-date">${escapeHtml(formatDateTime(e.timestamp))}</span>
-            ${associateBylineHtml}
-            <span class="associate-entry-caption"><span class="badge ${badgeClass}">${typeLabel}</span></span>
-          </div>
-        ` : `
-          <div class="entry-top"><span class="badge ${badgeClass}">${typeLabel}</span><span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span></div>
-        `}
-        <div class="entry-body">
-          ${bodyHtml}
-          ${e.type === "agent" ? "" : `<div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml((readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(e.staffId)) || {}).customId || e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>`}
-          ${renderEntryHistoryHTML(e)}
-          ${actionHtml}
-        </div>
-      </div>
-    `;
   }
 
   function saveEditedEntryRecord(original, updated, current, role) {
@@ -3261,11 +3028,6 @@ async function handleAgentEntrySubmit(e) {
     markEntriesPending(updated.id);
     updateCounters();
     refreshAllViews();
-    populateTodayAssociateExportSelect(updated.type === "agent" ? updated.agentName : "");
-    const associateReportSelect = document.getElementById("todayAssociateSelect");
-    if (associateReportSelect && updated.type === "agent" && updated.agentName) {
-      associateReportSelect.value = String(updated.agentName).trim();
-    }
     showToast("Entry updated on this device · Pending Cloud Sync.");
     return true;
   }
@@ -3400,180 +3162,8 @@ async function handleAgentEntrySubmit(e) {
 
   }
 
-  function deleteEntryRecord(entryId) {
-    const current = getCurrentStaff();
-    if (!current || String(current.role || "").toUpperCase() !== "ADMIN") {
-      showToast("Only Admin can delete entries.", "error");
-      return;
-    }
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const entry = entries.find((item) => String(item.id) === String(entryId));
-    if (!entry) {
-      showToast("Entry not found.", "error");
-      return;
-    }
-    if (entry.isLegacy) {
-      showToast("Imported history is read-only. Reconcile the source Sheet before deletion.", "error");
-      return;
-    }
-    openConfirm("Permanently delete this entry? This cannot be undone.", async () => {
-      let result;try{result=await callCloudApi("deleteEntry",{id:entryId});}catch(error){showToast(error.message||"Delete failed","error");return;}
-      const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
-      const next = latest.filter((item) => String(item.id) !== String(entryId));
-      if (next.length === latest.length) {
-        showToast("Entry not found.", "error");
-        return;
-      }
-      writeJSON(STORAGE_KEYS.ENTRIES, next);
-      updateCounters();
-      refreshAllViews();
-      showToast(result.sheetSync?.pending||result.sheetSync?.busy?"Entry deleted from Supabase. Sheet sync pending.":"Entry deleted from Supabase.");
-    });
-  }
-
-  let totalViewLimit = 50;
-  let totalViewFilterKey = "";
-  function renderTotalView() {
-    const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const today = todayDateKey();
-    const latestAvailableDate = allEntries
-      .map(recordDateKey)
-      .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
-      .sort()
-      .pop() || today;
-    const viewDateFilter = document.getElementById("filterEntryDate");
-    if (viewDateFilter) {
-      viewDateFilter.value = latestAvailableDate;
-      viewDateFilter.dataset.manual = "0";
-    }
-    const todayEntries = allEntries.filter((entry) => recordDateKey(entry) === today);
-    const todayCount = todayEntries.length;
-    const todayRejectedCount = todayEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
-    const allRejectedCount = allEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
-    const todayCountEl = document.getElementById("viewTodayEntryCount");
-    const todayRejectedCountEl = document.getElementById("viewTodayRejectedCount");
-    const allCountEl = document.getElementById("viewAllEntryCount");
-    const allRejectedCountEl = document.getElementById("viewAllRejectedCount");
-    if (todayCountEl) todayCountEl.textContent = String(todayCount);
-    if (todayRejectedCountEl) todayRejectedCountEl.textContent = String(todayRejectedCount);
-    if (allCountEl) allCountEl.textContent = String(allEntries.length);
-    if (allRejectedCountEl) allRejectedCountEl.textContent = String(allRejectedCount);
-
-    const filtered = getFilteredTotalEntries().sort((a, b) => {
-      const dateA = recordDateKey(a);
-      const dateB = recordDateKey(b);
-      if (dateA !== dateB) return String(dateB).localeCompare(String(dateA));
-      const timeA = new Date(a.timestamp || a.createdAt || a.dateKey || 0).getTime() || 0;
-      const timeB = new Date(b.timestamp || b.createdAt || b.dateKey || 0).getTime() || 0;
-      return timeB - timeA;
-    });
-    const filterKey = [document.getElementById("filterEntryDate").value, document.getElementById("filterEntrySearch").value, crystalRecordType].join("|");
-    if (filterKey !== totalViewFilterKey) { totalViewFilterKey = filterKey; totalViewLimit = 50; }
-    const hasSearch = document.getElementById("filterEntrySearch").value.trim().length > 0;
-    if (!hasSearch) {
-      const availableHeight = Math.max(220, window.innerHeight - 230);
-      totalViewLimit = Math.max(2, Math.min(20, Math.floor(availableHeight / 52) * 2));
-    }
-    const container = document.getElementById("totalEntriesContainer");
-    if (filtered.length === 0) {
-      container.innerHTML = `<div class="empty-state">No entries found for the selected filter.</div>`;
-    } else {
-      container.innerHTML = filtered.slice(0, totalViewLimit).map(renderCrystalRecord).join("") + (filtered.length > totalViewLimit ? '<button type="button" id="showMoreEntriesBtn" class="btn btn-outline btn-block">Show more entries</button>' : "");
-      bindEntryActionButtons(container);
-      const more = container.querySelector("#showMoreEntriesBtn");
-      if (more) more.addEventListener("click", () => { totalViewLimit += 50; renderTotalView(); });
-    }
-  }
-
-  function renderAgentWiseView() {
-    const filterEl = document.getElementById("viewAgentFilter");
-    const fromDateEl = document.getElementById("viewAgentFromDate");
-    const toDateEl = document.getElementById("viewAgentToDate");
-    const summaryContainer = document.getElementById("agentWiseSummaryContainer");
-    const entriesContainer = document.getElementById("agentWiseEntriesContainer");
-    // Older Associate-view filters are not present in the current View page.
-    // Skip this legacy renderer safely when those controls are unavailable.
-    if (!filterEl || !fromDateEl || !toDateEl || !summaryContainer || !entriesContainer) return;
-
-    const statsMap = getAgentStatsMap();
-    const prevSelected = filterEl.value || "ALL";
-
-    const today = todayDateKey();
-    const sortedAgents = Object.values(statsMap).sort((a, b) => {
-      const aWorkedToday = a.entries.some((entry) => entry.dateKey === today);
-      const bWorkedToday = b.entries.some((entry) => entry.dateKey === today);
-      return Number(bWorkedToday) - Number(aWorkedToday) || a.name.localeCompare(b.name);
-    });
-    filterEl.innerHTML = `<option value="ALL">All Assoc.</option>` +
-      sortedAgents.map((a) => {
-        const workedToday = a.entries.some((entry) => entry.dateKey === today);
-        const label = workedToday ? `● ${a.name}` : a.name;
-        return `<option value="${escapeHtml(a.key)}" ${workedToday ? 'class="agent-work-today" style="color:#16834a;font-weight:700;background:#e8f7ee"' : ''}>${escapeHtml(label)}</option>`;
-      }).join("");
-    if (prevSelected === "ALL" || statsMap[prevSelected]) {
-      filterEl.value = prevSelected;
-    }
-
-    const selectedKey = filterEl.value;
-    const fromDate = fromDateEl.value;
-    const toDate = toDateEl.value;
-    const displayAgents = selectedKey === "ALL" ? sortedAgents : (statsMap[selectedKey] ? [statsMap[selectedKey]] : []);
-
-    if (displayAgents.length === 0) {
-      summaryContainer.innerHTML = `<div class="empty-state">No associate entries recorded yet.</div>`;
-      entriesContainer.innerHTML = "";
-      return;
-    }
-
-    summaryContainer.innerHTML = displayAgents
-      .map((a) => `
-        <div class="agent-card">
-          <div class="entry-top">
-            <strong>${escapeHtml(a.name)}</strong>
-            <span class="badge badge-agent">Rate: ${formatMoney(a.rate)}/work</span>
-          </div>
-          <div class="agent-metrics">
-            <div class="metric-pill"><span>Total Entries</span><strong>${a.totalEntries - (a.legacyCount || 0)}</strong></div>
-            <div class="metric-pill"><span>Rejected Count</span><strong>${a.rejectedCount}</strong></div>
-            <div class="metric-pill"><span>Valid / Payable</span><strong>${a.validCount}</strong></div>
-            <div class="metric-pill"><span>Total Amount</span><strong>${formatMoney(a.totalAmount)}</strong></div>
-            <div class="metric-pill"><span>Payment Paid</span><strong>${formatMoney(a.paidAmount)}</strong></div>
-            <div class="metric-pill"><span>Remaining Due</span><strong class="due-highlight">${formatMoney(a.dueAmount)}</strong></div>
-          </div>
-        </div>
-      `)
-      .join("");
-
-    const matchingEntries = [];
-    displayAgents.forEach((a) => {
-      a.entries.forEach((entry) => {
-        if (fromDate && (!entry.dateKey || entry.dateKey < fromDate)) return;
-        if (toDate && (!entry.dateKey || entry.dateKey > toDate)) return;
-        matchingEntries.push(entry);
-      });
-    });
-    matchingEntries.sort((x, y) => new Date(y.timestamp) - new Date(x.timestamp));
-
-    if (matchingEntries.length === 0) {
-      entriesContainer.innerHTML = `<div class="empty-state">No work entries for this associate yet.</div>`;
-    } else {
-      entriesContainer.innerHTML = matchingEntries.map(renderEntryCardHTML).join("");
-      bindEntryActionButtons(entriesContainer);
-    }
-  }
-
   // Expose the existing permission-checked editor to the Staff Report edit controls.
   window.asEditEntryRecord = (entryId) => editEntryRecord(entryId);
-
-  function renderViewTab() {
-    populateTodayAssociateExportSelect();
-    const isTotal = !document.getElementById("viewTotalPanel").classList.contains("hidden");
-    if (isTotal) {
-      renderTotalView();
-    } else {
-      renderAgentWiseView();
-    }
-  }
 
   // ---------- JPG Export for WhatsApp ----------
   function canvasToBlob(canvas, type, quality) {
@@ -3913,23 +3503,6 @@ async function handleAgentEntrySubmit(e) {
   // All Associate PDF: all dates, associate records only.
   
 
-
-  function populateTodayAssociateExportSelect(preferredName = "") {
-    const select = document.getElementById("todayAssociateSelect");
-    if (!select) return;
-    const today = todayDateKey();
-    const names = [...new Set(readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
-      entry.type === "agent" && entry.dateKey === today).map((entry) => String(entry.agentName || "").trim()).filter(Boolean))]
-      .sort((a,b) => a.localeCompare(b));
-    const previous = String(preferredName || select.value || "").trim();
-    select.innerHTML = '<option value="">Select</option>' +
-      names.map((name) => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join("");
-    if (names.includes(previous)) select.value = previous;
-  }
-
-  
-
-  
 
   // Create a standalone PNG acknowledgement for exactly one payment record.
   async function downloadAssociateSummarySlip() {
@@ -4924,7 +4497,6 @@ async function handleAgentEntrySubmit(e) {
     if (visible("tabEntry")) populateAgentDatalist();
     if (visible("tabDue")) populateCustomReportAssociateSelect();
     updateCounters();
-    if (visible("tabView")) { renderViewTab(); navigationRenderedVersion.set("view", navigationDataVersion); }
     if (visible("tabPayment")) { renderPaymentTab(); navigationRenderedVersion.set("payment", navigationDataVersion); }
     if (visible("tabDashboard")) {
       try {
@@ -5426,57 +4998,6 @@ async function handleAgentEntrySubmit(e) {
     document.getElementById("formBglEntry").addEventListener("reset", () => window.setTimeout(updateBglDuePreview, 0));
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
     document.getElementById("formExpenseEntry").addEventListener("submit", handleExpenseEntrySubmit);
-    // View entry actions are handled by the delegated document capture listener above.
-
-    document.querySelectorAll(".subtab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
-    });
-    document.querySelectorAll("[data-record-type]").forEach(button=>button.addEventListener("click",()=>{crystalRecordType=button.dataset.recordType;document.querySelectorAll("[data-record-type]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));renderTotalView();}));
-    const viewDateFilter = document.getElementById("filterEntryDate");
-    if (viewDateFilter) {
-      viewDateFilter.dataset.manual = "0";
-      viewDateFilter.addEventListener("change", () => {
-        renderTotalView();
-      });
-    }
-    document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
-    document.getElementById("filterEntrySearch").addEventListener("keydown", (event) => {
-      if (event.key === "Enter") renderTotalView();
-    });
-    const reportToday = todayDateKey();
-    const reportFromDate = document.getElementById("viewAgentFromDate");
-    const reportToDate = document.getElementById("viewAgentToDate");
-    const reportAssociateFilter = document.getElementById("viewAgentFilter");
-    const reportTodayButton = document.getElementById("viewAgentTodayBtn");
-    // Bind legacy Associate-view controls only when the complete control set exists.
-    if (reportFromDate && reportToDate && reportAssociateFilter && reportTodayButton) {
-      if (!reportFromDate.value) reportFromDate.value = reportToday;
-      if (!reportToDate.value) reportToDate.value = reportToday;
-      reportAssociateFilter.addEventListener("change", renderAgentWiseView);
-      reportFromDate.addEventListener("change", renderAgentWiseView);
-      reportToDate.addEventListener("change", renderAgentWiseView);
-      reportTodayButton.addEventListener("click", () => {
-        const today = todayDateKey();
-        reportFromDate.value = today;
-        reportToDate.value = today;
-        renderAgentWiseView();
-      });
-    }
-
-
-    document.getElementById("paymentSectionTabs")?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-payment-section]");
-      if (!button) return;
-      const section = button.dataset.paymentSection;
-      document.querySelectorAll("#paymentSectionTabs [data-payment-section]").forEach((tab) => {
-        const active = tab === button;
-        tab.classList.toggle("active", active);
-        tab.setAttribute("aria-selected", active ? "true" : "false");
-      });
-      document.getElementById("paymentSectionEntry")?.classList.toggle("hidden", section !== "entry");
-      document.getElementById("paymentSectionDue")?.classList.toggle("hidden", section !== "due");
-      document.getElementById("paymentSectionPaid")?.classList.toggle("hidden", section !== "paid");
-    });
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("payAmount").addEventListener("input",()=>{paymentAmountEdited=true;});
     document.getElementById("confirmYesBtn").addEventListener("click", (event) => {

@@ -8,13 +8,13 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json?v=2.2.8" />
   <title>AS Aadhaar Desk</title>
-<script src="update-gate.js?v=2.2.77"></script>
+<script src="update-gate.js?v=2.2.78"></script>
 
-  <link rel="stylesheet" href="style.css?v=2.2.27" />
-  <link rel="stylesheet" href="ui-refresh.css?v=2.2.27" />
-  <link rel="stylesheet" href="crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="deep-crystal.css?v=2.2.7" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.77" />
+  <link rel="stylesheet" href="style.css?v=2.2.78" />
+  <link rel="stylesheet" href="ui-refresh.css?v=2.2.78" />
+  <link rel="stylesheet" href="crystal.css?v=2.2.78" />
+  <link rel="stylesheet" href="deep-crystal.css?v=2.2.788" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=2.2.78" />
   
 
 
@@ -61,8 +61,8 @@
 
 <script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("operatorName"),b=document.getElementById("operatorLogoutAction"),h=document.getElementById("brandHeading"),sub=document.getElementById("headerBranch");if(!n||!b||!h||!sub)return;const ctx=document.createElement("canvas").getContext("2d");if(!ctx)return;function fit(){if(!b.clientWidth)return; if(h.textContent!=="A.S. INFOTECH")h.textContent="A.S. INFOTECH";const w=Math.max(1,b.clientWidth-20);let f=12;ctx.font="900 "+f+"px Arial";while(ctx.measureText(n.textContent.toUpperCase()).width>w&&f>4){f-=.25;ctx.font="900 "+f+"px Arial"}n.style.setProperty("font-size",f+"px","important");const sw=Math.min(h.getBoundingClientRect().width,sub.parentElement.clientWidth-8);if(sw>0){sub.style.setProperty("width",sw+"px","important");sub.style.setProperty("max-width","none","important");sub.style.setProperty("min-width","0","important");sub.style.setProperty("letter-spacing","0","important");sub.style.setProperty("font-family","Arial,sans-serif","important");sub.style.setProperty("font-weight","900","important");sub.style.setProperty("text-transform","uppercase","important");let z=12;ctx.font="900 "+z+"px Arial";while(ctx.measureText(sub.textContent.toUpperCase()).width>sw-3&&z>3){z-=.1;ctx.font="900 "+z+"px Arial"}sub.style.setProperty("font-size",z+"px","important");while(sub.scrollWidth>sub.clientWidth&&z>3){z-=.1;sub.style.setProperty("font-size",z+"px","important");}}}const mo=new MutationObserver(fit);for(const el of [n,h,sub])mo.observe(el,{childList:true,characterData:true,subtree:true});const ro=new ResizeObserver(fit);ro.observe(b);ro.observe(h);ro.observe(sub.parentElement);fit();});</script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- const version="V2.2.77";
- const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link,#whatsappContactLink");
+ const version="V2.2.78";
+ const links=document.querySelectorAll("a.setting-support,a.admin-whatsapp-link");
  function update(){
   const profile=document.getElementById("staffProfile");
   const active=profile&&!profile.classList.contains("hidden");
@@ -152,8 +152,8 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 
 
 
-<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.77" />
-<link rel="stylesheet" href="bright-ui.css?v=2.2.77" />
+<link rel="stylesheet" href="staff-legacy-layout.css?v=2.2.78" />
+<link rel="stylesheet" href="bright-ui.css?v=2.2.78" />
 </head>
 <body>
   <div class="app-container">
@@ -240,7 +240,7 @@ window.asFitWeeklyPaymentCell=function(cell,max){
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L15 3H9L8.6 6a8 8 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a8 8 0 0 0 1.7 1L9 21h6l.4-3a8 8 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></span>
         <span class="nav-label">Settings</span>
       </button>
-      <button type="button" id="staffRecordsNavProxy" class="nav-item" data-tab="view" aria-hidden="true" tabindex="-1" style="display:none!important">View</button>
+      
     </nav>
 
     <!-- Main Authenticated App -->
@@ -476,40 +476,7 @@ window.asFitWeeklyPaymentCell=function(cell,max){
       </section>
 
       <!-- 2. VIEW TAB -->
-      <section id="tabView" class="tab-panel hidden">
-        <button type="button" id="recordsSettingsBack">← Settings</button>
-        <div class="page-heading">
-          <div>
-            <span class="eyebrow">RECORDS &amp; INSIGHTS</span>
-            <h2>Records</h2>
-            <p>Find entries, review associate activity, and export reports.</p>
-          </div>
-          <span class="heading-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm9 0h2v2h-2v-2Zm4-2h3v2h-3v-2Zm-4 5h2v3h-2v-3Zm4 0h3v3h-3v-3Z"/></svg>
-          </span>
-        </div>
-        <!-- View: Today's entries and searchable history -->
-        <div id="viewTotalPanel" class="view-records-panel">
-          <div class="view-entry-counts" aria-label="Entry summary">
-            <span>Today Entry <strong id="viewTodayEntryCount">0</strong></span>
-            <span>Rej Entry <strong id="viewTodayRejectedCount">0</strong></span>
-            <span>Total Entry <strong id="viewAllEntryCount">0</strong></span>
-            <span>Total Reject <strong id="viewAllRejectedCount">0</strong></span>
-          </div>
-          <div class="view-search-panel">
-            <input type="date" id="filterEntryDate" aria-label="Filter date" value="" />
-            <div class="view-search-row">
-              <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, Associate or staff..." aria-label="Search records" /></div>
-              <button type="button" id="searchViewEntriesBtn" class="btn btn-primary btn-sm">Search</button>
-            </div>
-          </div>
-          <div class="crystal-record-filters" role="group" aria-label="Entry type"><button type="button" data-record-type="all" aria-pressed="true">All</button><button type="button" data-record-type="agent" aria-pressed="false">Assoc</button><button type="button" data-record-type="bank" aria-pressed="false">Bank</button><button type="button" data-record-type="bgl" aria-pressed="false">BGL</button><button type="button" data-record-type="expense" aria-pressed="false">Exp</button></div><div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
-        </div>
-        <div id="viewAgentPanel" class="hidden">
-          <div id="agentWiseSummaryContainer" class="agent-summary-list"></div>
-          <div id="agentWiseEntriesContainer" class="entries-list"></div>
-        </div>
-      </section>
+      
 
       <!-- 3. PAYMENT TAB -->
       <section id="tabPayment" class="tab-panel hidden payment-single-screen">
@@ -555,7 +522,7 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 <button type="button" class="staff-settings-card setting-db" data-staff-setting="apphealth"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><strong>DB &amp; App Health</strong></button>
 <button type="button" class="staff-settings-card setting-logout" data-staff-setting="logout"><span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5m5 5H3m12-9h5v18h-5"/></svg></span><strong>Logout</strong></button></div>
 <div id="staffSettingsDetail" class="staff-settings-detail" role="status" aria-live="polite"></div></section>
-    <section id="tabProfile" class="tab-panel hidden"><div class="section-header"><div><span class="eyebrow">OPERATOR ACCOUNT</span><h2>Profile</h2><p>View operator details and manage your session.</p></div></div><div class="card"><div id="profileDetails" class="profile-details"></div><div id="profileActions" class="action-row" style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;"><button type="button" id="profileLoginBtn" class="primary-btn hidden">Log In</button><button type="button" id="profileLogoutBtn" class="secondary-btn hidden">Log Out</button></div></div></section>
+    
     <footer id="deskSyncFooter" class="desk-sync-footer hidden">
       <div class="sync-status-row">
         <span class="sync-pill sync-pill-synced">
@@ -578,27 +545,6 @@ window.asFitWeeklyPaymentCell=function(cell,max){
         </span>
       </div>
 
-      <div class="desk-meta-chips">
-        <span class="desk-meta-chip desk-founder-chip">
-          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path fill="currentColor" d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
-          </svg>
-          <span>Founder: <strong>Dulcis Puer Rex</strong></span>
-        </span>
-
-        <a
-          id="whatsappContactLink"
-          class="desk-meta-chip desk-whatsapp-chip"
-          href="https://wa.me/919144607467"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.82 14.02c-.24.68-1.4 1.3-1.92 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.15-.19-1.18-1.57-1.18-2.99s.75-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.83 2.02.9 2.17.08.15.13.32.03.52-.1.19-.15.32-.3.49-.15.17-.31.38-.45.51-.15.15-.3.31-.13.6.17.29.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.38 1.47.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.66-.15.27.1 1.7.8 1.99.95.29.15.49.22.56.34.07.12.07.7-.17 1.38z"/>
-          </svg>
-          <span>9144607467</span>
-        </a>
-      </div>
     </footer>
     <section id="entryRecentPanel" aria-label="Last seven entries, all types">
       <header class="entry-recent-heading"><strong>LAST 7 ENTRIES</strong><small>ALL TYPES</small></header>
@@ -617,16 +563,8 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 <div id="quickReportPage" aria-label="Associate report">
   <div id="quickReportTotals" aria-label="Selected date totals"></div>
   <input type="hidden" id="quickReportDate" aria-hidden="true">
-  <div class="staff-report-search" role="search">
-    <input type="search" id="staffReportSearchInput" aria-label="Search Associate, Bank, BGL or Expenses" placeholder="Search Associate / Bank / BGL / Expenses" autocomplete="off">
-  </div>
   <div id="quickReportGrid" aria-live="polite"></div>
   <div id="quickReportPager" hidden><button type="button" id="quickReportPrev">‹</button><span id="quickReportPageLabel"></span><button type="button" id="quickReportNext">›</button></div>
-  <div id="staffReportSearchResults" aria-live="polite" class="hidden"></div>
-  <section class="staff-last-day-edit-box" aria-label="Last day's entry edit">
-    <div class="desk-section-heading">LAST DAY ENTRY EDIT</div>
-    <div id="staffLastDayEditList"></div>
-  </section>
 </div>
       <div class="crystal-report-tabs"><button type="button" data-crystal-report="associate" class="active">Assoc.</button><button type="button" data-crystal-report="ledger">Ledger</button><button type="button" data-crystal-report="entry">Report</button></div>
       <div id="crystalLedger" class="card hidden"><h3>Work Ledger</h3><select id="crystalLedgerAssociate" aria-label="Select Associate"></select><button class="btn btn-primary btn-block" id="crystalLedgerDownload" type="button">Download PDF</button></div>
@@ -688,26 +626,17 @@ window.asFitWeeklyPaymentCell=function(cell,max){
 </script>
 
 
-<script src="background-sync.js?v=2.2.77"></script>
-<script src="script.js?v=2.2.77"></script>
-<script src="entry-scroll-fit.js?v=2.2.77"></script>
+<script src="background-sync.js?v=2.2.78"></script>
+<script src="script.js?v=2.2.78"></script>
+<script src="entry-scroll-fit.js?v=2.2.78"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=2.2.77-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=2.2.78-auto-update',{updateViaCache:'none'}).catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
-<script src="staff-report-ui.js?v=2.2.77"></script>
-<script src="staff-settings-ui.js?v=2.2.77"></script>
-<script>
-(function(){
-  const refresh=document.getElementById("adminHeaderRefresh");
-  const logout=document.getElementById("adminSettingsLogout");
-  if(refresh) refresh.addEventListener("click",function(){window.location.reload();});
-  if(logout) logout.addEventListener("click",function(){
-    window.asStaffLogout?.();
-  });
-})();
-</script>
+<script src="staff-report-ui.js?v=2.2.78"></script>
+<script src="staff-settings-ui.js?v=2.2.78"></script>
+
 
 
 

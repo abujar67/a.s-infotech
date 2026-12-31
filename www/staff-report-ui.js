@@ -7,48 +7,6 @@
   const totals = document.getElementById("quickReportTotals");
   let userSelectedDate = false, lastData = "", lastSelected = "", reportPage = 0;
   const pager=document.getElementById("quickReportPager"), prev=document.getElementById("quickReportPrev"), next=document.getElementById("quickReportNext"), pageLabel=document.getElementById("quickReportPageLabel");
-  const searchInput = document.getElementById("staffReportSearchInput");
-  const searchResults = document.getElementById("staffReportSearchResults");
-  function reportTypeLabel(type) { return type==="agent" ? "ASSOCIATE" : type==="bank" ? "BANK" : type==="bgl" ? "BGL" : type==="expense" ? "EXPENSES" : "ENTRY"; }
-  function reportAmount(entry) {
-    if (entry.type==="bank") return "₹"+(Number(entry.amount)||0).toLocaleString("en-IN");
-    if (entry.type==="bgl") return "₹"+(Number(entry.bglAmount)||0).toLocaleString("en-IN");
-    if (entry.type==="expense") return "₹"+(Number(entry.total)||Number(entry.expenses)||0).toLocaleString("en-IN");
-    return "";
-  }
-  function searchMatches(entry, query) {
-    if (!query) return true;
-    const type=reportTypeLabel(entry.type).toLowerCase();
-    const searchable=[
-      type,
-      entry.type==="agent" ? String(entry.agentName||"").toLowerCase() : "",
-      entry.type==="bank" ? String(entry.bankName||entry.bank||"").toLowerCase() : "",
-      entry.type==="bank" ? String(entry.branchName||entry.branch||"").toLowerCase() : ""
-    ];
-    return searchable.some(value=>value.includes(query));
-  }
-  function renderSearchRows(rows) {
-    searchResults.replaceChildren();
-    const limited=rows.slice(0,20);
-    if (!limited.length) { const empty=document.createElement("div"); empty.className="quick-report-empty"; empty.textContent="No matching entries."; searchResults.appendChild(empty); return; }
-    limited.forEach((entry,index)=>{
-      const rejected=String(entry.status||"").toLowerCase()==="rejected"||String(entry.status||"").toLowerCase()==="reject";
-      const row=document.createElement("div"); row.className="staff-report-result-row"; row.tabIndex=0; row.setAttribute("role","button");
-      const bar=document.createElement("span"); bar.className="staff-report-status-bar "+(rejected?"is-rejected":"is-executed"); bar.setAttribute("aria-hidden","true");
-      const text=document.createElement("div"); text.className="staff-report-result-text";
-      const line1=document.createElement("strong");
-      const customer=entry.customerName||reportTypeLabel(entry.type);
-      const work=(entry.workDetails||[]).join(", ")||reportTypeLabel(entry.type);
-      line1.textContent=(index+1)+". "+customer+" - "+work;
-      const line2=document.createElement("small");
-      const owner=entry.type==="agent"?(entry.agentName||"Associate"):reportTypeLabel(entry.type);
-      line2.textContent=owner+" - EDIT";
-      text.append(line1,line2); row.append(bar,text);
-      const openEdit=()=>{if(window.asEditEntryRecord) window.asEditEntryRecord(entry.id);};
-      row.addEventListener("click",openEdit); row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openEdit();}});
-      searchResults.appendChild(row);
-    });
-  }
   function localDate() {
     const d = new Date();
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -97,33 +55,7 @@
     if(!force&&raw===lastData&&date===lastSelected) return;
     if(lastSelected!==date) reportPage=0;
     lastData=raw; lastSelected=date;
-    const query=String(searchInput?.value||"").trim().toLowerCase();
-    const searching=Boolean(query);
-    const activeDate=date;
-    if(searching && picker.value!==activeDate) picker.value=activeDate;
-    const day=all.filter(e=>String(e.dateKey||"")===activeDate);
-    const filtered=day.filter(entry=>searchMatches(entry,query));
-    if(searchResults){
-      searchResults.classList.toggle("hidden",!searching);
-      grid.classList.toggle("hidden",searching);
-      if(searching) renderSearchRows(filtered);
-    }
-    const editHost=document.getElementById("staffLastDayEditList");
-    if(editHost){
-      const editable=day.slice().sort((a,b)=>new Date(b.timestamp||b.dateKey)-new Date(a.timestamp||a.dateKey));
-      editHost.replaceChildren();
-      if(!editable.length){
-        const empty=document.createElement("div"); empty.className="quick-report-empty"; empty.textContent="No entries for this date."; editHost.appendChild(empty);
-      } else editable.forEach((entry,index)=>{
-        const row=document.createElement("div"); row.className="staff-edit-row";
-        const text=document.createElement("span"); text.className="staff-edit-text";
-        const type=String(entry.type||"").toUpperCase();
-        text.textContent=(index+1)+". "+type+" · "+(entry.customerName||entry.agentName||"Entry");
-        const button=document.createElement("button"); button.type="button"; button.className="staff-edit-btn"; button.textContent="EDIT";
-        button.addEventListener("click",(event)=>{event.preventDefault();event.stopPropagation();if(window.asEditEntryRecord) window.asEditEntryRecord(entry.id);});
-        row.append(text,button); editHost.appendChild(row);
-      });
-    }
+    const day=all.filter(e=>String(e.dateKey||"")===date);
     const agents=day.filter(e=>e.type==="agent");
     const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
     const associateEntries=agents.length-rejected;
@@ -213,7 +145,6 @@
   }
   document.addEventListener("click",e=>{const card=e.target.closest?.("#quickReportGrid .quick-report-card:not(.quick-bgl-card)");if(!card)return;e.preventDefault();e.stopImmediatePropagation();openAssociateDetails({name:card.dataset.detailName||"BANK"},picker.value,card.classList.contains("quick-bank-card"));},true);
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
-  searchInput?.addEventListener("input",()=>render(true));
   prev.addEventListener("click",()=>{reportPage=Math.max(0,reportPage-1);render(true);}); next.addEventListener("click",()=>{reportPage++;render(true);});
   // Match index.html: avoid blocking navigation with a forced full cloud reload.
   let reportPaintQueued=false, reportPaintNeedsForce=false;
