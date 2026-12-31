@@ -1075,7 +1075,7 @@ async function main(req:Request){
         };
         const drive=makeBglDrive({env:(name:string)=>Deno.env.get(name)||"",rootId:"1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI"});
         let receipt:any=null;
-        const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage:(phase:string)=>{stage=phase;if(phase==="READ_PHOTO")authorizedUpload=true;},onVerifiedReceipt:(confirmed:any)=>{receipt=confirmed;}});
+        const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage:async(phase:string)=>{stage=phase;if(phase==="READ_PHOTO"){authorizedUpload=true;await saveUploadState("upload_started","ENTRY_AUTHORIZED","OK",200);}},onVerifiedReceipt:(confirmed:any)=>{receipt=confirmed;}});
         // Drive and DB are committed. Persist a unique delivery intent and
         // attempt Telegram while the originating server request is alive.
         // Do NOT re-read or re-authorize the slip based on a different staff

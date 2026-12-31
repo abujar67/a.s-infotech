@@ -162,7 +162,7 @@ export async function uploadStaffBgl({id,file,user,readRow,reserve,commitMetadat
  id=clean(id);if(!id||id.length>200||!file||typeof file.arrayBuffer!=="function"||!Number.isFinite(file.size)||file.size<1||file.size>LIMIT)reject("Select a BGL photo or PDF up to 5 MB.");
  onStage("READ_ENTRY");
  let row=await readRow(id);let value=validateBglRow(row,user,id);
- onStage("READ_PHOTO");
+ await onStage("READ_PHOTO");
  const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length!==file.size)reject("Incomplete slip data.");
  onStage("CHECK_PHOTO");
  const [mime,extension]=identifyBglMime(bytes),hash=await digest(bytes);

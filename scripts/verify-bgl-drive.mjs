@@ -101,6 +101,29 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  assert.deepEqual(calls,["application/json"]); // previously failed raw skips repeating the failed path
 
  console.log("WebKit LOAD FAILED: shared byte-buffer raw/JSON fallback reaches authenticated parser with identical bytes; no fallback on explicit rejection.");
+ // Real Cloudflare handler, fixed upstream and exact authenticated raw body.
+ const relayCode=readFileSync(new URL("../functions/api/bgl-upload.js",import.meta.url),"utf8").replaceAll("export ","");
+ const relayCtx={Response,Uint8Array,AbortSignal,fetch:()=>{throw Error("Unexpected real fetch")}};
+ const relay=vm.runInNewContext(relayCode+"\nrelayBgl;",relayCtx);
+ const relayUrl="https://a-s-infotech.pages.dev/api/bgl-upload";
+ calls=[];
+ const viaRelay=await transport.uploadBglPhoto({...input,relayUrl,fetcher:async(url,opts)=>{
+   calls.push(url);assert.equal(url,relayUrl);
+   return relay(new Request(url,opts),async(upstream,forward)=>{
+     assert.equal(upstream,"https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api");
+     assert.equal(forward.redirect,"manual");assert.equal(forward.headers.Authorization,"Bearer fixture-session");
+     const parsed=await readStaffBglRaw(new Request(upstream,forward));assert.equal(parsed.entryId,"bgl-test");
+     assert.deepEqual([...new Uint8Array(await parsed.file.arrayBuffer())],[...new Uint8Array(await photo.arrayBuffer())]);
+     return new Response(JSON.stringify({success:true,fileId:"fixture-id",url:"https://test.invalid/file",telegramStatus:"sent"}),{status:200});
+   });
+ }});
+ assert.equal(viaRelay.fileId,"fixture-id");assert.deepEqual(calls,[relayUrl]);
+ const denied=await relay(new Request(relayUrl,{method:"POST",body:photo}),()=>{throw Error("Unauthenticated request forwarded");});assert.equal(denied.status,401);
+ calls=[];await transport.uploadBglPhoto({...input,relayUrl,fetcher:async(url,opts)=>{calls.push(url);if(url===relayUrl)return new Response("unavailable",{status:404});return new Response(JSON.stringify({success:true,fileId:"same-id",url:"https://test.invalid/file"}),{status:200});}});
+ assert.deepEqual(calls,[relayUrl,input.url]);
+ calls=[];await assert.rejects(()=>transport.uploadBglPhoto({...input,relayUrl,fetcher:async(url)=>{calls.push(url);return new Response(JSON.stringify({success:false,message:"Scope denied"}),{status:403});}}),e=>e.status===403);assert.deepEqual(calls,[relayUrl]);
+ const route=JSON.parse(readFileSync(new URL("../www/_routes.json",import.meta.url),"utf8"));assert.deepEqual(route.include,["/api/bgl-upload"]);
+ console.log("Same-origin BGL relay: fixed upstream, exact original bytes and token, no unauthenticated forwarding, fallback only on transport failure.");
 
  // Telegram integration: only newly queued Staff slips defer entry text.
  const newSlip={type:"bgl",slipName:"fixture.jpg",timestamp:"2026-12-29T10:00:00Z"};

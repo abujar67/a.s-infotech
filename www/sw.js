@@ -1,7 +1,7 @@
-const SHELL_VERSION = "2.2.82";
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.82-auto-update";
-importScripts("./background-sync.js?v=2.2.82");
-const VERSIONED = ["./background-sync.js?v=2.2.82","./update-gate.js?v=2.2.82","./style.css?v=2.2.82","./ui-refresh.css?v=2.2.82","./crystal.css?v=2.2.82","./deep-crystal.css?v=2.2.82","./mobile-login-nav.css?v=2.2.82","./script.js?v=2.2.82","./entry-scroll-fit.js?v=2.2.82","./bright-ui.css?v=2.2.82","./staff-legacy-layout.css?v=2.2.82","./staff-report-ui.js?v=2.2.82","./staff-settings-ui.js?v=2.2.82"];
+const SHELL_VERSION = "2.2.83";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.83-auto-update";
+importScripts("./background-sync.js?v=2.2.83");
+const VERSIONED = ["./background-sync.js?v=2.2.83","./update-gate.js?v=2.2.83","./style.css?v=2.2.83","./ui-refresh.css?v=2.2.83","./crystal.css?v=2.2.83","./deep-crystal.css?v=2.2.83","./mobile-login-nav.css?v=2.2.83","./script.js?v=2.2.83","./entry-scroll-fit.js?v=2.2.83","./bright-ui.css?v=2.2.83","./staff-legacy-layout.css?v=2.2.83","./staff-report-ui.js?v=2.2.83","./staff-settings-ui.js?v=2.2.83"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -162,7 +162,7 @@ async function flushStaffBackground(){
     getSlip:readBackgroundSlip,
     upload:async(id,slip,token)=>{
       // Same byte-safe raw/JSON fallback and receipt requirement as foreground.
-      await api.uploadBglPhoto({url:BG_API,key:BG_KEY,token,id,name:slip.name,file:slip.file,preferJson:/load failed|binary connection failed/i.test(String(slip.lastError||""))});
+      await api.uploadBglPhoto({url:BG_API,key:BG_KEY,token,id,name:slip.name,file:slip.file,relayUrl:self.location?.origin==="https://a-s-infotech.pages.dev"?self.location.origin+"/api/bgl-upload":"",preferJson:/load failed|binary connection failed/i.test(String(slip.lastError||""))});
       // Leave the original blob and local entry for the foreground's existing
       // verified receipt path. Server file reservations prevent duplicates.
     },

@@ -2820,7 +2820,7 @@ async function handleAgentEntrySubmit(e) {
           // the entry ID, auth scope, or file bytes.
           const transport=window.AsStaffBackgroundSync?.uploadBglPhoto;
           if(typeof transport!=="function")throw Error("BGL upload transport is updating. Photo remains pending.");
-          const result=await transport({url:SUPABASE_API_URL,key:SUPABASE_PUBLISHABLE_KEY,token:uploadToken,id:item.id,name:item.name,file:item.file,preferJson:/load failed|binary connection failed/i.test(String(item.lastError||""))});
+          const result=await transport({url:SUPABASE_API_URL,key:SUPABASE_PUBLISHABLE_KEY,token:uploadToken,id:item.id,name:item.name,file:item.file,relayUrl:location.origin==="https://a-s-infotech.pages.dev"?location.origin+"/api/bgl-upload":"",preferJson:/load failed|binary connection failed/i.test(String(item.lastError||""))});
           const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
           const index = latest.findIndex(row => String(row.id) === String(item.id));
           if (index >= 0) {
