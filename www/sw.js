@@ -51,6 +51,8 @@ function staffGateVersionAtMost(requested,current){
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  // Public OAuth branding pages are independent of the authenticated Staff shell.
+  if(url.origin===self.location.origin&&/^\/(about|privacy|terms)(?:\.html|\/)?$/.test(url.pathname))return;
   if (url.pathname.endsWith('/app-version.json')) { event.respondWith(fetch(event.request,{cache:'no-store'})); return; }
   if (url.pathname.includes('/api/')) { event.respondWith(fetch(event.request)); return; }
   if(url.origin===self.location.origin&&url.pathname.endsWith('/update-gate.js')){
