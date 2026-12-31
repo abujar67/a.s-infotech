@@ -321,6 +321,14 @@
   // A browser service worker cannot read localStorage. Mirror only the exact
   // pending IDs, preserving the original local records and BGL IndexedDB blobs.
   let backgroundMirrorTask=Promise.resolve(),backgroundSuspended=false;
+  // Scope validation is identical in foreground, background and the BGL API.
+  // UBI is the only supported alias; never accept bank prefixes or other branches.
+  function bglUploadScopeMatches(entry,profile){
+    const bank=v=>{const n=normalizeKey(v||"").replace(/[^a-z0-9]+/g,"").replace(/^the/,"");return n==="ubi"?"unionbankofindia":n;};
+    const branch=v=>normalizeKey(String(v||"").replace(/[._-]+/g," ").replace(/\s+branch$/i,"").trim());
+    const b=bank(entry?.bankName||entry?.bank),br=branch(entry?.branchName||entry?.branch);
+    return !!b&&!!br&&b===bank(profile?.bankName||profile?.bank)&&br===branch(profile?.branchName||profile?.branch);
+  }
   function queueStaffBackgroundRetry(){
     if(backgroundSuspended||APP_MODE!=="staff"||!window.AsStaffBackgroundSync||!("SyncManager" in window)||!navigator.serviceWorker)return Promise.resolve(false);
     const run=async()=>{
@@ -338,7 +346,7 @@
         const payments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>paymentIds.has(String(p.id))&&staffOwnsPendingRecord(p,profile));
         const queued=new Set(readJSON("as_staff_pending_bgl_ids_v1",[]).map(String));
         const bglIds=records.filter(r=>r.type==="bgl"&&queued.has(String(r.id))&&staffOwnsPendingRecord(r,profile)&&
-          normalizeKey(r.bankName||r.bank)===normalizeKey(profile.bankName||profile.bank)&&normalizeKey(r.branchName||r.branch).replace(/\s+branch$/i,"")===normalizeKey(profile.branchName||profile.branch).replace(/\s+branch$/i,"")).map(r=>String(r.id));
+          bglUploadScopeMatches(r,profile)).map(r=>String(r.id));
         if(!entries.length&&!payments.length&&!bglIds.length){await api.clearJob();return false;}
         await api.saveJob({revision:String(Date.now())+":"+Math.random().toString(36).slice(2),scope:syncOwnerScope(profile),token,entries,payments,bglIds});
         if(backgroundSuspended)return false;
@@ -2795,9 +2803,18 @@ async function handleAgentEntrySubmit(e) {
           const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
           const entry = entries.find(row => String(row.id) === String(item.id));
           if (!entry || entry.type !== "bgl" || !staffOwnsPendingRecord(entry,uploadProfile)) continue;
-          if(normalizeKey(entry.bankName||entry.bank)!==normalizeKey(uploadProfile.bankName||uploadProfile.bank)||normalizeKey(entry.branchName||entry.branch).replace(/\s+branch$/i,"")!==normalizeKey(uploadProfile.branchName||uploadProfile.branch).replace(/\s+branch$/i,""))continue;
+          if(!bglUploadScopeMatches(entry,uploadProfile)){
+            // Do not silently skip and do not permit cross-branch upload.
+            if(item.lastError!=="BGL bank or branch does not match this Staff account.")await putBglQueueItem({...item,lastError:"BGL bank or branch does not match this Staff account."});
+            continue;
+          }
           // Ensure the entry and its bank/branch scope have reached Supabase before photo upload.
-          if (!readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String).includes(String(item.id))) continue;
+          if (!readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String).includes(String(item.id))) {
+            // If a background result/reload did not acknowledge the ID, repair
+            // the idempotent Entry sync before trying its stored photo again.
+            if(!activeSyncTask&&!cloudAutoSyncInFlight)queueCloudAutoSync(300);
+            continue;
+          }
           // Keep the IndexedDB photo Blob until the server confirms Drive + DB.
           // Raw binary avoids iOS/Supabase multipart boundary mismatches.
           const response = await fetch(SUPABASE_API_URL, {
@@ -2828,7 +2845,9 @@ async function handleAgentEntrySubmit(e) {
           await deleteBglQueueItem(item.id);
           recordConfirmedStaffSync(uploadProfile);
           try{rememberCurrentBglIds(await getBglQueueItems());}catch{}
-          showToast("BGL slip uploaded securely to Google Drive.");
+          const telegramStatus=String(result.telegramStatus||"not_verified");
+          // Keep the distinction between a Drive receipt and a Telegram receipt.
+          showToast(telegramStatus==="sent"?"BGL slip uploaded · Telegram confirmed.":"BGL slip uploaded to Drive · Telegram not confirmed.");
         } catch (error) {
           console.warn("BGL upload remains queued:", error);
           try{await putBglQueueItem({...item,lastError:safeSyncReason(error),lastAttemptAt:new Date().toISOString()});}catch{}

@@ -31,6 +31,8 @@ assert.equal(identifyBglMime(new Uint8Array(await photo.arrayBuffer()))[0],"imag
 assert.throws(()=>identifyBglMime(new Uint8Array([1,2,3,4])),BglUploadError);
 assert.throws(()=>validateBglRow(initial,{...user,id:"other",mobileNumber:"9000000001"},"bgl-test"),e=>e.status===403);
 assert.throws(()=>validateBglRow(initial,{...user,branchName:"BAZAR"},"bgl-test"),e=>e.status===403);
+assert.equal(validateBglRow({...initial,bank_name:"UBI",branch_name:"SURI Branch"},user,"bgl-test").id,"bgl-test");
+assert.throws(()=>validateBglRow({...initial,bank_name:"Union Bank"},user,"bgl-test"),e=>e.status===403);
 assert.throws(()=>validateBglRow({...initial,created_at:"2026-12-27T23:59:59Z"},user,"bgl-test"),e=>e.status===409);
 assert.throws(()=>validateBglRow(null,user,"bgl-test"),e=>e.status===409);
 assert.throws(()=>validateBglRow({...initial,payload_json:{...initial.payload_json,type:"bank"}},user,"bgl-test"),e=>e.status===409);
@@ -96,24 +98,24 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
   return new Response(JSON.stringify({ok:true,result:{message_id:123}}),{status:200});
  }};
  const deliveries=await Promise.all([deliverVerifiedBglSlip(base),deliverVerifiedBglSlip(base)]);
- assert.equal(requests.join(","),"sendPhoto");
+ assert.equal(requests.join(","),"sendDocument");
  assert.deepEqual(deliveries.map(x=>x.status).sort(),["already_claimed","sent"]);
  assert.equal(saved[0].messageId,123);
  claimed=false;requests.length=0;
  const fallback=await deliverVerifiedBglSlip({...base,fetcher:async(url,opts)=>{
  const method=url.split("/").at(-1);requests.push(method);
- if(method==="sendPhoto")return new Response(JSON.stringify({ok:false,error_code:400}),{status:400});
- assert.ok(opts.body.get("document"));return new Response(JSON.stringify({ok:true,result:{message_id:124}}),{status:200});
+ if(method==="sendDocument")return new Response(JSON.stringify({ok:false,error_code:400}),{status:400});
+ assert.ok(opts.body.get("photo"));return new Response(JSON.stringify({ok:true,result:{message_id:124}}),{status:200});
  }});
- assert.equal(fallback.status,"sent");assert.equal(requests.join(","),"sendPhoto,sendDocument");
+ assert.equal(fallback.status,"sent");assert.equal(requests.join(","),"sendDocument,sendPhoto");
  claimed=false;requests.length=0;
  const pdf=await deliverVerifiedBglSlip({...base,mime:"application/pdf",name:"fixture.pdf"});
  assert.equal(pdf.method,"sendDocument");
  claimed=false;let attempts=0;
  const unclear=await deliverVerifiedBglSlip({...base,fetcher:async()=>{attempts++;throw Error("timeout");}});
- assert.equal(unclear.status,"unknown");assert.equal(attempts,1);
+ assert.equal(unclear.status,"unknown");assert.equal(unclear.reason,"telegram_transport_error");assert.equal(attempts,1);
  assert.equal((await deliverVerifiedBglSlip(base)).status,"already_claimed");
- console.log("BGL Telegram: real multipart photo/caption, PDF attachment, explicit rejection document fallback, concurrent claim and ambiguous-delivery deduplication verified; no real Telegram requests.");
+ console.log("BGL Telegram: original multipart image/document caption, PDF attachment, explicit rejection photo fallback, concurrent claim and ambiguous-delivery deduplication verified; no real Telegram requests.");
 
  // Durable outbox retry and private Drive read, using synthetic fixture only.
  let outNow=Date.parse("2026-12-29T13:00:00Z"),seqOut=0,sendCalls=0,loadCalls=0;

@@ -4,7 +4,7 @@
 export const BGL_UPLOAD_START="2026-12-28T10:04:48.000Z";
 const LIMIT=5*1024*1024, FOLDER="application/vnd.google-apps.folder";
 const clean=v=>String(v??"").trim(), norm=v=>clean(v).replace(/\s+/g," ").toLowerCase();
-const bank=v=>norm(v).replace(/[^a-z0-9]+/g,"").replace(/^the/,"");
+const bank=v=>{const n=norm(v).replace(/[^a-z0-9]+/g,"").replace(/^the/,"");return n==="ubi"?"unionbankofindia":n;};
 const branch=v=>norm(v).replace(/[._-]+/g," ").replace(/\s+branch$/i,"").trim();
 const phone=v=>/^\+?(?:91)?\d{10}$/.test(clean(v).replace(/[\s()-]/g,""))?clean(v).replace(/\D/g,"").slice(-10):"";
 const digest=async bytes=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(n=>n.toString(16).padStart(2,"0")).join("");

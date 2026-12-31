@@ -22,24 +22,26 @@ export async function deliverVerifiedBglSlip({env,fetcher=fetch,claim,finish,byt
   form.append(field,new Blob([bytes],{type:mime}),filename);
   let response,data;
   try{
-   response=await fetcher("https://api.telegram.org/bot"+bot+"/"+method,{method:"POST",body:form,signal:AbortSignal.timeout(30000)});
-   data=await response.json();
-  }catch{return {status:"unknown",method};}
+   response=await fetcher("https://api.telegram.org/bot"+bot+"/"+method,{method:"POST",body:form,signal:AbortSignal.timeout(45000)});
+  }catch(error){return {status:"unknown",method,reason:["TimeoutError","AbortError"].includes(error?.name)?"telegram_timeout":"telegram_transport_error"};}
+  try{data=await response.json();}catch{return {status:"unknown",method,code:Number(response.status)||0,reason:"telegram_non_json_response"};}
   if(response.ok&&data?.ok===true&&Number.isSafeInteger(data.result?.message_id))return {status:"sent",method,messageId:data.result.message_id};
   // Only an explicit rejection confirms no message was sent. A timeout or
   // ambiguous server response is not retried, to avoid duplicate notices.
   if(data?.ok===false&&response.status>=400&&response.status<500)
-   return {status:"rejected",method,code:response.status,retryAfter:Number(data.parameters?.retry_after)||0};
-  return {status:"unknown",method};
+   return {status:"rejected",method,code:response.status,reason:"telegram_explicit_rejection",retryAfter:Number(data.parameters?.retry_after)||0};
+  return {status:"unknown",method,code:Number(response.status)||0,reason:response.ok?"telegram_receipt_missing":"telegram_unconfirmed_http"};
  }
- let method=["image/jpeg","image/png"].includes(mime)?"sendPhoto":"sendDocument";
+ // The same original image or PDF and caption are sent for every Staff.
+ // Document transport preserves original bytes and skips Telegram photo processing.
+ let method="sendDocument";
  let delivery=await attempt(method);
  if(delivery.status==="rejected"&&delivery.code===429&&delivery.retryAfter>0&&delivery.retryAfter<=5){
   await pause(delivery.retryAfter*1000);delivery=await attempt(method);
  }
- // Telegram may reject a very wide/narrow image. An explicit 400 means
- // no photo was delivered, so attaching the original document is safe.
- if(delivery.status==="rejected"&&delivery.code===400&&method==="sendPhoto")delivery=await attempt("sendDocument");
+ // If Telegram explicitly rejects a document, JPEG/PNG may use photo transport.
+ // Never try a second media request after an ambiguous response.
+ if(delivery.status==="rejected"&&delivery.code===400&&["image/jpeg","image/png"].includes(mime))delivery=await attempt("sendPhoto");
  await finish(delivery);
  return delivery;
 }

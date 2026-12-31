@@ -219,7 +219,7 @@ async function sheetAccess(checkTimeout=0){
  }
  return async(path:string,body?:any)=>{const response=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+id+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(checkTimeout||120000)});if(!response.ok)throw new Error("Google Sheets request failed: "+response.status);return await response.json();};
 }
-async function exportSheetCollection(db:any,collection:string){
+async function writeSheetCollection(db:any,collection:string){
  const title=SHEET_TABS[collection];if(!title)throw new Error("Invalid collection.");
  const call=await sheetAccess();const meta=await call("?fields=sheets(properties(sheetId,title,gridProperties))");
  const rows:any[]=[["Record ID",...SHEET_FIELDS]];let last="";
@@ -236,9 +236,65 @@ async function exportSheetCollection(db:any,collection:string){
  const count=Math.max(prop.gridProperties.rowCount,rows.length),cols=Math.max(prop.gridProperties.columnCount,SHEET_FIELDS.length+1);
  if(count!==prop.gridProperties.rowCount||cols!==prop.gridProperties.columnCount)requests.push({updateSheetProperties:{properties:{sheetId:prop.sheetId,gridProperties:{rowCount:count,columnCount:cols}},fields:"gridProperties(rowCount,columnCount)"}});
  requests.push({updateCells:{range:{sheetId:prop.sheetId,startRowIndex:0,endRowIndex:count,startColumnIndex:0,endColumnIndex:SHEET_FIELDS.length+1},rows:rows.map(row=>({values:row.map((v:any)=>({userEnteredValue:typeof v==="number"?{numberValue:v}:typeof v==="boolean"?{boolValue:v}:{stringValue:String(v??"")}}))})),fields:"userEnteredValue"}});
- await call(":batchUpdate",{requests});return {collection,title,exported:rows.length-1};
+ await call(":batchUpdate",{requests});
+ // Write success is not proof of delivery: independently re-read the ID column.
+ const idRange=encodeURIComponent("'"+title.replaceAll("'","''")+"'!A:A");
+ const checked=await call("/values/"+idRange+"?majorDimension=ROWS");
+ const expected=rows.map(row=>String(row[0])),actual=(checked.values||[]).map((row:any)=>String(row?.[0]??""));
+ if(actual.length!==expected.length||actual.some((id:string,i:number)=>id!==expected[i]))throw Error("Google Sheet ID verification failed.");
+ return {collection,title,exported:rows.length-1,verified:true,verifiedAt:new Date().toISOString()};
 }
 
+
+// Manual and automatic MASTER ENTRIES backups must not race or replace a
+// newer snapshot with an older one. Use a short durable lease; never clear.
+async function exportSheetCollection(db:any,collection:string){
+ if(collection!=="entries")return await writeSheetCollection(db,collection);
+ const key="sheet.entries.export.lock",now=Date.now();
+ const read=async()=>{const {data,error}=await db.from("app_meta").select(bglTelegramFields).eq("meta_key",key).maybeSingle();if(error)throw error;return data;};
+ let row=await read();if(!row){const inserted=await db.from("app_meta").insert({meta_key:key,meta_value:{status:"idle",nextAt:""},updated_at:new Date(now).toISOString()});if(inserted.error&&inserted.error.code!=="23505")throw inserted.error;row=await read();}
+ if(!row||row.meta_value?.status==="running"&&Date.parse(row.meta_value.nextAt||"")>now)throw Error("Google Sheet backup already running.");
+ const claim=await casBglTelegramJob(db,row,{status:"running",nextAt:new Date(now+5*60000).toISOString()});
+ if(!claim)throw Error("Google Sheet backup already running.");
+ try{return await writeSheetCollection(db,collection);}
+ finally{try{await casBglTelegramJob(db,claim,{status:"idle",nextAt:""});}catch{console.warn("Sheet backup lease will expire automatically");}}
+}
+
+// Daily entry backup: no Staff request waits for Sheets, and all Staff share
+// one durable daily claim. If every app is closed at 23:00, the next ordinary
+// authenticated request catches up. A failure stays pending, never "success".
+const SHEET_ENTRY_BACKUP_START="2026-12-31";
+function dueSheetBackupDay(now=Date.now()){
+ const ist=new Date(now+330*60000);
+ if(ist.getUTCHours()<23)ist.setUTCDate(ist.getUTCDate()-1);
+ return ist.toISOString().slice(0,10);
+}
+let lastSheetBackupCheck=0;
+async function runDailySheetEntryBackup(db:any,now=Date.now()){
+ const day=dueSheetBackupDay(now);if(day<SHEET_ENTRY_BACKUP_START)return;
+ const key="sheet.entries.daily."+day;
+ const read=async()=>{const {data,error}=await db.from("app_meta").select(bglTelegramFields).eq("meta_key",key).maybeSingle();if(error)throw error;return data;};
+ let row=await read();
+ if(!row){const created=await db.from("app_meta").insert({meta_key:key,meta_value:{status:"pending",day,attempts:0,nextAt:new Date(now).toISOString()},updated_at:new Date(now).toISOString()});if(created.error&&created.error.code!=="23505")throw created.error;row=await read();}
+ const job=row?.meta_value;
+ if(!job||job.status==="verified"||Date.parse(job.nextAt||"")>now)return;
+ if(job.status!=="pending"&&job.status!=="running")return;
+ const claimed=await casBglTelegramJob(db,row,{...job,status:"running",attempts:Number(job.attempts||0)+1,nextAt:new Date(now+20*60000).toISOString()});
+ if(!claimed)return;
+ try{
+  const receipt=await exportSheetCollection(db,"entries");
+  if(!receipt.verified)throw Error("Google Sheet ID verification failed.");
+  await casBglTelegramJob(db,claimed,{...claimed.meta_value,status:"verified",entries:receipt.exported,verifiedAt:receipt.verifiedAt,nextAt:""});
+ }catch(error){
+  const status=String((error as any)?.message||"").match(/HTTP (\d{3})|failed: (\d{3})/i),reason=status?"HTTP "+(status[1]||status[2]):"BACKUP_OR_VERIFICATION_FAILED";
+  await casBglTelegramJob(db,claimed,{...claimed.meta_value,status:"pending",lastError:reason,nextAt:new Date(Date.now()+15*60000).toISOString()});
+  console.warn("Daily Sheet Entry backup pending",{reason});
+ }
+}
+async function scheduleSheetEntryBackup(db:any){
+ if(typeof (globalThis as any).EdgeRuntime?.waitUntil!=="function"||Date.now()-lastSheetBackupCheck<60000||dueSheetBackupDay()<SHEET_ENTRY_BACKUP_START)return;
+ lastSheetBackupCheck=Date.now();await backgroundNotification(()=>runDailySheetEntryBackup(db));
+}
 
 async function readBglMultipart(req:Request){
   const limit=6*1024*1024;
@@ -649,6 +705,7 @@ async function main(req:Request){
     }
     if(action==="dataRevision"){
       await scheduleBglTelegramDrain(db);
+      await scheduleSheetEntryBackup(db);
       const {data,error}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
       if(error)return json({success:false,message:"Data revision check unavailable. Keeping saved data."},503);
       return json({success:true,revision:String(data?.id||0)});
@@ -976,7 +1033,13 @@ async function main(req:Request){
     if(action==="staffBglDriveUpload"){
       if((!multipart&&!rawBgl)||req.method!=="POST")return json({success:false,message:"BGL upload requires authenticated binary POST."},400);
       if(admin||user.role!=="STAFF")return json({success:false,message:"Staff BGL upload access required."},403);
-      let stage=rawBgl?"BINARY_READ":"FORM_PARSE";
+      let stage=rawBgl?"BINARY_READ":"FORM_PARSE",authorizedUpload=false,uploadId="";
+      const saveUploadState=async(status:string,phase:string,code:string,httpStatus:number)=>{
+        if(!authorizedUpload||!uploadId)return;
+        try{const key="bgl.upload.state."+await sha(uploadId);
+          const {error}=await db.from("app_meta").upsert({meta_key:key,meta_value:{recordId:uploadId,status,phase,code,httpStatus},updated_at:new Date().toISOString()},{onConflict:"meta_key"});if(error)console.warn("BGL upload state unavailable");
+        }catch{console.warn("BGL upload state unavailable");}
+      };
       try{
         const length=Number(req.headers.get("content-length")||0);
         if(length>6*1024*1024)return json({success:false,message:"BGL file exceeds 5 MB."},413);
@@ -984,7 +1047,7 @@ async function main(req:Request){
         // runtime FormData temporary-file handling. Never persist raw bytes.
         const form=rawBgl?await readStaffBglRaw(req):await readBglMultipart(req);
         if(form.action!=="staffBglDriveUpload")return json({success:false,message:"Invalid BGL upload request."},400);
-        const id=form.entryId;
+        const id=form.entryId;uploadId=id;
         const file=form.file;
         const readRow=async (id:string)=>{
           stage="DATABASE_READ";
@@ -1011,7 +1074,7 @@ async function main(req:Request){
         };
         const drive=makeBglDrive({env:(name:string)=>Deno.env.get(name)||"",rootId:"1oJZgxbY3buDXelbA2FlMMQHzcN50uFgI"});
         let receipt:any=null;
-        const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage:(phase:string)=>{stage=phase;},onVerifiedReceipt:(confirmed:any)=>{receipt=confirmed;}});
+        const result=await uploadStaffBgl({id,file,user,readRow,reserve,commitMetadata,drive,onStage:(phase:string)=>{stage=phase;if(phase==="READ_PHOTO")authorizedUpload=true;},onVerifiedReceipt:(confirmed:any)=>{receipt=confirmed;}});
         // Drive and DB are committed. Persist a unique delivery intent and
         // attempt Telegram while the originating server request is alive.
         // Do NOT re-read or re-authorize the slip based on a different staff
@@ -1023,12 +1086,18 @@ async function main(req:Request){
           const job=await ensureBglTelegramJob(db,id,result.fileId,receipt);
           telegramStatus=await confirmNewBglDelivery(()=>runBglTelegramJob(db,job,receipt));
         }catch{console.warn("BGL Telegram enqueue/delivery paused; recent receipt reconciliation will retry");}
+        await saveUploadState("drive_confirmed","METADATA_COMMITTED","OK",200);
         return json({success:true,...result,telegramStatus});
       }catch(error){
-        if(error instanceof BglUploadError)return json({success:false,message:error.message,pendingRetained:true},error.status);
+        if(error instanceof BglUploadError){
+          await saveUploadState("pending",stage,"BGL_UPLOAD_ERROR",error.status);
+          console.warn("BGL upload rejected",{phase:stage,status:error.status});
+          return json({success:false,message:error.message,pendingRetained:true},error.status);
+        }
         const code=String((error as any)?.code||"");
         const safeCode=/^[A-Z0-9]{5,12}$/.test(code)?code:"UNEXPECTED";
         // A stable phase (never an ID, filename, access token or photo) helps locate unexpected failures.
+        await saveUploadState("pending",stage,safeCode,502);
         console.warn("BGL upload request failed", {phase:stage,code:safeCode,kind:error instanceof Error?error.name:"DatabaseOrServiceError"});
         return json({success:false,message:"BGL upload stopped at "+stage+" ("+safeCode+"). Photo stays on this device.",pendingRetained:true},502);
       }
@@ -1057,6 +1126,7 @@ async function main(req:Request){
           const {error:auditError}=await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"STAFF",action:"STAFF_DATA_SYNC",details_json:totals});
           if(auditError)throw auditError;
           await scheduleBglTelegramDrain(db);
+          await scheduleSheetEntryBackup(db);
           return json({success:true,totals});
         }catch(error){
           if(error instanceof StaffSyncError||error instanceof SecurityActionError)return json({success:false,message:error.message,pendingRetained:true},error.status);

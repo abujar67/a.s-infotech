@@ -56,7 +56,7 @@ for (const [name, source] of [["index.html", html], ["staff.html", staff]]) {
   check(!source.includes('class="desk-period-tabs"'), name + ": Desk period buttons still present");
   check(!ids.has("legacyDashboardData"), name + ": retired hidden dashboard still present");
   check(!ids.has("adminPanelModal"), name + ": retired admin modal still present");
-  check(source.includes("V2.2.80"), name + ": release not updated");
+  check(source.includes("V2.2.81"), name + ": release not updated");
 }
 for(const group of ["agentWorkChips","bankWorkChips"]){
  const part=html.match(new RegExp('<div class="chips-group" id="'+group+'">([\\s\\S]*?)<\\/div>'))?.[1]||"";
@@ -101,10 +101,10 @@ for (const path of ["www/style.css","www/crystal.css","www/deep-crystal.css",
   }
   check(depth === 0, path + " has unmatched braces");
 }
-check(sw.includes("v2.2.80-auto-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
+check(sw.includes("v2.2.81-auto-update") && !sw.includes("2.1.0"), "Service Worker cache version mismatch");
 for (const asset of ["style.css","crystal.css","deep-crystal.css","mobile-login-nav.css",
                      "ui-refresh.css","script.js","entry-scroll-fit.js"]) {
-  check(sw.includes(asset + "?v=" + {"style.css":"2.2.80","ui-refresh.css":"2.2.80","crystal.css":"2.2.80","deep-crystal.css":"2.2.80","mobile-login-nav.css":"2.2.80","entry-scroll-fit.js":"2.2.80","script.js":"2.2.80"}[asset]), "Service Worker missing versioned asset: " + asset);
+  check(sw.includes(asset + "?v=" + {"style.css":"2.2.81","ui-refresh.css":"2.2.81","crystal.css":"2.2.81","deep-crystal.css":"2.2.81","mobile-login-nav.css":"2.2.81","entry-scroll-fit.js":"2.2.81","script.js":"2.2.81"}[asset]), "Service Worker missing versioned asset: " + asset);
 }
 check(sw.includes("event.request.mode === 'navigate'"), "Offline shell route removed");
 check(js.includes("CLOUD_SYNC_PENDING_KEY") && js.includes("cloudRetryDelay(error)"), "Retry policy missing");
@@ -348,7 +348,7 @@ check(js.includes('"X-BGL-Upload": "1"')&&js.includes("body: item.file")&&js.inc
 // UI; app identity and offline storage are not changed when refreshing.
 check(rawHtml===rawStaff && html===staff,"Staff shortcut root and staff.html diverged");
 for (const [asset,body] of [["staff-legacy-layout.css",layoutCss],["staff-report-ui.js",reportUiJs],["staff-settings-ui.js",settingsUiJs]]) {
- check(body.length>1000 && rawHtml.includes(asset+"?v=2.2.80") && sw.includes(asset+"?v=2.2.80"), "Extracted app asset missing or not cached: "+asset);
+ check(body.length>1000 && rawHtml.includes(asset+"?v=2.2.81") && sw.includes(asset+"?v=2.2.81"), "Extracted app asset missing or not cached: "+asset);
 }
 const manifest=JSON.parse(read("www/manifest.json"));
 check(manifest.start_url==="./index.html"&&manifest.scope==="./"&&manifest.display==="standalone","Installed app identity changed");
@@ -556,7 +556,7 @@ window.addEventListener("load",()=>{
     }
 
 // Real compact Settings panel + DB Health content in short mobile viewports.
-    const settingsScreenCheck='<script>window.addEventListener("load",()=>{const main=document.getElementById("mainApp"),panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail"),bad=[];const profiles=[[["App update","CURRENT"],["App version","2.2.80"],["API response","4511 MS"],["Database","READ OK"],["DB permission","META READ OK"],["Local data","0.18 MB"],["App storage","6.39 MB"],["Page load","1.74 S"],["API errors","0/20"],["App status","CHECK PASSED"]],[["Internet","ONLINE"],["Supabase","API REACHABLE"],["Google Drive","CONFIGURED · NOT VERIFIED",1],["Telegram","CONFIGURED · NOT VERIFIED",1],["Google Sheets","ADMIN ONLY · CONFIGURED",1],["Background Sync","SUPPORTED",1]],[["Name","D.P REX"],["Role","STAFF"],["Bank","UNION BANK OF INDIA",1],["Branch","SURI"],["Mobile","0000000000"],["Staff ID","FB5522BB-FB90-453F-8C4F-43E6A2436D46",1]]];for(const [width,height] of [[280,568],[320,640],[360,720],[390,844]]){const available=height-125;main.style.setProperty("width",width+"px","important");main.style.setProperty("height",available+"px","important");panel.style.setProperty("height",available+"px","important");panel.style.setProperty("max-height",available+"px","important");panel.style.setProperty("--settings-tile-height",Math.max(30,Math.min(44,Math.floor((available-300)/4)))+"px");for(const rows of profiles){detail.replaceChildren();const heading=document.createElement("h3");heading.className="ci-title";heading.textContent="◆ DB & APP HEALTH";const grid=document.createElement("div");grid.className="ci-grid";for(const [key,value,wide] of rows){const cell=document.createElement("div");cell.className="ci-cell"+(wide?" ci-wide":"");const small=document.createElement("small"),strong=document.createElement("strong");small.textContent=key;strong.textContent=value;cell.append(small,strong);grid.append(cell);}const note=document.createElement("p");note.className="ci-note";note.textContent="Read-only DB check; writes not tested. Local data excludes IndexedDB/cache; App storage is estimated.";const button=document.createElement("button");button.className="ci-action";button.textContent="RUN HEALTH CHECK";detail.append(heading,grid,note,button);if(detail.scrollHeight>detail.clientHeight+1||panel.scrollHeight>panel.clientHeight+1||getComputedStyle(main).overflowY!=="hidden"||button.getBoundingClientRect().bottom>detail.getBoundingClientRect().bottom+1)bad.push([width,height,rows.length,detail.clientHeight,detail.scrollHeight,panel.clientHeight,panel.scrollHeight]);}}document.querySelector("#result").textContent=bad.length?JSON.stringify(bad):"PASS";});<\/script>';
+    const settingsScreenCheck='<script>window.addEventListener("load",()=>{const main=document.getElementById("mainApp"),panel=document.getElementById("staffSettingsPanel"),detail=document.getElementById("staffSettingsDetail"),bad=[];const profiles=[[["App update","CURRENT"],["App version","2.2.81"],["API response","4511 MS"],["Database","READ OK"],["DB permission","META READ OK"],["Local data","0.18 MB"],["App storage","6.39 MB"],["Page load","1.74 S"],["API errors","0/20"],["App status","CHECK PASSED"]],[["Internet","ONLINE"],["Supabase","API REACHABLE"],["Google Drive","CONFIGURED · NOT VERIFIED",1],["Telegram","CONFIGURED · NOT VERIFIED",1],["Google Sheets","ADMIN ONLY · CONFIGURED",1],["Background Sync","SUPPORTED",1]],[["Name","D.P REX"],["Role","STAFF"],["Bank","UNION BANK OF INDIA",1],["Branch","SURI"],["Mobile","0000000000"],["Staff ID","FB5522BB-FB90-453F-8C4F-43E6A2436D46",1]]];for(const [width,height] of [[280,568],[320,640],[360,720],[390,844]]){const available=height-125;main.style.setProperty("width",width+"px","important");main.style.setProperty("height",available+"px","important");panel.style.setProperty("height",available+"px","important");panel.style.setProperty("max-height",available+"px","important");panel.style.setProperty("--settings-tile-height",Math.max(30,Math.min(44,Math.floor((available-300)/4)))+"px");for(const rows of profiles){detail.replaceChildren();const heading=document.createElement("h3");heading.className="ci-title";heading.textContent="◆ DB & APP HEALTH";const grid=document.createElement("div");grid.className="ci-grid";for(const [key,value,wide] of rows){const cell=document.createElement("div");cell.className="ci-cell"+(wide?" ci-wide":"");const small=document.createElement("small"),strong=document.createElement("strong");small.textContent=key;strong.textContent=value;cell.append(small,strong);grid.append(cell);}const note=document.createElement("p");note.className="ci-note";note.textContent="Read-only DB check; writes not tested. Local data excludes IndexedDB/cache; App storage is estimated.";const button=document.createElement("button");button.className="ci-action";button.textContent="RUN HEALTH CHECK";detail.append(heading,grid,note,button);if(detail.scrollHeight>detail.clientHeight+1||panel.scrollHeight>panel.clientHeight+1||getComputedStyle(main).overflowY!=="hidden"||button.getBoundingClientRect().bottom>detail.getBoundingClientRect().bottom+1)bad.push([width,height,rows.length,detail.clientHeight,detail.scrollHeight,panel.clientHeight,panel.scrollHeight]);}}document.querySelector("#result").textContent=bad.length?JSON.stringify(bad):"PASS";});<\/script>';
     const compactSettingsFixture='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+links+inline+'</head><body data-as-app-mode="staff"><main id="mainApp" style="display:flex;flex-direction:column">'+settingsMarkup+'</main><pre id="result">PENDING</pre>'+settingsScreenCheck+'</body></html>';
     const compactSettingsFile=path.join(tmp,"settings-fit.html");fs.writeFileSync(compactSettingsFile,compactSettingsFixture);
     const compactSettingsBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--window-size=800,900","--user-data-dir="+path.join(tmp,"settings-fit-profile"),"--dump-dom",pathToFileURL(compactSettingsFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
@@ -596,8 +596,8 @@ window.addEventListener("load",()=>{
 
 // Open the actual Staff shell as a returning old installation. Network lookup
 // is mocked to the current release; no production session/data is accessed.
-    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.80"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
-    const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const container=document.querySelector(".app-container");document.body.setAttribute("data-update-gate",!document.documentElement.classList.contains("as-update-lock")&&!document.getElementById("mandatoryUpdateGate")&&!container.inert&&localStorage.getItem("as_staff_update_accepted_v1")==="2.2.80"?"PASS":"FAIL");},100));<\/script>';
+    const legacyGateHead='<script>localStorage.setItem("as_staff_cache_reset_v3","done");const realFetch=window.fetch;window.fetch=(url,opts)=>String(url).includes("app-version.json")?Promise.resolve(new Response(JSON.stringify({version:"2.2.81"}),{status:200,headers:{"Content-Type":"application/json"}})):realFetch(url,opts);<\/script>';
+    const legacyGateCheck='<script>window.addEventListener("load",()=>setTimeout(()=>{const container=document.querySelector(".app-container");document.body.setAttribute("data-update-gate",!document.documentElement.classList.contains("as-update-lock")&&!document.getElementById("mandatoryUpdateGate")&&!container.inert&&localStorage.getItem("as_staff_update_accepted_v1")==="2.2.81"?"PASS":"FAIL");},100));<\/script>';
     const legacyGateFile=path.join(tmp,"legacy-update.html");fs.writeFileSync(legacyGateFile,html.replace("<head>","<head>"+startupHead+legacyGateHead).replace("</body>",legacyGateCheck+"</body>"));
     const legacyGateBrowser=spawnSync(colorBrowser,["--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--allow-file-access-from-files","--virtual-time-budget=1500","--user-data-dir="+path.join(tmp,"legacy-gate-profile"),"--dump-dom",pathToFileURL(legacyGateFile).href],{encoding:"utf8",timeout:30000,maxBuffer:4*1024*1024});
     check(legacyGateBrowser.status===0&&legacyGateBrowser.stdout.includes('data-update-gate="PASS"'),"Non-blocking auto update browser fixture: "+(legacyGateBrowser.stdout.match(/data-update-gate="[^"]+"/)||[])[0]+" "+String(legacyGateBrowser.error||""));
@@ -739,22 +739,22 @@ check(!js.includes("__asAdminCloudSyncCaptureBound")&&!js.includes("adminSyncDas
 
 // Auto-update state machine with a deterministic idle clock and no real network.
 function gateFixture(seed={},online=false,shellRequested=''){
- const values=new Map(Object.entries(seed)),loads=[],listeners={},clock={now:100000},net={version:"2.2.81",shell:"2.2.81",ready:true,needsSync:false,onShell:null};
+ const values=new Map(Object.entries(seed)),loads=[],listeners={},clock={now:100000},net={version:"2.2.82",shell:"2.2.82",ready:true,needsSync:false,onShell:null};
  const w={addEventListener:(name,fn)=>listeners[name]=fn,asAutoUpdateReady:()=>net.ready,asUpdateSafety:async()=>({needsSync:net.needsSync,authenticated:true})};
  const env={window:w,navigator:{onLine:online},localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)},document:{hidden:false,currentScript:shellRequested?{src:"https://fixture.example/update-gate.js?v="+shellRequested}:undefined,addEventListener:(name,fn)=>listeners[name]=fn},location:{href:"https://fixture.example/staff",replace:url=>loads.push(url)},URL,AbortController,setTimeout,clearTimeout,setInterval,Date:{now:()=>clock.now},fetch:async url=>({ok:true,json:async()=>({version:net.version}),text:async()=>{net.onShell?.();return '<script src="update-gate.js?v='+net.shell+'"><'+'/script>';}})};
  vm.runInNewContext(gate,env);return {w,values,loads,env,clock,net,listeners};
 }
 const freshGate=gateFixture();const policy=freshGate.w.asMandatoryUpdate.policy;
-check(!policy("2.2.80","","","").locked,"Fresh installation wrongly blocked");
-check(!policy("2.2.80","2.2.18","","").locked&&policy("2.2.80","2.2.18","","").accepted==="2.2.80","Already-loaded newer shell not automatically accepted");
-check(policy("2.2.80","2.2.18","2.2.80","2.2.80").completed,"Verified loaded update not acknowledged");
-check(!policy("2.2.18","2.2.17","2.2.80","2.2.80").locked&&policy("2.2.18","2.2.17","2.2.80","2.2.80").required==="2.2.80","Stale shell erased known update");
-check(policy("2.2.80","2.2.81","","").required==="2.2.81","Downgrade target lost");
+check(!policy("2.2.81","","","").locked,"Fresh installation wrongly blocked");
+check(!policy("2.2.81","2.2.18","","").locked&&policy("2.2.81","2.2.18","","").accepted==="2.2.81","Already-loaded newer shell not automatically accepted");
+check(policy("2.2.81","2.2.18","2.2.81","2.2.81").completed,"Verified loaded update not acknowledged");
+check(!policy("2.2.18","2.2.17","2.2.81","2.2.81").locked&&policy("2.2.18","2.2.17","2.2.81","2.2.81").required==="2.2.81","Stale shell erased known update");
+check(policy("2.2.81","2.2.82","","").required==="2.2.82","Downgrade target lost");
 const existingGate=gateFixture({as_login_cache_profile_v1:"{}",as_entries:"[]"},false);
-check(!existingGate.w.asMandatoryUpdate.blocksPages()&&existingGate.values.get("as_staff_update_accepted_v1")==="2.2.80","Legacy shortcut wrongly blocked");
+check(!existingGate.w.asMandatoryUpdate.blocksPages()&&existingGate.values.get("as_staff_update_accepted_v1")==="2.2.81","Legacy shortcut wrongly blocked");
 const oldLock=gateFixture({as_staff_update_accepted_v1:"2.2.41",as_staff_update_required_v1:"2.2.41",as_staff_update_requested_v1:"",as_entries:"saved records",as_payments:"saved payments"},false);
 check(!oldLock.w.asMandatoryUpdate.blocksPages()&&!oldLock.values.has("as_staff_update_required_v1")&&oldLock.values.get("as_entries")==="saved records"&&oldLock.values.get("as_payments")==="saved payments","Legacy equal-version lock survives upgrade or saved work changed");
-check(sw.includes('const SHELL_VERSION = "2.2.80"')&&sw.includes("Staff shell version mismatch")&&sw.includes("Staff updater version mismatch")&&!sw.includes("ignoreSearch: true"),"Offline cache can mix release versions");
+check(sw.includes('const SHELL_VERSION = "2.2.81"')&&sw.includes("Staff shell version mismatch")&&sw.includes("Staff updater version mismatch")&&!sw.includes("ignoreSearch: true"),"Offline cache can mix release versions");
 const cacheHeaders=read("www/_headers");
 for(const route of ["/","/index","/index.html","/staff","/staff/","/staff.html","/app-version.json","/sw.js","/update-gate.js"])check(cacheHeaders.includes(route+"\n  Cache-Control: no-store"),"Update cache header missing: "+route);
 check(html.includes("updateViaCache:'none'")&&staff.includes("updateViaCache:'none'"),"Service worker update may use browser cache");
@@ -762,18 +762,18 @@ const resume=gateFixture({},true);resume.clock.now+=13000;resume.listeners.pages
 const automatic=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 automatic.net.needsSync=true;
 await automatic.w.asMandatoryUpdate.check();
-check(automatic.loads.length===0&&automatic.values.get("as_staff_update_required_v1")==="2.2.81","New release interrupted recent activity or was not detected");
+check(automatic.loads.length===0&&automatic.values.get("as_staff_update_required_v1")==="2.2.82","New release interrupted recent activity or was not detected");
 automatic.clock.now+=13000;automatic.net.ready=false;
 await automatic.w.asMandatoryUpdate.tick();
 check(automatic.loads.length===0,"Dirty form or in-flight sync was interrupted");
 automatic.net.ready=true;
 await automatic.w.asMandatoryUpdate.tick();
-check(automatic.loads.length===1&&new URL(automatic.loads[0]).pathname==="/staff"&&automatic.values.get("as_staff_update_requested_v1")==="2.2.81"&&automatic.values.get("as_staff_update_preserve_pending_v1")==="1"&&automatic.values.get("as_cloud_sync_pending")==="1"&&automatic.values.get("as_entries")==="saved records"&&automatic.values.get("as_payments")==="saved payments","Safe idle auto update lost pending work or changed link");
+check(automatic.loads.length===1&&new URL(automatic.loads[0]).pathname==="/staff"&&automatic.values.get("as_staff_update_requested_v1")==="2.2.82"&&automatic.values.get("as_staff_update_preserve_pending_v1")==="1"&&automatic.values.get("as_cloud_sync_pending")==="1"&&automatic.values.get("as_entries")==="saved records"&&automatic.values.get("as_payments")==="saved payments","Safe idle auto update lost pending work or changed link");
 const offline=gateFixture({},false);offline.clock.now+=13000;await offline.w.asMandatoryUpdate.check();
 check(offline.loads.length===0,"Offline app tried to reload");
 offline.env.navigator.onLine=true;await offline.w.asMandatoryUpdate.check();
 check(offline.loads.length===1,"Auto update did not resume online");
-const stale=gateFixture({},true);stale.clock.now+=13000;stale.net.shell="2.2.80";await stale.w.asMandatoryUpdate.check();
+const stale=gateFixture({},true);stale.clock.now+=13000;stale.net.shell="2.2.81";await stale.w.asMandatoryUpdate.check();
 check(stale.loads.length===0,"Auto update reloaded an unverified older shell");
 const activity=gateFixture({},true);activity.clock.now+=13000;activity.net.onShell=()=>activity.listeners.input();await activity.w.asMandatoryUpdate.check();
 check(activity.loads.length===0,"Typing during download did not postpone auto update");
@@ -784,7 +784,7 @@ failedProtection.env.localStorage.setItem=(k,v)=>{if(k==="as_staff_update_preser
 await failedProtection.w.asMandatoryUpdate.check();
 check(failedProtection.loads.length===0&&failedProtection.values.get("as_entries")==="saved","Update reloaded without protecting pending records");
 
-const mixed=gateFixture({as_staff_update_accepted_v1:"2.2.80",as_staff_update_required_v1:"2.2.80",as_entries:"saved",as_payments:"saved payments"},true,"2.2.32");
+const mixed=gateFixture({as_staff_update_accepted_v1:"2.2.81",as_staff_update_required_v1:"2.2.81",as_entries:"saved",as_payments:"saved payments"},true,"2.2.32");
 const rootClasses=new Set(["as-update-lock","as-update-login"]),container={inert:true},main={inert:true};let overlayRemoved=false;
 mixed.env.document.documentElement={classList:{contains:c=>rootClasses.has(c),remove:(...items)=>items.forEach(c=>rootClasses.delete(c))}};
 mixed.env.document.getElementById=id=>id==="mandatoryUpdateGate"&&!overlayRemoved?{remove:()=>{overlayRemoved=true;}}:id==="mainApp"?main:null;
@@ -793,14 +793,14 @@ mixed.listeners.load();
 check(mixed.w.asMandatoryUpdate.current==="2.2.32"&&overlayRemoved&&rootClasses.size===0&&!main.inert&&!container.inert&&!mixed.w.asMandatoryUpdate.blocksPages(),"New updater recognizes old requested shell and removes only obsolete popup");
 mixed.clock.now+=13000;mixed.net.needsSync=true;await mixed.w.asMandatoryUpdate.check();
 check(mixed.loads.length===1&&mixed.values.get("as_entries")==="saved"&&mixed.values.get("as_payments")==="saved payments"&&mixed.values.get("as_staff_update_preserve_pending_v1")==="1","Legacy shell recovers same link with pending records protected");
-const equal=gateFixture({},true);equal.clock.now+=13000;equal.net.version="2.2.80";equal.net.shell="2.2.80";await equal.w.asMandatoryUpdate.request("2.2.80");check(equal.loads.length===0,"Equal-version update must not reload");
-const rolling=gateFixture({},true);rolling.clock.now+=13000;rolling.net.shell="2.2.81";await rolling.w.asMandatoryUpdate.check();check(rolling.loads.length===1&&new URL(rolling.loads[0]).searchParams.get("appv").startsWith("2.2.81-"),"Rapid successive deployment reloads verified newer shell without a stale-target loop");
+const equal=gateFixture({},true);equal.clock.now+=13000;equal.net.version="2.2.81";equal.net.shell="2.2.81";await equal.w.asMandatoryUpdate.request("2.2.81");check(equal.loads.length===0,"Equal-version update must not reload");
+const rolling=gateFixture({},true);rolling.clock.now+=13000;rolling.net.shell="2.2.82";await rolling.w.asMandatoryUpdate.check();check(rolling.loads.length===1&&new URL(rolling.loads[0]).searchParams.get("appv").startsWith("2.2.82-"),"Rapid successive deployment reloads verified newer shell without a stale-target loop");
 const gateRouter=vm.runInNewContext(sw.slice(sw.indexOf("function staffGateVersionAtMost("),sw.indexOf("self.addEventListener('fetch'"))+"\n staffGateVersionAtMost;");
-check(gateRouter("2.2.32","2.2.80")&&gateRouter("2.2.80","2.2.80")&&!gateRouter("2.2.81","2.2.80"),"Service Worker gate routing heals legacy requests and never downgrades a newer request");
+check(gateRouter("2.2.32","2.2.81")&&gateRouter("2.2.81","2.2.81")&&!gateRouter("2.2.82","2.2.81"),"Service Worker gate routing heals legacy requests and never downgrades a newer request");
 
 // Reproduce old HTML with current JS, without running login/migration or storage writes.
 const repairFn=extract("recoverMismatchedStaffShell");
-let repairLoads=[],repairTimers=[],repairWrites=new Map(),repairSession=new Map(),repairDraft=[],repairHtml='<script src="update-gate.js?v=2.2.80"><'+'/script><div id="deskWorkRing"></div><div id="deskAmountRing"></div><div id="deskReportStatement"></div>',repairNow=100000;
+let repairLoads=[],repairTimers=[],repairWrites=new Map(),repairSession=new Map(),repairDraft=[],repairHtml='<script src="update-gate.js?v=2.2.81"><'+'/script><div id="deskWorkRing"></div><div id="deskAmountRing"></div><div id="deskReportStatement"></div>',repairNow=100000;
 const repairRoot={appendChild:()=>{}},repairNodes=new Set(["tabDashboard"]);
 const repairEnv={document:{hidden:false,getElementById:id=>repairNodes.has(id)?repairRoot:null,createElement:()=>({setAttribute(){},style:{}}),querySelectorAll:()=>repairDraft,addEventListener(){}},window:{addEventListener(){}},navigator:{onLine:true},localStorage:{setItem:(k,v)=>repairWrites.set(k,v)},sessionStorage:{getItem:k=>repairSession.get(k),setItem:(k,v)=>repairSession.set(k,v)},Date:{now:()=>repairNow},URL,AbortController,location:{href:"https://fixture.example/staff",replace:v=>repairLoads.push(v)},fetch:async()=>({ok:true,text:async()=>repairHtml}),setTimeout:fn=>{repairTimers.push(fn);return 1;},clearTimeout(){},setInterval(){}};
 const repair=vm.runInNewContext(repairFn+"\nrecoverMismatchedStaffShell;",repairEnv);
@@ -826,7 +826,7 @@ vm.runInNewContext(sw.slice(0,sw.indexOf("/* One-shot browser-managed background
 const simulateNavigation=async response=>{navNetwork=response;navHandler({request:{method:"GET",url:"https://fixture.example/index.html",mode:"navigate"},respondWith:value=>{navResponse=value;}});return await navResponse;};
 const staleResponse=new Response('<script src="update-gate.js?v=2.2.67"><'+'/script><h2>MONTHLY REPORT</h2>');
 check(await simulateNavigation(staleResponse)===cachedShell,"Stale edge HTML escaped current worker fallback");
-const latestResponse=new Response('<script src="update-gate.js?v=2.2.80"><'+'/script><div id="deskWorkRing"></div><div id="deskReportStatement"></div>');
+const latestResponse=new Response('<script src="update-gate.js?v=2.2.81"><'+'/script><div id="deskWorkRing"></div><div id="deskReportStatement"></div>');
 check(await simulateNavigation(latestResponse)===latestResponse,"Verified latest navigation rejected");
 check(await simulateNavigation(null)===cachedShell,"Offline navigation lost verified canonical cached shell");
 // Cloudflare Pages redirects .html to its canonical route. A navigate request
@@ -837,7 +837,7 @@ navRootCache=null;
 const recoveredAlias=await simulateNavigation(null);
 check(recoveredAlias!==redirectedCached&&!recoveredAlias.redirected&&await recoveredAlias.text()==="verified offline current shell","Offline legacy cached redirect must be rewrapped as a valid navigation response");
 navRootCache=cachedShell;
-check(!/deep-crystal\.css\?v=2\.2\.798/.test(sw)&&sw.includes('deep-crystal.css?v=2.2.80"'),"Exact asset version typo must not reappear");
+check(!/deep-crystal\.css\?v=2\.2\.798/.test(sw)&&sw.includes('deep-crystal.css?v=2.2.81"'),"Exact asset version typo must not reappear");
 const uiEnv={document:{hidden:false,querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,activeElement:null},activeSyncTask:null,cloudAutoSyncInFlight:false,bglQueueWorkerRunning:false,cloudSharedRefreshInFlight:false,logoutCheckInFlight:false,paymentSubmitLocked:false,paymentAmountEdited:false,currentBglSlipLoading:false,bglSubmitBusy:false,currentBglSlipFile:null,todayDateKey:()=>"2026-12-28",getAgentStatsMap:()=>({})};
 const uiReady=vm.runInNewContext(extract("autoUpdateUiReady")+"\nautoUpdateUiReady;",uiEnv);
 check(uiReady(),"Idle Staff should permit auto update");
@@ -851,7 +851,7 @@ uiEnv.document.getElementById=id=>id==="tabDue"||id==="tabPayment"?{classList:{c
 check(uiReady(),"A cached hidden PIN form or idle read-only page must not block a safe update");
 uiEnv.document.getElementById=()=>null;uiEnv.document.querySelector=()=>null;
 check(js.includes('localStorage.getItem("as_staff_update_preserve_pending_v1")==="1"')&&js.includes('Photo is saved on this device.')&&js.includes('!result.fileId||!result.url'),"Recovery cache guard or BGL confirmation guard missing");
-check(!html.includes('id="mandatoryUpdateGate"')&&sw.includes("./update-gate.js?v=2.2.80")&&js.includes("window.asAutoUpdateReady=autoUpdateUiReady"),"Non-blocking auto update shell or draft guard missing");
+check(!html.includes('id="mandatoryUpdateGate"')&&sw.includes("./update-gate.js?v=2.2.81")&&js.includes("window.asAutoUpdateReady=autoUpdateUiReady"),"Non-blocking auto update shell or draft guard missing");
 check(js.includes("window.asUpdateSafety=async")&&js.includes('window.dispatchEvent(new Event("as:staff-auth-ready"))'),"Pending data safety and sign-in recovery missing");
 
 
@@ -925,10 +925,10 @@ const mirrorApi={TAG:"fixture-background",saveJob:async job=>mirrorWrites.push(j
 const mirrorEnv={backgroundSuspended:false,backgroundMirrorTask:Promise.resolve(),APP_MODE:"staff",window:{AsStaffBackgroundSync:mirrorApi,SyncManager:function(){}},navigator:{serviceWorker:{getRegistration:async()=>({active:true,sync:{register:async tag=>registrations.push(tag)}})}},
  getCurrentStaff:()=>mirrorProfile,cloudSessionStorage:{getItem:()=>"synthetic-session"},CLOUD_SESSION_KEY:"session",STORAGE_KEYS:{ENTRIES:"entries",PAYMENTS:"payments",SYNCED_ENTRY_IDS:"synced"},readJSON:(k,f)=>mirrorData[k]??f,
  pendingStaffEntryIds:(rows,ack,p)=>new Set(rows.filter(r=>r.staffId===p.id&&!ack.includes(r.id)).map(r=>r.id)),scopedPendingPaymentIds:()=>["new-pay","other-pay"],staffOwnsPendingRecord:(r,p)=>r.staffId===p.id,normalizeKey:s=>String(s||"").toLowerCase(),syncOwnerScope:p=>p.id};
-const mirrorFn=vm.runInNewContext(extract("queueStaffBackgroundRetry")+"\nqueueStaffBackgroundRetry;",mirrorEnv);
+const mirrorFn=vm.runInNewContext(extract("bglUploadScopeMatches")+"\n"+extract("queueStaffBackgroundRetry")+"\nqueueStaffBackgroundRetry;",mirrorEnv);
 await mirrorFn();
 check(mirrorWrites.length===1&&mirrorWrites[0].entries.map(r=>r.id).join(",")==="new"&&mirrorWrites[0].payments.map(r=>r.id).join(",")==="new-pay"&&mirrorWrites[0].bglIds.join(",")==="new"&&registrations.join(",")==="fixture-background","Background mirror included historical/cross-staff work or missed retry registration");
-check(js.includes("await queueStaffBackgroundRetry()")&&js.includes("scopedPendingPaymentIds(profile)")&&sw.includes('self.addEventListener("sync"')&&sw.includes('"X-BGL-Upload":"1"')&&sw.includes('"Content-Type":"application/octet-stream"')&&!sw.includes("new FormData()")&&html.includes("background-sync.js?v=2.2.80"),"Background queue not connected to saved work / same API");
+check(js.includes("await queueStaffBackgroundRetry()")&&js.includes("scopedPendingPaymentIds(profile)")&&sw.includes('self.addEventListener("sync"')&&sw.includes('"X-BGL-Upload":"1"')&&sw.includes('"Content-Type":"application/octet-stream"')&&!sw.includes("new FormData()")&&html.includes("background-sync.js?v=2.2.81"),"Background queue not connected to saved work / same API");
 
 
 // Auto refresh reads only the cheap revision while no change is observed.
@@ -1077,7 +1077,7 @@ check(result.status===200&&result.result.from==="2026-12-21"&&result.result.dail
 check(!/PRIVATE|OTHER BRANCH|customerName|slipName|record_id/.test(JSON.stringify(result.result))&&ops.every(op=>!["insert","update","delete"].includes(op[0])),"Historical endpoint must not return raw private records or write data");
 ctx.admin=true;check((await handler()).status===403,"Prior history must not accept admin or unscoped calls");
 }
-console.log("V2.2.80 Staff static and isolated behavior checks passed (" + verified + " assertions).");
+console.log("V2.2.81 Staff static and isolated behavior checks passed (" + verified + " assertions).");
 
 
 check(!rawHtml.includes("deskMonthMetrics")&&!rawHtml.includes("MONTHLY SUMMARY")&&!js.includes("function deskReportMonthCounts")&&!layoutCss.includes(".desk-monthly-ledger"),"Retired staff monthly report must be removed, not hidden");
@@ -1106,6 +1106,35 @@ const fn=vm.runInNewContext("(async()=>{"+source+"})",ctx),result=await fn();
 check(result.status===200&&result.result.rows.length===2&&result.result.rows[0].staffName==="RIPON"&&result.result.rows[0].slipName==="ATTACHED"&&result.result.rows[1].customerName==="SAMPLE CUSTOMER"&&!/PRIVATE|private.jpg|staffMobileNumber|staffId/.test(JSON.stringify(result)),"Prior tail returns only latest two same-branch dates and minimal display fields");
 ctx.admin=true;check((await fn()).status===403,"Prior entry rows restricted to staff");
 check(ops.every(op=>!["update","insert","delete"].includes(op))&&js.includes('callCloudApi("staffRecentPriorEntries",{})')&&!extract("loadCloudPages").includes("staffRecentPriorEntries"),"Prior entry history never mutates records or blocks login");
+}
+
+// Daily Sheet catch-up is India-time and independent of Staff writes; export verifies the actual ID column.
+{
+const a=backend.indexOf("function dueSheetBackupDay("),b=backend.indexOf("let lastSheetBackupCheck",a);
+const due=vm.runInNewContext(backend.slice(a,b)+"\ndueSheetBackupDay;",{Date});
+check(due(Date.parse("2026-12-31T17:29:59Z"))==="2026-12-30"&&due(Date.parse("2026-12-31T17:30:00Z"))==="2026-12-31"&&due(Date.parse("2027-01-01T03:00:00Z"))==="2026-12-31","11 PM IST backup day/next-morning catch-up");
+check(backend.includes('"/values/"+idRange+"?majorDimension=ROWS"')&&backend.includes("Google Sheet ID verification failed.")&&backend.includes('status:"verified",entries:receipt.exported')&&backend.includes("backgroundNotification(()=>runDailySheetEntryBackup(db))")&&!backend.includes('call(":clear")'),"Sheet backup verified, background isolated and no clear-before-write");
+const source=backend.slice(backend.indexOf("async function runDailySheetEntryBackup("),backend.indexOf("async function scheduleSheetEntryBackup("));
+let record=null,seq=0,exports=0,backupNow=Date.parse("2026-12-31T17:35:00Z"),failFirst=true;
+const mockDb={from(){return{select(){return {eq(){return {maybeSingle:async()=>({data:record?structuredClone(record):null})}}}},insert:async v=>{if(record)return {error:{code:"23505"}};record={...v,updated_at:String(++seq)};return {error:null};}}}};
+const dbEnv={Date:{now:()=>backupNow},dueSheetBackupDay:due,SHEET_ENTRY_BACKUP_START:"2026-12-31",bglTelegramFields:"meta_key,meta_value,updated_at",console:{warn(){}},casBglTelegramJob:async(_db,old,value)=>{if(!record||old.updated_at!==record.updated_at)return null;record={...record,meta_value:structuredClone(value),updated_at:String(++seq)};return structuredClone(record);},exportSheetCollection:async()=>{exports++;if(failFirst)throw Error("Google Sheets request failed: 503");return {verified:true,exported:19,verifiedAt:"2026-12-31T17:51:00Z"};}};
+// Preserve the constructor as well as the fixture clock.
+dbEnv.Date=class extends Date{static now(){return backupNow;}};
+const daily=vm.runInNewContext(source.replace("db:any","db").replace("(error as any)","error")+"\nrunDailySheetEntryBackup;",dbEnv);
+await daily(mockDb,backupNow);check(record.meta_value.status==="pending"&&exports===1&&record.meta_value.lastError==="HTTP 503","Failed backup stays pending with actual error");
+await daily(mockDb,backupNow);check(exports===1,"Daily Sheet backoff not respected");
+backupNow+=15*60000;failFirst=false;await Promise.all([daily(mockDb,backupNow),daily(mockDb,backupNow)]);
+check(exports===2&&record.meta_value.status==="verified"&&record.meta_value.entries===19,"Concurrent daily backup must write only once and record verified receipt");
+await daily(mockDb,backupNow);check(exports===2,"Verified daily backup duplicated");
+
+}
+
+// Queue scope matches the server, and a missing cloud acknowledgement schedules repair.
+{
+const scopeMatch=vm.runInNewContext(extract("bglUploadScopeMatches")+"\nbglUploadScopeMatches;",{normalizeKey:v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ")});
+const p={bankName:"Union Bank of India",branchName:"SURI"};
+check(scopeMatch({bankName:"UBI",branchName:"SURI BRANCH"},p)&&!scopeMatch({bankName:"UBI",branchName:"BAZAR"},p)&&!scopeMatch({bankName:"Union Bank",branchName:"SURI"},p),"BGL upload bank alias, strict bank and branch scope");
+check(extract("processBglUploadQueue").includes("queueCloudAutoSync(300)")&&extract("queueStaffBackgroundRetry").includes("bglUploadScopeMatches"),"Foreground/background BGL retry and common scope guard");
 }
 
 // Latest work dates, all types, staff attribution, strict bank/branch, no mutation.
