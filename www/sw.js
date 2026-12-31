@@ -1,7 +1,7 @@
-const SHELL_VERSION = "2.2.78";
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.78-auto-update";
-importScripts("./background-sync.js?v=2.2.78");
-const VERSIONED = ["./background-sync.js?v=2.2.78","./update-gate.js?v=2.2.78","./style.css?v=2.2.78","./ui-refresh.css?v=2.2.78","./crystal.css?v=2.2.78","./deep-crystal.css?v=2.2.788","./mobile-login-nav.css?v=2.2.78","./script.js?v=2.2.78","./entry-scroll-fit.js?v=2.2.78","./bright-ui.css?v=2.2.78","./staff-legacy-layout.css?v=2.2.78","./staff-report-ui.js?v=2.2.78","./staff-settings-ui.js?v=2.2.78"];
+const SHELL_VERSION = "2.2.79";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.79-auto-update";
+importScripts("./background-sync.js?v=2.2.79");
+const VERSIONED = ["./background-sync.js?v=2.2.79","./update-gate.js?v=2.2.79","./style.css?v=2.2.79","./ui-refresh.css?v=2.2.79","./crystal.css?v=2.2.79","./deep-crystal.css?v=2.2.79","./mobile-login-nav.css?v=2.2.79","./script.js?v=2.2.79","./entry-scroll-fit.js?v=2.2.79","./bright-ui.css?v=2.2.79","./staff-legacy-layout.css?v=2.2.79","./staff-report-ui.js?v=2.2.79","./staff-settings-ui.js?v=2.2.79"];
 const ASSETS = [
   ...VERSIONED,
   './',
@@ -67,6 +67,11 @@ self.addEventListener('fetch', (event) => {
       const cache=await caches.open(CACHE_NAME);
       try{
         const response=await fetch(event.request,{cache:'no-store'});
+        // Navigation uses redirect:manual. Cloudflare sends /index.html -> /
+        // and /staff.html -> /staff as opaque redirects; the browser must
+        // receive that response to complete the redirect. Never substitute a
+        // cached redirected response (Chromium rejects it with ERR_FAILED).
+        if(response.type==='opaqueredirect')return response;
         if(response.ok){
           const html=await response.clone().text();
           const version=html.match(/update-gate\.js\?v=(\d+\.\d+\.\d+)["']/)?.[1];
@@ -74,7 +79,11 @@ self.addEventListener('fetch', (event) => {
           if(version&&staffGateVersionAtMost(SHELL_VERSION,version)&&html.includes('id="deskWorkRing"')&&html.includes('id="deskReportStatement"'))return response;
         }
       }catch{}
-      return await cache.match('./index.html')||Response.error();
+      // Prefer the canonical, non-redirected root shell. Older installations
+      // may have a redirected index.html response stored under the alias.
+      const cached=await cache.match('./')||await cache.match('./index.html');
+      if(!cached)return Response.error();
+      return cached.redirected?new Response(cached.body,{status:cached.status,statusText:cached.statusText,headers:cached.headers}):cached;
     })());
     return;
   }
