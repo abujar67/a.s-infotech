@@ -793,7 +793,7 @@ check(!js.includes("__asAdminCloudSyncCaptureBound")&&!js.includes("adminSyncDas
 
 // Auto-update state machine with a deterministic idle clock and no real network.
 function gateFixture(seed={},online=false,shellRequested=''){
- const values=new Map(Object.entries(seed)),loads=[],listeners={},clock={now:100000},net={version:"2.2.87",shell:"2.2.87",ready:true,needsSync:false,onShell:null};
+ const values=new Map(Object.entries(seed)),loads=[],listeners={},clock={now:100000},net={version:"2.2.88",shell:"2.2.88",ready:true,needsSync:false,onShell:null};
  const w={addEventListener:(name,fn)=>listeners[name]=fn,asAutoUpdateReady:()=>net.ready,asUpdateSafety:async()=>({needsSync:net.needsSync,authenticated:true})};
  const env={window:w,navigator:{onLine:online},localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)},document:{hidden:false,currentScript:shellRequested?{src:"https://fixture.example/update-gate.js?v="+shellRequested}:undefined,addEventListener:(name,fn)=>listeners[name]=fn},location:{href:"https://fixture.example/staff",replace:url=>loads.push(url)},URL,AbortController,setTimeout,clearTimeout,setInterval,Date:{now:()=>clock.now},fetch:async url=>({ok:true,json:async()=>({version:net.version}),text:async()=>{net.onShell?.();return '<script src="update-gate.js?v='+net.shell+'"><'+'/script>';}})};
  vm.runInNewContext(gate,env);return {w,values,loads,env,clock,net,listeners};
@@ -803,7 +803,7 @@ check(!policy("2.2.87","","","").locked,"Fresh installation wrongly blocked");
 check(!policy("2.2.87","2.2.18","","").locked&&policy("2.2.87","2.2.18","","").accepted==="2.2.87","Already-loaded newer shell not automatically accepted");
 check(policy("2.2.87","2.2.18","2.2.87","2.2.87").completed,"Verified loaded update not acknowledged");
 check(!policy("2.2.18","2.2.17","2.2.87","2.2.87").locked&&policy("2.2.18","2.2.17","2.2.87","2.2.87").required==="2.2.87","Stale shell erased known update");
-check(policy("2.2.87","2.2.87","","").required==="2.2.87","Downgrade target lost");
+check(policy("2.2.87","2.2.88","","").required==="2.2.88","Downgrade target lost");
 const existingGate=gateFixture({as_login_cache_profile_v1:"{}",as_entries:"[]"},false);
 check(!existingGate.w.asMandatoryUpdate.blocksPages()&&existingGate.values.get("as_staff_update_accepted_v1")==="2.2.87","Legacy shortcut wrongly blocked");
 const oldLock=gateFixture({as_staff_update_accepted_v1:"2.2.41",as_staff_update_required_v1:"2.2.41",as_staff_update_requested_v1:"",as_entries:"saved records",as_payments:"saved payments"},false);
@@ -816,13 +816,13 @@ const resume=gateFixture({},true);resume.clock.now+=13000;resume.listeners.pages
 const automatic=gateFixture({as_entries:"saved records",as_payments:"saved payments"},true);
 automatic.net.needsSync=true;
 await automatic.w.asMandatoryUpdate.check();
-check(automatic.loads.length===0&&automatic.values.get("as_staff_update_required_v1")==="2.2.87","New release interrupted recent activity or was not detected");
+check(automatic.loads.length===0&&automatic.values.get("as_staff_update_required_v1")==="2.2.88","New release interrupted recent activity or was not detected");
 automatic.clock.now+=13000;automatic.net.ready=false;
 await automatic.w.asMandatoryUpdate.tick();
 check(automatic.loads.length===0,"Dirty form or in-flight sync was interrupted");
 automatic.net.ready=true;
 await automatic.w.asMandatoryUpdate.tick();
-check(automatic.loads.length===1&&new URL(automatic.loads[0]).pathname==="/staff"&&automatic.values.get("as_staff_update_requested_v1")==="2.2.87"&&automatic.values.get("as_staff_update_preserve_pending_v1")==="1"&&automatic.values.get("as_cloud_sync_pending")==="1"&&automatic.values.get("as_entries")==="saved records"&&automatic.values.get("as_payments")==="saved payments","Safe idle auto update lost pending work or changed link");
+check(automatic.loads.length===1&&new URL(automatic.loads[0]).pathname==="/staff"&&automatic.values.get("as_staff_update_requested_v1")==="2.2.88"&&automatic.values.get("as_staff_update_preserve_pending_v1")==="1"&&automatic.values.get("as_cloud_sync_pending")==="1"&&automatic.values.get("as_entries")==="saved records"&&automatic.values.get("as_payments")==="saved payments","Safe idle auto update lost pending work or changed link");
 const offline=gateFixture({},false);offline.clock.now+=13000;await offline.w.asMandatoryUpdate.check();
 check(offline.loads.length===0,"Offline app tried to reload");
 offline.env.navigator.onLine=true;await offline.w.asMandatoryUpdate.check();
@@ -848,9 +848,9 @@ check(mixed.w.asMandatoryUpdate.current==="2.2.32"&&overlayRemoved&&rootClasses.
 mixed.clock.now+=13000;mixed.net.needsSync=true;await mixed.w.asMandatoryUpdate.check();
 check(mixed.loads.length===1&&mixed.values.get("as_entries")==="saved"&&mixed.values.get("as_payments")==="saved payments"&&mixed.values.get("as_staff_update_preserve_pending_v1")==="1","Legacy shell recovers same link with pending records protected");
 const equal=gateFixture({},true);equal.clock.now+=13000;equal.net.version="2.2.87";equal.net.shell="2.2.87";await equal.w.asMandatoryUpdate.request("2.2.87");check(equal.loads.length===0,"Equal-version update must not reload");
-const rolling=gateFixture({},true);rolling.clock.now+=13000;rolling.net.shell="2.2.87";await rolling.w.asMandatoryUpdate.check();check(rolling.loads.length===1&&new URL(rolling.loads[0]).searchParams.get("appv").startsWith("2.2.87-"),"Rapid successive deployment reloads verified newer shell without a stale-target loop");
+const rolling=gateFixture({},true);rolling.clock.now+=13000;rolling.net.shell="2.2.88";await rolling.w.asMandatoryUpdate.check();check(rolling.loads.length===1&&new URL(rolling.loads[0]).searchParams.get("appv").startsWith("2.2.88-"),"Rapid successive deployment reloads verified newer shell without a stale-target loop");
 const gateRouter=vm.runInNewContext(sw.slice(sw.indexOf("function staffGateVersionAtMost("),sw.indexOf("self.addEventListener('fetch'"))+"\n staffGateVersionAtMost;");
-check(gateRouter("2.2.32","2.2.87")&&gateRouter("2.2.87","2.2.87")&&!gateRouter("2.2.87","2.2.87"),"Service Worker gate routing heals legacy requests and never downgrades a newer request");
+check(gateRouter("2.2.32","2.2.87")&&gateRouter("2.2.87","2.2.87")&&!gateRouter("2.2.88","2.2.87"),"Service Worker gate routing heals legacy requests and never downgrades a newer request");
 
 // Reproduce old HTML with current JS, without running login/migration or storage writes.
 const repairFn=extract("recoverMismatchedStaffShell");
