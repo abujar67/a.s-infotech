@@ -7,7 +7,7 @@ import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
 import { BGL_TELEGRAM_PREFIX, BGL_TELEGRAM_RECOVERY_START, newDeliveryJob, processBglDelivery, confirmNewBglDelivery, matchVerifiedReceipt, verifiedJobOwnerMatches } from "./bgl-telegram-outbox.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 import { probeStaffDatabase, verifyStaffConnections, verifyTelegramChat } from "./staff-health.mjs";
-import { HEALTH_KEY, HEALTH_START, HEALTH_INTERVAL, verifyMonitorToken, cleanHealthLabel, healthObservation, mergeHealth, healthView, pendingNotices, alertText, sheetHealthDays, sheetHealthObservation, claimHourlyHealth, hourlyHealthText } from "./system-health.mjs";
+import { HEALTH_KEY, HEALTH_START, HEALTH_INTERVAL, verifyMonitorToken, cleanHealthLabel, healthObservation, mergeHealth, healthView, pendingNotices, alertText, sheetHealthDays, sheetHealthObservation, claimHourlyHealth, hourlyHealthText, staffPresenceAdvance, staffPresenceClassify, staffOnlineText } from "./system-health.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -381,6 +381,57 @@ async function collectHealth(db:any,prior:any,now:number){
  }
  return observations;
 }
+// One bounded latest-contact record per authenticated Staff account.
+// A CAS transition is the exclusive claim for its new online notice.
+let staffPresenceThrottle=new Map<string,number>();
+async function recordStaffPresence(db:any,accountId:string,user:any,notify=true){
+ try{
+  const now=Date.now(),key="staff.presence."+await sha(accountId);
+  for(let attempt=0;attempt<3;attempt++){
+   const current=await healthRead(db,key),next=staffPresenceAdvance(current?.meta_value,now);
+   if(!next.write)return;
+   let claimed=false;
+   if(!current){
+    const r=await db.from("app_meta").insert({meta_key:key,meta_value:next.value,updated_at:new Date(now).toISOString()});
+    if(r.error&&r.error.code!=="23505")throw r.error;claimed=!r.error;
+   }else claimed=Boolean(await casBglTelegramJob(db,current,next.value));
+   if(!claimed)continue;
+   // A successful Staff login already sends its existing LOGIN SUCCESS with
+   // the online timestamp; avoid duplicating the online notice on that path.
+   if(next.newlyOnline&&notify)await telegramNotify(staffOnlineText(user,next.value.onlineSince));
+   return;
+  }
+ }catch{console.warn("Staff presence temporarily unverified");}
+}
+async function scheduleStaffPresence(db:any,accountId:string,user:any){
+ const now=Date.now();
+ if(now-(staffPresenceThrottle.get(accountId)||0)<60000)return;
+ if(staffPresenceThrottle.size>=500)staffPresenceThrottle=new Map([...staffPresenceThrottle].filter(([,at])=>now-at<60000));
+ staffPresenceThrottle.set(accountId,now);
+ await backgroundNotification(()=>recordStaffPresence(db,accountId,user,true));
+}
+async function collectStaffPresence(db:any){
+ try{
+  const {data:profiles,error}=await db.from("app_profiles").select("account_id").eq("role","STAFF").eq("is_active",true).limit(500);
+  if(error||(profiles||[]).length>=500)throw Error("Staff presence roster incomplete");
+  const ids=(profiles||[]).map((r:any)=>String(r.account_id));
+  const rows:any[]=[];
+  for(let i=0;i<ids.length;i+=50){
+   const staff=await db.from("app_records").select("record_id,payload_json").eq("collection","staff").in("record_id",ids.slice(i,i+50));
+   if(staff.error)throw staff.error;
+   const roster=(staff.data||[]).filter((r:any)=>String(r.payload_json?.status||"Active").toLowerCase()==="active");
+   const hashes=await Promise.all(roster.map((r:any)=>sha(String(r.record_id))));
+   const keys=hashes.map(hash=>"staff.presence."+hash);
+   if(!keys.length)continue;
+   const seen=await db.from("app_meta").select("meta_key,meta_value").in("meta_key",keys);
+   if(seen.error)throw seen.error;
+   const byKey=new Map((seen.data||[]).map((r:any)=>[r.meta_key,r.meta_value]));
+   for(let j=0;j<roster.length;j++){const v=roster[j].payload_json||{};rows.push({name:cleanHealthLabel(v.name),branch:cleanHealthLabel(v.branchName||v.branch),...staffPresenceClassify(byKey.get(keys[j]),Date.now())});}
+  }
+  return {verified:true,rows:rows.sort((x,y)=>x.branch.localeCompare(y.branch)||x.name.localeCompare(y.name))};
+ }catch{return {verified:false,rows:[]};}
+}
+
 async function runSystemMonitor(db:any){
  const now=Date.now();
  let row=await healthRead(db,HEALTH_KEY);
@@ -405,7 +456,7 @@ async function runSystemMonitor(db:any){
    if(delivered)for(const [key] of pending)delete snapshot.notices[key];
   }else if(pending.length){for(const [key] of pending)snapshot.notices[key].attemptAt="";}
   let hourlyReportSent=false;
-  if(hourly){hourlyReportSent=await telegramNotify(hourlyHealthText(snapshot,observations,now));if(hourlyReportSent)snapshot.hourlyReport.deliveredAt=new Date().toISOString();}
+  if(hourly){const presence=await collectStaffPresence(db);hourlyReportSent=await telegramNotify(hourlyHealthText(snapshot,observations,now,presence));if(hourlyReportSent)snapshot.hourlyReport.deliveredAt=new Date().toISOString();}
   const result=await casBglTelegramJob(db,claim,{status:"idle",nextAt:new Date(now+HEALTH_INTERVAL-60000).toISOString(),snapshot});
   if(!result)throw Error("Health monitor could not confirm state");
   return {state:healthView(snapshot,now).state,issues:Object.keys(snapshot.active).length,hourlyReportSent};
@@ -536,8 +587,8 @@ async function main(req:Request){
         db.from("app_audit_log").insert({actor_account_id:profile.id,actor_role:cred.role,action:"LOGIN_SUCCESS",details_json:{staffName:profile.name||"",mobileNumber:profile.mobileNumber||"",...loginDeviceDetails(req.headers)}})
       ]);
       if(sessionResult.error)throw sessionResult.error;
-      const loginNotice=()=>telegramNotify("🔐 A.S. INFOTECH\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—"));
-      if(cred.role==="STAFF")await backgroundNotification(loginNotice);
+      const loginNotice=()=>telegramNotify("🔐 A.S. INFOTECH\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—")+(cred.role==="STAFF"?"\n🟢 STAFF ONLINE\nTime: "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"}).format(new Date())+" IST":""));
+      if(cred.role==="STAFF")await backgroundNotification(async()=>{await recordStaffPresence(db,String(cred.account_id),profile,false);await loginNotice();});
       else await loginNotice();
       return json({success:true,sessionToken:token,profile,expiresAt});
     }
@@ -838,7 +889,13 @@ async function main(req:Request){
       await scheduleHealthFallback(db);
       return json({success:true,data:healthView(saved?.meta_value?.snapshot)});
     }
+    if(action==="staffPresence"){
+      if(admin||session.role!=="STAFF")return json({success:false,message:"Staff access required."},403);
+      await scheduleStaffPresence(db,String(session.account_id),user);
+      return json({success:true});
+    }
     if(action==="dataRevision"){
+      if(!admin&&session.role==="STAFF")await scheduleStaffPresence(db,String(session.account_id),user);
       await scheduleHealthFallback(db);
       await scheduleBglTelegramDrain(db);
       await scheduleSheetEntryBackup(db);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import {validMonitorClaims,verifyMonitorToken,healthObservation,mergeHealth,healthView,pendingNotices,alertText,HEALTH_AUDIENCE,sheetHealthDays,sheetHealthObservation,healthHour,claimHourlyHealth,hourlyHealthText} from "../supabase/functions/app-api/system-health.mjs";
+import {validMonitorClaims,verifyMonitorToken,healthObservation,mergeHealth,healthView,pendingNotices,alertText,HEALTH_AUDIENCE,sheetHealthDays,sheetHealthObservation,healthHour,claimHourlyHealth,hourlyHealthText,staffPresenceAdvance,staffPresenceClassify,staffOnlineText,staffPresenceText} from "../supabase/functions/app-api/system-health.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const now=Date.now(),t=Math.floor(now/1000),claims={iss:"https://token.actions.githubusercontent.com",aud:HEALTH_AUDIENCE,repository_id:"1507272846",repository_owner_id:"219467838",repository:"abujar67/a.s-infotech",ref:"refs/heads/main",workflow_ref:"abujar67/a.s-infotech/.github/workflows/system-health.yml@refs/heads/main",event_name:"schedule",iat:t,nbf:t-1,exp:t+300};
 assert.ok(validMonitorClaims(claims,now));
@@ -63,3 +63,18 @@ console.log("Daily Sheet incidents are isolated by date; later receipt cannot cl
  h=mergeHealth(h,checks,noon+3600001);assert.ok(claimHourlyHealth(h,checks,noon+3600001));
 }
 console.log("Hourly report: IST day/hour rollover, durable duplicate suppression, alert coexistence, Telegram outage and recovery verified.");
+
+{
+ const at=Date.parse("2027-01-01T12:10:00+05:30");
+ const first=staffPresenceAdvance(null,at);assert.ok(first.newlyOnline&&first.write);
+ assert.equal(staffPresenceAdvance(first.value,at+30000).write,false);
+ const next=staffPresenceAdvance(first.value,at+120000);assert.ok(next.write&&!next.newlyOnline);assert.equal(next.value.onlineSince,first.value.onlineSince);
+ assert.equal(staffPresenceAdvance(next.value,at+110000).write,false);
+ assert.equal(staffPresenceClassify(next.value,at+180000).state,"online");assert.equal(staffPresenceClassify(next.value,at+421000).state,"offline");
+ const again=staffPresenceAdvance(next.value,at+421000);assert.ok(again.newlyOnline);assert.notEqual(again.value.onlineSince,first.value.onlineSince);
+ assert.equal(staffPresenceClassify(null,at).state,"unknown");
+ const p=staffPresenceText({verified:true,rows:[{name:"RIPON",branch:"SURI",...staffPresenceClassify(next.value,at+180000)},{name:"REZWAN",branch:"SURI",state:"offline",time:first.value.lastSeenAt},{name:"INTAJ",branch:"SURI",state:"unknown"}]});
+ assert.match(p,/ONLINE: 1/);assert.match(p,/OFFLINE \/ INACTIVE: 1/);assert.match(p,/NOT YET OBSERVED: 1/);assert.match(p,/RIPON · SURI · Since/);assert.match(p,/REZWAN · SURI · Last seen/);assert.match(staffOnlineText({name:"RIPON",branchName:"SURI"},first.value.onlineSince),/STAFF ONLINE/);
+ assert.match(staffPresenceText({verified:false,rows:[]}),/UNVERIFIED/);
+}
+console.log("Staff presence: continuing heartbeat, reconnect, stale state, first-contact unknown, IST times and notification text verified.");

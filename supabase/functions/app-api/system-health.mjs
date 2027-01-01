@@ -104,11 +104,46 @@ export function claimHourlyHealth(snapshot,observations,now=Date.now()){
  snapshot.hourlyReport={bucket,attemptAt:stamp(now),deliveredAt:""};
  return true;
 }
-export function hourlyHealthText(snapshot,observations,now=Date.now()){
+export function hourlyHealthText(snapshot,observations,now=Date.now(),presence=null){
  const view=healthView(snapshot,now);
  const state=view.state==="healthy"?"🟢 SYSTEM HEALTHY":view.state==="alert"?"🔴 SYSTEM ALERT":"🟡 HEALTH UNVERIFIED";
  const checks=observations.filter(x=>x.key.startsWith("service:")).map(x=>(x.ok?"✅ ":"❌ ")+x.title+": "+(x.ok?"OK":"FAILED"));
  const labels=[["scan:bgl","BGL delivery check"],["scan:sync","Sync / delivery check"],["scan:sheet","Sheet backup receipt check"]];
  const scans=labels.map(([key,label])=>{const check=observations.find(x=>x.key===key);const incidents=Object.keys(snapshot.active||{}).some(k=>key==="scan:bgl"?k.startsWith("bgl:"):key==="scan:sync"?k.startsWith("signal:"):k.startsWith("sheet:daily:"));return (check?.ok&&!incidents?"✅ ":check||incidents?"⚠️ ":"⏳ ")+label+": "+(incidents?"ISSUE DETECTED":check?.ok?"CHECKED":check?"CHECK FAILED":"UNVERIFIED");});
- return "A.S. INFOTECH | HOURLY HEALTH REPORT\n━━━━━━━━━━━━━━\n"+state+"\n"+checks.concat(scans).join("\n")+"\nActive issues: "+view.issues.length+"\nChecked: "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}).format(new Date(now))+" IST\nOffline-only phone entries are verified after reconnecting.";
+ return "A.S. INFOTECH | HOURLY HEALTH REPORT\n━━━━━━━━━━━━━━\n"+state+"\n"+checks.concat(scans).join("\n")+"\nActive issues: "+view.issues.length+"\nChecked: "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}).format(new Date(now))+" IST\nOffline-only phone entries are verified after reconnecting."+staffPresenceText(presence);
+}
+
+// Presence is App contact, not handset surveillance. No customer data,
+// device identifiers, location, phone number or network IP are retained.
+export const STAFF_PRESENCE_WINDOW=5*60000;
+export const STAFF_PRESENCE_WRITE_GAP=75*1000;
+export function staffPresenceAdvance(previous,now=Date.now()){
+ const last=Date.parse(previous?.lastSeenAt||""),since=Date.parse(previous?.onlineSince||"");
+ if(Number.isFinite(last)&&now<=last)return {write:false,newlyOnline:false,value:previous};
+ const fresh=Number.isFinite(last)&&now-last<=STAFF_PRESENCE_WINDOW&&Number.isFinite(since)&&since<=last;
+ if(fresh&&now-last<STAFF_PRESENCE_WRITE_GAP)return {write:false,newlyOnline:false,value:previous};
+ return {write:true,newlyOnline:!fresh,value:{status:"observed",lastSeenAt:stamp(now),onlineSince:fresh?previous.onlineSince:stamp(now)}};
+}
+const when=v=>{const d=new Date(v);return Number.isFinite(+d)?new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"}).format(d)+" IST":"Not yet observed";};
+export function staffPresenceClassify(value,now=Date.now()){
+ const last=Date.parse(value?.lastSeenAt||""),since=Date.parse(value?.onlineSince||"");
+ if(!Number.isFinite(last)||last>now+30000)return {state:"unknown",time:""};
+ if(now-last>STAFF_PRESENCE_WINDOW)return {state:"offline",time:value.lastSeenAt};
+ if(!Number.isFinite(since)||since>last)return {state:"unknown",time:""};
+ return {state:"online",time:value.onlineSince};
+}
+export function staffOnlineText(staff,since){
+ return "🟢 A.S. INFOTECH | STAFF ONLINE\n━━━━━━━━━━━━━━\nName: "+cleanHealthLabel(staff.name)+"\nBranch: "+cleanHealthLabel(staff.branchName||staff.branch)+"\nOnline since: "+when(since)+"\nApp connection observed by server.";
+}
+export function staffPresenceText(presence){
+ if(!presence?.verified)return "\n\nSTAFF APP STATUS: UNVERIFIED";
+ const rows=presence.rows||[],groups=[["online","🟢 ONLINE"],["offline","⚪ OFFLINE / INACTIVE"],["unknown","⚪ NOT YET OBSERVED"]];
+ let text="\n\nSTAFF APP STATUS · "+rows.length+" ACTIVE ACCOUNTS";
+ let remaining=0;for(const [state,label] of groups){const members=rows.filter(x=>x.state===state);text+="\n"+label+": "+members.length;
+  for(const row of members){const line="\n• "+cleanHealthLabel(row.name)+" · "+cleanHealthLabel(row.branch)+(state==="online"?" · Since "+when(row.time):state==="offline"?" · Last seen "+when(row.time):"");
+   if(text.length+line.length<2200)text+=line;else remaining++;
+  }
+ }
+ if(remaining)text+="\n+"+remaining+" more staff";
+ return text+"\nOnline = App contact within 5 minutes; offline = no recent contact, not phone power status.";
 }

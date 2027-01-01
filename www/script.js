@@ -646,6 +646,21 @@
     return data;
   }
 
+  // A tiny foreground-only authenticated heartbeat is independent of
+  // saving, refreshing and keyboard/form state. Never clears the session,
+  // touches queued records or blocks an Entry if the monitor is unavailable.
+  let lastPresencePulse=0,presencePulseTask=null;
+  function staffPresencePulseAllowed({mode,hidden,online,role,token,now,last,inFlight}){
+    return mode==="staff"&&!hidden&&online&&String(role).toUpperCase()==="STAFF"&&Boolean(token)&&!inFlight&&now-last>=90000;
+  }
+  function pulseStaffPresence(){
+    const profile=getCurrentStaff(),token=cloudSessionStorage.getItem(CLOUD_SESSION_KEY),now=Date.now();
+    if(!staffPresencePulseAllowed({mode:APP_MODE,hidden:document.hidden,online:navigator.onLine,role:profile?.role,token,now,last:lastPresencePulse,inFlight:presencePulseTask}))return;
+    lastPresencePulse=now;
+    const task=fetch(SUPABASE_API_URL,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token},body:JSON.stringify({action:"staffPresence"}),cache:"no-store",signal:AbortSignal.timeout(6500)}).catch(()=>{}).finally(()=>{if(presencePulseTask===task)presencePulseTask=null;});
+    presencePulseTask=task;
+  }
+
   async function callCloudApi(action, data, credentials = {}) {
     if (action === "load" || action === "adminLoad") {
       return { success: true, data: await loadCloudPages() };
@@ -4933,6 +4948,11 @@ async function handleAgentEntrySubmit(e) {
     navigator.serviceWorker?.ready?.then(()=>queueStaffBackgroundRetry()).catch(()=>{});
     navigator.serviceWorker?.addEventListener("controllerchange",()=>queueStaffBackgroundRetry());
     navigator.serviceWorker?.addEventListener("message",e=>{if(e.data?.type==="as-staff-background-confirmed"&&navigator.onLine&&getCurrentStaff()?.id)queueCloudAutoSync(100);});
+    // App presence is only observed while the Staff workspace is visible.
+    pulseStaffPresence();window.setInterval(pulseStaffPresence,30000);
+    document.addEventListener("visibilitychange",pulseStaffPresence);
+    window.addEventListener("focus",pulseStaffPresence);
+    window.addEventListener("online",pulseStaffPresence);
     // Resume any offline changes as soon as the connection returns.
     window.addEventListener("online", () => {
       scheduleSyncIndicator();
