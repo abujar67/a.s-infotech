@@ -2435,7 +2435,9 @@
       }
       // Never substitute the signed-in staff for somebody else's entry.
       const staffName=clean(e.staffName)||(String(e.staffId||"")===String(profile.id)?clean(profile.name):"")||"—";
-      return {id,day,time,fullTime,type:names[type],detail,work,staffName};
+      const status=clean(e.status).toLowerCase();
+      const tone=type==="agent"?(["rejected","reject","rej"].includes(status)?"rejected":["executed","execute","exe"].includes(status)?"executed":"neutral"):(type==="expenses"?"expense":type);
+      return {id,day,time,fullTime,type:names[type],detail,work,staffName,tone};
     });
   }
   // In the first few days of a month the normal current-month snapshot
@@ -2471,11 +2473,10 @@
     if(!rows.length){const empty=document.createElement("p");empty.className="entry-recent-empty";empty.textContent="NO RECENT ENTRIES";host.append(empty);return;}
     const frag=document.createDocumentFragment();
     for(const item of rows){
-      const row=document.createElement("div");row.className="entry-recent-row";row.setAttribute("role","row");
+      const row=document.createElement("div");row.className="entry-recent-row";row.dataset.entryTone=item.tone;row.setAttribute("role","row");
       const values=[item.time,item.type,item.detail,item.work,item.staffName];
       values.forEach((value,i)=>{
         const cell=document.createElement("span");cell.setAttribute("role","cell");cell.textContent=value;cell.title=i===0?item.fullTime:value;
-        if(i===1)cell.className="entry-type-"+item.type.toLowerCase();
         if(i===3){cell.classList.add("entry-recent-amount");cell.style.setProperty("--entry-cell-chars",Math.max(4,value.length));}
         if(i===4){cell.className="entry-recent-name";cell.style.setProperty("--entry-name-chars",Math.max(4,value.length));}
         row.append(cell);

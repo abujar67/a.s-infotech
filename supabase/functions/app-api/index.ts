@@ -645,7 +645,7 @@ async function main(req:Request){
           // Only the fields the table renders, never slip paths, image data,
           // mobile numbers, auth data, payments, or other branch records.
           const tiny={id,type,dateKey:date,createdAt:String(v.createdAt||v.timestamp||""),bankName:bank,branchName:branch,staffName:String(v.staffName||owner?.name||"")};
-          if(type==="agent")Object.assign(tiny,{customerName:String(v.customerName||""),agentName:String(v.agentName||v.associateName||""),workDetails:Array.isArray(v.workDetails)?v.workDetails.map(String):String(v.workDetails||v.workDetail||"")});
+          if(type==="agent")Object.assign(tiny,{status:String(v.status||""),customerName:String(v.customerName||""),agentName:String(v.agentName||v.associateName||""),workDetails:Array.isArray(v.workDetails)?v.workDetails.map(String):String(v.workDetails||v.workDetail||"")});
           else if(type==="bank")Object.assign(tiny,{customerName:String(v.customerName||""),amount:v.amount});
           else if(type==="bgl")Object.assign(tiny,{bglAmount:v.bglAmount,bglDeposit:v.bglDeposit,slipName:v.slipName&&!/^no slip attached$/i.test(String(v.slipName).trim())?"ATTACHED":""});
           else Object.assign(tiny,{welfare:v.welfare,fuel:v.fuel,stationery:v.stationery,total:v.total??v.expenses??v.amount});

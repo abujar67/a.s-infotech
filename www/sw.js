@@ -1,7 +1,7 @@
-const SHELL_VERSION = "2.2.84";
-const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.84-auto-update";
-importScripts("./background-sync.js?v=2.2.84");
-const VERSIONED = ["./background-sync.js?v=2.2.84","./update-gate.js?v=2.2.84","./style.css?v=2.2.84","./ui-refresh.css?v=2.2.84","./crystal.css?v=2.2.84","./deep-crystal.css?v=2.2.84","./mobile-login-nav.css?v=2.2.84","./script.js?v=2.2.84","./entry-scroll-fit.js?v=2.2.84","./bright-ui.css?v=2.2.84","./staff-legacy-layout.css?v=2.2.84","./staff-report-ui.js?v=2.2.84","./staff-settings-ui.js?v=2.2.84"];
+const SHELL_VERSION = "2.2.85";
+const CACHE_NAME = "as-aadhaar-desk-staff-only-v2.2.85-auto-update";
+importScripts("./background-sync.js?v=2.2.85");
+const VERSIONED = ["./background-sync.js?v=2.2.85","./update-gate.js?v=2.2.85","./style.css?v=2.2.85","./ui-refresh.css?v=2.2.85","./crystal.css?v=2.2.85","./deep-crystal.css?v=2.2.85","./mobile-login-nav.css?v=2.2.85","./script.js?v=2.2.85","./entry-scroll-fit.js?v=2.2.85","./bright-ui.css?v=2.2.85","./staff-legacy-layout.css?v=2.2.85","./staff-report-ui.js?v=2.2.85","./staff-settings-ui.js?v=2.2.85"];
 const ASSETS = [
   ...VERSIONED,
   './',

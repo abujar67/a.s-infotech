@@ -522,15 +522,17 @@ html body #mainApp #entryRecentPanel .entry-recent-heading small{font:800 clamp(
 #entryRecentPanel .entry-recent-head{background:#dceaf5;border-radius:4px;color:#183451}
 #entryRecentPanel .entry-recent-rows .entry-recent-row:nth-child(odd){background:#f5f9fc}
 #entryRecentPanel .entry-recent-rows .entry-recent-row+.entry-recent-row{border-top:1px solid #e4edf3}
-html body #mainApp #entryRecentPanel .entry-recent-row>span{display:block!important;min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden!important;white-space:nowrap!important;padding:0 1px;font:800 clamp(5px,min(2.45cqw,8.2cqh),10px)/1 Arial,sans-serif!important;color:#20364b!important;-webkit-text-fill-color:#20364b!important}
+html body #mainApp #entryRecentPanel .entry-recent-row>span{display:block!important;min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden!important;white-space:nowrap!important;padding:0 1px;font:800 clamp(5px,min(2.45cqw,8.2cqh),10px)/1 Arial,sans-serif!important;color:var(--entry-row-ink,#20364b)!important;-webkit-text-fill-color:var(--entry-row-ink,#20364b)!important}
 html body #mainApp #entryRecentPanel .entry-recent-head>span{font-size:clamp(5px,min(2.25cqw,7.7cqh),9px)!important}
 html body #mainApp #entryRecentPanel .entry-recent-amount{font-size:clamp(5px,min(calc(29cqw / var(--entry-cell-chars,8) * 1.75),8.2cqh),10px)!important}
-html body #mainApp #entryRecentPanel .entry-recent-row>:first-child{color:#60778b!important;-webkit-text-fill-color:#60778b!important}
-html body #mainApp #entryRecentPanel :is(.entry-type-assoc){color:#7041b4!important;-webkit-text-fill-color:#7041b4!important}
-html body #mainApp #entryRecentPanel :is(.entry-type-bank){color:#1669ad!important;-webkit-text-fill-color:#1669ad!important}
-html body #mainApp #entryRecentPanel :is(.entry-type-bgl){color:#a16d25!important;-webkit-text-fill-color:#a16d25!important}
-html body #mainApp #entryRecentPanel :is(.entry-type-exp){color:#b71e42!important;-webkit-text-fill-color:#b71e42!important}
-html body #mainApp #entryRecentPanel .entry-recent-name{font-size:clamp(5px,min(calc(19cqw / var(--entry-name-chars,8) * 1.75),8.2cqh),10px)!important;color:#7041a1!important;-webkit-text-fill-color:#7041a1!important}
+html body #mainApp #entryRecentPanel .entry-recent-head>:first-child{color:#60778b!important;-webkit-text-fill-color:#60778b!important}
+html body #mainApp #entryRecentPanel .entry-recent-rows .entry-recent-row>:first-child{color:#000!important;-webkit-text-fill-color:#000!important}
+html body #mainApp #entryRecentPanel .entry-recent-name{font-size:clamp(5px,min(calc(19cqw / var(--entry-name-chars,8) * 1.75),8.2cqh),10px)!important;}
+#entryRecentPanel .entry-recent-row[data-entry-tone="executed"]{--entry-row-ink:#087e56}
+#entryRecentPanel .entry-recent-row[data-entry-tone="rejected"]{--entry-row-ink:#b71e42}
+#entryRecentPanel .entry-recent-row[data-entry-tone="bank"]{--entry-row-ink:#1669ad}
+#entryRecentPanel .entry-recent-row[data-entry-tone="expense"]{--entry-row-ink:#b36a10}
+#entryRecentPanel .entry-recent-row[data-entry-tone="bgl"]{--entry-row-ink:#7041b4}
 #entryRecentPanel .entry-recent-empty{grid-row:1/-1;margin:0;text-align:center;align-self:center;color:#60778b;font:700 clamp(7px,2.3cqw,10px)/1.1 Arial,sans-serif}
 html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > #entryPositiveMessage{
  display:flex!important;flex:0 0 auto!important;min-height:0!important;overflow:hidden!important;align-items:center;justify-content:center;
