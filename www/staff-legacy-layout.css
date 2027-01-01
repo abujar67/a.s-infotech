@@ -964,3 +964,6 @@ html body #mainApp #tabDashboard.desk-v56 .desk-comparison-chart h3{margin:0!imp
 @media(max-height:650px){html body #mainApp #tabDashboard.desk-v56 .desk-week-compact .desk-week-body .desk-week-row{height:clamp(21px,4.1cqh,27px)!important;max-height:27px!important}
 html body #mainApp #tabDashboard.desk-v56 .desk-highlight-row{height:clamp(12px,2.7cqh,15px)}
 html body #mainApp #tabDashboard.desk-v56 .desk-highlight-row.desk-highlight-head{height:clamp(18px,3.6cqh,22px)}}
+
+/* Empty Records date: a simple status, never two placeholder cards. */
+#tabDue #quickReportGrid .quick-report-empty{grid-column:1/-1;align-self:center;justify-self:center;text-align:center;color:#637b90;font-size:clamp(11px,3.6vw,15px);font-weight:700;margin:0;padding:10px;}

@@ -76,10 +76,18 @@
     reportPage=Math.min(reportPage,pages-1); const shown=items.slice(reportPage*pageSize,(reportPage+1)*pageSize);
     pager.hidden=pages<=1; prev.disabled=reportPage===0; next.disabled=reportPage>=pages-1; pageLabel.textContent=(reportPage+1)+" / "+pages;
     const banks=day.filter(e=>e.type==="bank");
-    const showBank=true, showBgl=true, bglWide=(shown.length+1)%2===0;
-    const cardCount=shown.length+1+Number(showBgl);
+    const bglRows=day.filter(e=>e.type==="bgl"), expenseRows=day.filter(e=>e.type==="expense");
+    // A zero-amount saved entry is still a real entry; absent categories have no card.
+    const showBank=banks.length>0, showBgl=bglRows.length>0||expenseRows.length>0;
+    const preceding=shown.length+Number(showBank), cardCount=preceding+Number(showBgl);
+    const bglWide=showBgl&&preceding%2===0;
     grid.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";
-    grid.style.gridTemplateRows=bglWide?"repeat("+Math.max(1,(shown.length+1)/2)+", minmax(0, 1fr)) clamp(28px, 5dvh, 42px)":"repeat("+Math.max(1,Math.ceil(cardCount/2))+", minmax(0, 1fr))";
+    grid.style.gridTemplateRows=bglWide?(preceding?"repeat("+preceding/2+", minmax(0, 1fr)) ":"")+"clamp(28px, 5dvh, 42px)":"repeat("+Math.max(1,Math.ceil(cardCount/2))+", minmax(0, 1fr))";
+    if(cardCount===0){
+      const empty=document.createElement("p");empty.className="quick-report-empty";
+      empty.setAttribute("role","status");empty.textContent=day.length?"NO DISPLAYABLE RECORDS":"NO ENTRIES FOR THIS DATE";
+      grid.appendChild(empty);return;
+    }
     shown.forEach((item,localIndex)=>{const index=reportPage*pageSize+localIndex;
       const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
       const button=document.createElement("button");button.type="button";button.className="quick-report-card pearl-report"+(bad?" pearl-rejected":"");button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Open details");
@@ -92,13 +100,15 @@
     });
     if(showBank){const card=document.createElement("div");card.className="quick-report-card quick-bank-card pearl-report";const title=document.createElement("span");title.className="pearl-name";title.textContent="BANK";title.style.setProperty("--associate-ink","#075dc4");const info=document.createElement("span");info.className="pearl-counts";const amount=banks.reduce((sum,e)=>sum+(Number(e.amount)||0),0);for(const [label,value,cl] of [["Tot.",banks.length,"qt"],["Amt.","₹"+amount.toLocaleString("en-IN",{maximumFractionDigits:2}),"qe"]]){const v=document.createElement("span");v.className="pearl-value "+cl;v.dataset.label=label;v.textContent=value;info.appendChild(v);}card.append(title,info);card.addEventListener("click",()=>openAssociateDetails({name:"BANK"},date,true));grid.appendChild(card);}
     if(showBgl){
-      const rows=day.filter(e=>e.type==="bgl");
       const card=document.createElement("div");card.className="quick-report-card quick-bgl-card pearl-report"+(bglWide?" bgl-wide":"");
-      const title=document.createElement("span");title.className="pearl-name";title.textContent=bglWide?"BGL":"BGL & EXP";
+      const title=document.createElement("span");title.className="pearl-name";title.textContent=bglRows.length?(expenseRows.length?"BGL & EXP":"BGL"):"EXPENSES";
       const info=document.createElement("span");info.className="pearl-counts";
-      for(const [label,key] of [["AMT","bglAmount"],["DEP","bglDeposit"],["EXP","expense"]]){
+      const values=[];
+      if(bglRows.length)values.push(["AMT","bglAmount"],["DEP","bglDeposit"]);
+      if(expenseRows.length)values.push(["EXP","expense"]);
+      for(const [label,key] of values){
         const cell=document.createElement("span");cell.className="pearl-value "+({AMT:"qt",DEP:"qe",EXP:"qr"})[label];cell.dataset.label=label[0]+label.slice(1).toLowerCase()+".";
-        cell.textContent="₹"+(key==="expense"?day.filter(e=>e.type==="expense").reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||0),0):rows.reduce((sum,e)=>sum+(Number(e[key])||0),0)).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
+        cell.textContent="₹"+(key==="expense"?expenseRows.reduce((sum,e)=>sum+(Number(e.total)||Number(e.expenses)||0),0):bglRows.reduce((sum,e)=>sum+(Number(e[key])||0),0)).toLocaleString("en-IN",{maximumFractionDigits:2});info.appendChild(cell);
       }
       card.append(title,info);grid.appendChild(card);
     }
