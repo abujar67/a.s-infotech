@@ -589,7 +589,7 @@ async function main(req:Request){
       if(sessionResult.error)throw sessionResult.error;
       const loginNotice=()=>telegramNotify("🔐 A.S. INFOTECH\nLOGIN SUCCESS\nStaff: "+(profile.name||"User")+"\nStaff ID: "+(profile.customId||profile.id||cred.account_id)+"\nRole: "+cred.role+"\nBank: "+(profile.bankName||"—")+"\nBranch: "+(profile.branchName||"—")+(cred.role==="STAFF"?"\n🟢 STAFF ONLINE\nTime: "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"}).format(new Date())+" IST":""));
       if(cred.role==="STAFF")await backgroundNotification(async()=>{await recordStaffPresence(db,String(cred.account_id),profile,false);await loginNotice();});
-      else await loginNotice();
+      else await backgroundNotification(loginNotice);
       return json({success:true,sessionToken:token,profile,expiresAt});
     }
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
