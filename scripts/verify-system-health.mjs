@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import {validMonitorClaims,verifyMonitorToken,healthObservation,mergeHealth,healthView,pendingNotices,alertText,HEALTH_AUDIENCE} from "../supabase/functions/app-api/system-health.mjs";
+import {validMonitorClaims,verifyMonitorToken,healthObservation,mergeHealth,healthView,pendingNotices,alertText,HEALTH_AUDIENCE,sheetHealthDays,sheetHealthObservation} from "../supabase/functions/app-api/system-health.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const now=Date.now(),t=Math.floor(now/1000),claims={iss:"https://token.actions.githubusercontent.com",aud:HEALTH_AUDIENCE,repository_id:"1507272846",repository_owner_id:"219467838",repository:"abujar67/a.s-infotech",ref:"refs/heads/main",workflow_ref:"abujar67/a.s-infotech/.github/workflows/system-health.yml@refs/heads/main",event_name:"schedule",iat:t,nbf:t-1,exp:t+300};
 assert.ok(validMonitorClaims(claims,now));
@@ -26,3 +26,21 @@ s=mergeHealth(s,[...services,{...b,ok:true,detail:"Drive confirmed; Telegram del
 s.notices["bgl:record"].attemptAt=new Date(now+4).toISOString();assert.equal(pendingNotices(s,now+5).length,0);assert.equal(pendingNotices(s,now+31*60000).length,1);
 assert.equal(healthView(s,now+46*60000).state,"unknown");
 console.log("Health monitor: signed workflow authorization, tampered token rejection, alert deduplication, verified recovery, missing records and stale health verified.");
+
+// A Jan 2 receipt is not evidence that Jan 1 was delivered.
+const jan2=Date.parse("2027-01-02T00:02:00+05:30"),jan3=Date.parse("2027-01-03T00:02:00+05:30");
+const failed=sheetHealthObservation("2027-01-01",false);
+const prior=mergeHealth(null,[...services,failed],jan2);
+assert.deepEqual(sheetHealthDays(prior,jan3),["2027-01-01","2027-01-02"]);
+const later=mergeHealth(prior,[...services,sheetHealthObservation("2027-01-02",true)],jan3);
+assert.equal(healthView(later,jan3).state,"alert");
+assert.ok(later.active["sheet:daily:2027-01-01"]);
+assert.equal(later.notices["sheet:daily:2027-01-01"].kind,"alert");
+const fixed=mergeHealth(later,[...services,sheetHealthObservation("2027-01-01",true)],jan3+1);
+assert.equal(healthView(fixed,jan3+1).state,"healthy");
+assert.equal(fixed.notices["sheet:daily:2027-01-01"].kind,"resolved");
+const legacy=mergeHealth({active:{"sheet:daily":{key:"sheet:daily",title:"DAILY GOOGLE SHEET BACKUP",detail:"Backup not verified for 2027-01-01.",firstAt:new Date(jan2).toISOString()}},notices:{}},[...services,sheetHealthObservation("2027-01-02",true)],jan3);
+assert.ok(legacy.active["sheet:daily:2027-01-01"]);
+assert.ok(!legacy.active["sheet:daily"]);
+assert.deepEqual(sheetHealthDays(null,Date.parse("2027-01-01T23:59:00+05:30")),[]);
+console.log("Daily Sheet incidents are isolated by date; later receipt cannot close an earlier incident.");

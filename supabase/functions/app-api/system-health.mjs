@@ -34,10 +34,39 @@ const stamp=n=>new Date(n).toISOString();
 export function healthObservation(key,title,detail,ok,extra={}){
  return {key,title:cleanHealthLabel(title),detail:String(detail||"").replace(/[<>\u0000-\u0008\u000b-\u001f]/g," ").slice(0,450),ok:ok===true,...extra};
 }
+// Each date has its own verified receipt. A later export cannot falsely
+// resolve an earlier missing receipt. Retain every unresolved day.
+export function sheetHealthDays(prior,now=Date.now()){
+ const start=HEALTH_START.slice(0,10),istDay=ms=>new Date(ms+330*60000).toISOString().slice(0,10);
+ const latest=istDay(now-86400000); // 23:00 IST plus the one-hour grace
+ const checked=Date.parse(prior?.checkedAt||HEALTH_START);
+ const from=[start,istDay(Number.isFinite(checked)?checked-86400000:now-86400000)].sort().pop();
+ const days=new Set();
+ for(let time=Date.parse(from+"T00:00:00Z"),end=Date.parse(latest+"T00:00:00Z");time<=end;time+=86400000)days.add(new Date(time).toISOString().slice(0,10));
+ for(const key of Object.keys(prior?.active||{})){
+  const day=key.match(/^sheet:daily:(\d{4}-\d{2}-\d{2})$/)?.[1];
+  if(day&&day>=start&&day<=latest)days.add(day);
+ }
+ const old=String(prior?.active?.["sheet:daily"]?.detail||"").match(/\d{4}-\d{2}-\d{2}/)?.[0];
+ if(old&&old>=start&&old<=latest)days.add(old);
+ return [...days].sort();
+}
+export function sheetHealthObservation(day,verified){
+ return healthObservation("sheet:daily:"+day,"DAILY GOOGLE SHEET BACKUP · "+day,verified?"Entry IDs verified for "+day+".":"Backup not verified for "+day+".",verified);
+}
+
 // Missing observations are NOT evidence of recovery. A failed check must
 // never turn a previous alert green. Only explicit evidence closes an issue.
 export function mergeHealth(prior,observations,now=Date.now()){
  const active={...(prior?.active||{})},notices={...(prior?.notices||{})};
+ // Migrate an earlier generic incident without losing its original date.
+ if(active["sheet:daily"]){
+  const day=String(active["sheet:daily"].detail||"").match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  const key=day?"sheet:daily:"+day:"scan:sheet";
+  active[key]={...active["sheet:daily"],key};
+  if(notices["sheet:daily"])notices[key]=notices["sheet:daily"];
+  delete active["sheet:daily"];delete notices["sheet:daily"];
+ }
  for(const x of observations){
   const old=active[x.key];
   if(!x.ok){

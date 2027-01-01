@@ -7,7 +7,7 @@ import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
 import { BGL_TELEGRAM_PREFIX, BGL_TELEGRAM_RECOVERY_START, newDeliveryJob, processBglDelivery, confirmNewBglDelivery, matchVerifiedReceipt, verifiedJobOwnerMatches } from "./bgl-telegram-outbox.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 import { probeStaffDatabase, verifyStaffConnections, verifyTelegramChat } from "./staff-health.mjs";
-import { HEALTH_KEY, HEALTH_START, HEALTH_INTERVAL, verifyMonitorToken, cleanHealthLabel, healthObservation, mergeHealth, healthView, pendingNotices, alertText } from "./system-health.mjs";
+import { HEALTH_KEY, HEALTH_START, HEALTH_INTERVAL, verifyMonitorToken, cleanHealthLabel, healthObservation, mergeHealth, healthView, pendingNotices, alertText, sheetHealthDays, sheetHealthObservation } from "./system-health.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -366,12 +366,18 @@ async function collectHealth(db:any,prior:any,now:number){
   try{observations.push(...await healthSignals(db,prior,now));observations.push(healthObservation("scan:sync","SYNC / DELIVERY CHECK","Server sync and delivery signals checked.",true));}
   catch{observations.push(healthObservation("scan:sync","SYNC / DELIVERY CHECK","Sync or delivery state unavailable.",false));}
   try{
-   const day=dueSheetBackupDay(now),deadline=Date.parse(day+"T23:00:00+05:30")+60*60000;
-   if(now>=deadline&&day>="2027-01-01"){
-    const job=await healthRead(db,"sheet.entries.daily."+day);
-    observations.push(healthObservation("sheet:daily","DAILY GOOGLE SHEET BACKUP",job?.meta_value?.status==="verified"?"Entry IDs verified for "+day+".":"Backup not verified for "+day+".",job?.meta_value?.status==="verified"));
+   const days=sheetHealthDays(prior,now);
+   for(let i=0;i<days.length;i+=50){
+    const batch=days.slice(i,i+50),keys=batch.map(day=>"sheet.entries.daily."+day);
+    const result=await db.from("app_meta").select(bglTelegramFields).in("meta_key",keys);
+    if(result.error)throw result.error;
+    const jobs=new Map((result.data||[]).map((r:any)=>[r.meta_key,r.meta_value]));
+    for(const day of batch){const job:any=jobs.get("sheet.entries.daily."+day);
+     observations.push(sheetHealthObservation(day,job?.status==="verified"&&job?.day===day&&Boolean(job?.verifiedAt)));
+    }
    }
-  }catch{observations.push(healthObservation("sheet:daily","DAILY GOOGLE SHEET BACKUP","Backup status could not be verified.",false));}
+   observations.push(healthObservation("scan:sheet","DAILY SHEET RECEIPT CHECK","Due-date backup receipts checked.",true));
+  }catch{observations.push(healthObservation("scan:sheet","DAILY SHEET RECEIPT CHECK","Backup status could not be verified.",false));}
  }
  return observations;
 }
@@ -403,6 +409,14 @@ async function runSystemMonitor(db:any){
  }catch(e){try{await casBglTelegramJob(db,claim,{...claim.meta_value,status:"idle",nextAt:new Date(now+60000).toISOString()});}catch{}throw e;}
 }
 
+// If the external scheduler is delayed, an authenticated app request can
+// run the same durable monitor. All callers share its atomic 15-minute lease.
+// Never defer or block Staff work on an alert; no unauthenticated trigger.
+let lastHealthFallback=0;
+async function scheduleHealthFallback(db:any){
+ if(typeof (globalThis as any).EdgeRuntime?.waitUntil!=="function"||Date.now()-lastHealthFallback<60000)return;
+ lastHealthFallback=Date.now();await backgroundNotification(()=>runSystemMonitor(db));
+}
 async function readBglMultipart(req:Request){
   const limit=6*1024*1024;
   const invalid=(reason:string)=>new BglUploadError("BGL multipart "+reason+". Saved photo remains pending.",400);
@@ -818,9 +832,11 @@ async function main(req:Request){
     if(action==="adminSystemHealth"){
       if(!admin)return requireAdmin();
       const saved=await healthRead(db,HEALTH_KEY);
+      await scheduleHealthFallback(db);
       return json({success:true,data:healthView(saved?.meta_value?.snapshot)});
     }
     if(action==="dataRevision"){
+      await scheduleHealthFallback(db);
       await scheduleBglTelegramDrain(db);
       await scheduleSheetEntryBackup(db);
       const {data,error}=await db.from("app_audit_log").select("id").order("id",{ascending:false}).limit(1).maybeSingle();
@@ -1244,6 +1260,7 @@ async function main(req:Request){
           const {error:auditError}=await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"STAFF",action:"STAFF_DATA_SYNC",details_json:totals});
           if(auditError)throw auditError;
           if(Object.values(totals).some((x:any)=>Number(x.upserted)+Number(x.skipped)>0))await backgroundNotification(()=>healthSignal(db,user,"sync",true,"Non-empty sync confirmed."));
+          await scheduleHealthFallback(db);
           await scheduleBglTelegramDrain(db);
           await scheduleSheetEntryBackup(db);
           return json({success:true,totals});
