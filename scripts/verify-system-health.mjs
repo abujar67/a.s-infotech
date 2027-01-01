@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import {validMonitorClaims,verifyMonitorToken,healthObservation,mergeHealth,healthView,pendingNotices,alertText,HEALTH_AUDIENCE,sheetHealthDays,sheetHealthObservation} from "../supabase/functions/app-api/system-health.mjs";
+import {validMonitorClaims,verifyMonitorToken,healthObservation,mergeHealth,healthView,pendingNotices,alertText,HEALTH_AUDIENCE,sheetHealthDays,sheetHealthObservation,healthHour,claimHourlyHealth,hourlyHealthText} from "../supabase/functions/app-api/system-health.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const now=Date.now(),t=Math.floor(now/1000),claims={iss:"https://token.actions.githubusercontent.com",aud:HEALTH_AUDIENCE,repository_id:"1507272846",repository_owner_id:"219467838",repository:"abujar67/a.s-infotech",ref:"refs/heads/main",workflow_ref:"abujar67/a.s-infotech/.github/workflows/system-health.yml@refs/heads/main",event_name:"schedule",iat:t,nbf:t-1,exp:t+300};
 assert.ok(validMonitorClaims(claims,now));
@@ -44,3 +44,22 @@ assert.ok(legacy.active["sheet:daily:2027-01-01"]);
 assert.ok(!legacy.active["sheet:daily"]);
 assert.deepEqual(sheetHealthDays(null,Date.parse("2027-01-01T23:59:00+05:30")),[]);
 console.log("Daily Sheet incidents are isolated by date; later receipt cannot close an earlier incident.");
+
+// IST hourly report: exactly one claimed summary per local hour, even with
+// repeated polls, while incidents remain separate and never falsely healthy.
+{
+ const eleven=Date.parse("2027-01-01T11:59:00+05:30"),noon=eleven+60000;
+ assert.equal(healthHour(eleven),"2027-01-01T11");assert.equal(healthHour(noon),"2027-01-01T12");
+ const midnight=Date.parse("2027-01-02T00:00:00+05:30");assert.equal(healthHour(midnight),"2027-01-02T00");
+ const checks=[...services,...["bgl","sync","sheet"].map(x=>healthObservation("scan:"+x,x,"OK",true))];
+ let h=mergeHealth(null,checks,eleven);assert.ok(claimHourlyHealth(h,checks,eleven));
+ assert.equal(claimHourlyHealth(h,checks,eleven+500),false);
+ assert.match(hourlyHealthText(h,checks,eleven),/SYSTEM HEALTHY/);
+ h=mergeHealth(h,checks,eleven+1000);assert.equal(claimHourlyHealth(h,checks,eleven+1000),false);
+ const broken=[...checks,b];h=mergeHealth(h,broken,noon);assert.ok(claimHourlyHealth(h,broken,noon));assert.match(hourlyHealthText(h,broken,noon),/SYSTEM ALERT/);assert.match(hourlyHealthText(h,broken,noon),/BGL delivery check: ISSUE DETECTED/);assert.equal(pendingNotices(h,noon).length,1);
+ assert.ok(!hourlyHealthText(h,broken,noon).includes("private-record-id"));
+ const offline=checks.map(x=>x.key==="service:telegram"?{...x,ok:false}:x);
+ h=mergeHealth(h,offline,noon+3600000);assert.equal(claimHourlyHealth(h,offline,noon+3600000),false);
+ h=mergeHealth(h,checks,noon+3600001);assert.ok(claimHourlyHealth(h,checks,noon+3600001));
+}
+console.log("Hourly report: IST day/hour rollover, durable duplicate suppression, alert coexistence, Telegram outage and recovery verified.");

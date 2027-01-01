@@ -77,7 +77,7 @@ export function mergeHealth(prior,observations,now=Date.now()){
    notices[x.key]={kind:"resolved",title:old.title,detail:x.detail,at:stamp(now),attemptAt:""};
   }
  }
- return {checkedAt:stamp(now),active,notices,checks:observations.filter(x=>x.key.startsWith("service:")).map(({title,detail,ok})=>({title,detail,ok}))};
+ return {checkedAt:stamp(now),active,notices,hourlyReport:prior?.hourlyReport||null,checks:observations.filter(x=>x.key.startsWith("service:")).map(({title,detail,ok})=>({title,detail,ok}))};
 }
 export function healthView(snapshot,now=Date.now()){
  const checkedAt=snapshot?.checkedAt||"",fresh=Number.isFinite(Date.parse(checkedAt))&&now-Date.parse(checkedAt)<45*60000;
@@ -90,4 +90,25 @@ export function pendingNotices(snapshot,now=Date.now()){
 export function alertText(items,now=Date.now()){
  const lines=items.map(([,n])=>(n.kind==="resolved"?"✅ ISSUE RESOLVED":"🚨 SYSTEM ALERT")+"\n"+n.title+"\n"+n.detail);
  return "A.S. INFOTECH | HEALTH MONITOR\n━━━━━━━━━━━━━━\n"+lines.join("\n──────────────\n")+"\n"+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}).format(new Date(now))+" IST";
+}
+
+// One summary per India-local clock hour. Claim before calling Telegram so
+// concurrent callers or an uncertain network outcome cannot send duplicates.
+export function healthHour(now=Date.now()){
+ return new Date(now+330*60000).toISOString().slice(0,13);
+}
+export function claimHourlyHealth(snapshot,observations,now=Date.now()){
+ if(!observations.some(x=>x.key==="service:telegram"&&x.ok))return false;
+ const bucket=healthHour(now);
+ if(snapshot.hourlyReport?.bucket>=bucket)return false;
+ snapshot.hourlyReport={bucket,attemptAt:stamp(now),deliveredAt:""};
+ return true;
+}
+export function hourlyHealthText(snapshot,observations,now=Date.now()){
+ const view=healthView(snapshot,now);
+ const state=view.state==="healthy"?"🟢 SYSTEM HEALTHY":view.state==="alert"?"🔴 SYSTEM ALERT":"🟡 HEALTH UNVERIFIED";
+ const checks=observations.filter(x=>x.key.startsWith("service:")).map(x=>(x.ok?"✅ ":"❌ ")+x.title+": "+(x.ok?"OK":"FAILED"));
+ const labels=[["scan:bgl","BGL delivery check"],["scan:sync","Sync / delivery check"],["scan:sheet","Sheet backup receipt check"]];
+ const scans=labels.map(([key,label])=>{const check=observations.find(x=>x.key===key);const incidents=Object.keys(snapshot.active||{}).some(k=>key==="scan:bgl"?k.startsWith("bgl:"):key==="scan:sync"?k.startsWith("signal:"):k.startsWith("sheet:daily:"));return (check?.ok&&!incidents?"✅ ":check||incidents?"⚠️ ":"⏳ ")+label+": "+(incidents?"ISSUE DETECTED":check?.ok?"CHECKED":check?"CHECK FAILED":"UNVERIFIED");});
+ return "A.S. INFOTECH | HOURLY HEALTH REPORT\n━━━━━━━━━━━━━━\n"+state+"\n"+checks.concat(scans).join("\n")+"\nActive issues: "+view.issues.length+"\nChecked: "+new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}).format(new Date(now))+" IST\nOffline-only phone entries are verified after reconnecting.";
 }

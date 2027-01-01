@@ -7,7 +7,7 @@ import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
 import { BGL_TELEGRAM_PREFIX, BGL_TELEGRAM_RECOVERY_START, newDeliveryJob, processBglDelivery, confirmNewBglDelivery, matchVerifiedReceipt, verifiedJobOwnerMatches } from "./bgl-telegram-outbox.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 import { probeStaffDatabase, verifyStaffConnections, verifyTelegramChat } from "./staff-health.mjs";
-import { HEALTH_KEY, HEALTH_START, HEALTH_INTERVAL, verifyMonitorToken, cleanHealthLabel, healthObservation, mergeHealth, healthView, pendingNotices, alertText, sheetHealthDays, sheetHealthObservation } from "./system-health.mjs";
+import { HEALTH_KEY, HEALTH_START, HEALTH_INTERVAL, verifyMonitorToken, cleanHealthLabel, healthObservation, mergeHealth, healthView, pendingNotices, alertText, sheetHealthDays, sheetHealthObservation, claimHourlyHealth, hourlyHealthText } from "./system-health.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -395,6 +395,7 @@ async function runSystemMonitor(db:any){
   const observations=await collectHealth(db,prior,now);
   const snapshot=mergeHealth(prior,observations,now);
   const pending=pendingNotices(snapshot,now);
+  const hourly=claimHourlyHealth(snapshot,observations,now);
   // Claim the alert attempt before the external send. Uncertain sends back off.
   for(const [key] of pending)snapshot.notices[key].attemptAt=new Date(now).toISOString();
   const saved=await casBglTelegramJob(db,claim,{status:"running",nextAt:new Date(now+5*60000).toISOString(),snapshot});
@@ -403,9 +404,11 @@ async function runSystemMonitor(db:any){
    const delivered=await telegramNotify(alertText(pending,now));
    if(delivered)for(const [key] of pending)delete snapshot.notices[key];
   }else if(pending.length){for(const [key] of pending)snapshot.notices[key].attemptAt="";}
+  let hourlyReportSent=false;
+  if(hourly){hourlyReportSent=await telegramNotify(hourlyHealthText(snapshot,observations,now));if(hourlyReportSent)snapshot.hourlyReport.deliveredAt=new Date().toISOString();}
   const result=await casBglTelegramJob(db,claim,{status:"idle",nextAt:new Date(now+HEALTH_INTERVAL-60000).toISOString(),snapshot});
   if(!result)throw Error("Health monitor could not confirm state");
-  return {state:healthView(snapshot,now).state,issues:Object.keys(snapshot.active).length};
+  return {state:healthView(snapshot,now).state,issues:Object.keys(snapshot.active).length,hourlyReportSent};
  }catch(e){try{await casBglTelegramJob(db,claim,{...claim.meta_value,status:"idle",nextAt:new Date(now+60000).toISOString()});}catch{}throw e;}
 }
 

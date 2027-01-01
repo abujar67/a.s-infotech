@@ -29,4 +29,4 @@ jobs:
             -H "apikey: sb_publishable_b9YLHw8mtMsks_2RMGtTZQ_dRTCZKuY" \
             -H "Content-Type: application/json" \
             --data '{"action":"systemHealthMonitor"}' \
-            https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api | jq -e 'select(.success == true) | {success,state,issues,skipped}'
+            https://fnscrxtgnwaclemzceyl.supabase.co/functions/v1/app-api | jq -e 'select(.success == true) | {success,state,issues,skipped,hourlyReportSent}'
