@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {webcrypto} from "node:crypto";
+import {validMonitorClaims,verifyMonitorToken,healthObservation,mergeHealth,healthView,pendingNotices,alertText,HEALTH_AUDIENCE} from "../supabase/functions/app-api/system-health.mjs";
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const now=Date.now(),t=Math.floor(now/1000),claims={iss:"https://token.actions.githubusercontent.com",aud:HEALTH_AUDIENCE,repository_id:"1507272846",repository_owner_id:"219467838",repository:"abujar67/a.s-infotech",ref:"refs/heads/main",workflow_ref:"abujar67/a.s-infotech/.github/workflows/system-health.yml@refs/heads/main",event_name:"schedule",iat:t,nbf:t-1,exp:t+300};
+assert.ok(validMonitorClaims(claims,now));
+for(const [k,v] of Object.entries({aud:"other",repository_id:"0",repository_owner_id:"0",event_name:"pull_request",ref:"refs/heads/other",workflow_ref:"other",exp:t-1,nbf:t+500}))assert.equal(validMonitorClaims({...claims,[k]:v},now),false);
+const key=await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["sign","verify"]);
+const jwk={...await crypto.subtle.exportKey("jwk",key.publicKey),kid:"test",alg:"RS256",use:"sig"};
+const enc=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
+const input=enc({alg:"RS256",kid:"test"})+"."+enc(claims);
+const sig=Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key.privateKey,Buffer.from(input))).toString("base64url");
+const fetcher=async()=>({ok:true,json:async()=>({keys:[jwk]})});
+assert.ok(await verifyMonitorToken(input+"."+sig,fetcher,now));
+assert.equal(await verifyMonitorToken(input+"."+Buffer.alloc(256).toString("base64url"),fetcher,now),false);
+assert.equal(await verifyMonitorToken("invalid",fetcher,now),false);
+const services=["database","drive","sheets","telegram"].map(x=>healthObservation("service:"+x,x,"OK",true));
+let s=mergeHealth(null,services,now);assert.equal(healthView(s,now).state,"healthy");assert.equal(pendingNotices(s,now).length,0);
+let b=healthObservation("bgl:record","BGL photo · RIPON","Entry saved · Drive failed",false,{recordId:"private-record-id"});
+s=mergeHealth(s,[...services,b],now+1);assert.equal(healthView(s,now+1).state,"alert");assert.equal(pendingNotices(s,now+1).length,1);
+assert.ok(!JSON.stringify(healthView(s,now+1)).includes("private-record-id"));
+assert.ok(alertText(pendingNotices(s,now+1),now+1).includes("SYSTEM ALERT"));
+delete s.notices["bgl:record"];s=mergeHealth(s,[...services,b],now+2);assert.equal(pendingNotices(s,now+2).length,0);
+s=mergeHealth(s,services,now+3);assert.equal(healthView(s,now+3).state,"alert"); // absent is never recovery
+s=mergeHealth(s,[...services,{...b,ok:true,detail:"Drive confirmed; Telegram delivered"}],now+4);assert.equal(healthView(s,now+4).state,"healthy");assert.ok(alertText(pendingNotices(s,now+4),now+4).includes("ISSUE RESOLVED"));
+s.notices["bgl:record"].attemptAt=new Date(now+4).toISOString();assert.equal(pendingNotices(s,now+5).length,0);assert.equal(pendingNotices(s,now+31*60000).length,1);
+assert.equal(healthView(s,now+46*60000).state,"unknown");
+console.log("Health monitor: signed workflow authorization, tampered token rejection, alert deduplication, verified recovery, missing records and stale health verified.");

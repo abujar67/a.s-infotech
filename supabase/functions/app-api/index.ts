@@ -7,6 +7,7 @@ import { deliverVerifiedBglSlip, waitForBglSlip } from "./bgl-telegram.mjs";
 import { BGL_TELEGRAM_PREFIX, BGL_TELEGRAM_RECOVERY_START, newDeliveryJob, processBglDelivery, confirmNewBglDelivery, matchVerifiedReceipt, verifiedJobOwnerMatches } from "./bgl-telegram-outbox.mjs";
 import { NoticeError, noticeScopes, readNotices, publishNotice, archiveNotice } from "./notice-board.mjs";
 import { probeStaffDatabase, verifyStaffConnections, verifyTelegramChat } from "./staff-health.mjs";
+import { HEALTH_KEY, HEALTH_START, HEALTH_INTERVAL, verifyMonitorToken, cleanHealthLabel, healthObservation, mergeHealth, healthView, pendingNotices, alertText } from "./system-health.mjs";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -71,7 +72,7 @@ const TELEGRAM_DEPLOY_VERSION="2026-12-24-telegram-v2";
 async function telegramNotify(text:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
  if(!bot||!chat){console.warn("Telegram notification credentials missing");return false;}
- try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true,...(text.includes("<pre>")?{parse_mode:"HTML"}:{})}),signal:AbortSignal.timeout(10000)});if(!r.ok)console.warn("Telegram sendMessage failed",r.status);return r.ok;}catch{console.warn("Telegram sendMessage request failed");return false;}
+ try{const r=await fetch("https://api.telegram.org/bot"+bot+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chat,text,disable_web_page_preview:true,...(text.includes("<pre>")?{parse_mode:"HTML"}:{})}),signal:AbortSignal.timeout(10000)});if(!r.ok){console.warn("Telegram sendMessage failed",r.status);return false;}const result=await r.json();return result?.ok===true&&Boolean(result.result?.message_id);}catch{console.warn("Telegram sendMessage request failed");return false;}
 }
 async function telegramSendPhoto(dataUrl:string,caption:string){
  const bot=String(Deno.env.get("TELEGRAM_BOT_TOKEN")||"").trim(),chat=String(Deno.env.get("TELEGRAM_CHAT_ID")||"").trim();
@@ -89,7 +90,7 @@ async function sendEntryNotification(value:any,user:any){
   const photo=kind==="bgl"?String(value.slipData||value.slipImage||value.slipBase64||""):"";
   const msg=entryNotificationText(value,user,Boolean(photo));
   const sent=photo?await telegramSendPhoto(photo,msg.slice(0,1024)):false;
-  if(!sent)await telegramNotify(entryNotificationText(value,user));
+  return sent||await telegramNotify(entryNotificationText(value,user));
 }
 
 // The outbox is separate from Staff sync; only IDs, state and timestamps
@@ -296,6 +297,112 @@ async function scheduleSheetEntryBackup(db:any){
  lastSheetBackupCheck=Date.now();await backgroundNotification(()=>runDailySheetEntryBackup(db));
 }
 
+
+const HEALTH_SIGNAL_PREFIX="system.health.signal.";
+async function healthRead(db:any,key:string){
+ const {data,error}=await db.from("app_meta").select(bglTelegramFields).eq("meta_key",key).maybeSingle();
+ if(error)throw error;return data;
+}
+async function healthSignal(db:any,user:any,kind:string,ok:boolean,detail:string){
+ try{
+  const key=HEALTH_SIGNAL_PREFIX+kind+"."+await sha(String(user.id||user.mobileNumber||""))+"."+(ok?"ok":"failed");
+  const value={kind,ok,staff:cleanHealthLabel(user.name),branch:cleanHealthLabel(user.branchName),owner:await sha(String(user.id||user.mobileNumber||"")),detail,at:new Date().toISOString()};
+  const {error}=await db.from("app_meta").upsert({meta_key:key,meta_value:value,updated_at:value.at},{onConflict:"meta_key"});
+  if(error)console.warn("Health signal not recorded");
+ }catch{console.warn("Health signal unavailable");}
+}
+async function healthSignals(db:any,prior:any,now:number){
+ const {data,error}=await db.from("app_meta").select("meta_value").like("meta_key",HEALTH_SIGNAL_PREFIX+"%").limit(500);
+ if(error)throw error;if((data||[]).length>=500)throw Error("Health signal scan incomplete");
+ const groups=new Map<string,any>();
+ for(const row of data||[]){const v=row.meta_value;if(!v?.kind||!v.owner)continue;const id=v.kind+":"+v.owner,g=groups.get(id)||{};g[v.ok?"ok":"failed"]=v;groups.set(id,g);}
+ const all:any[]=[];
+ for(const [id,g] of groups){const f=g.failed,o=g.ok;if(!f)continue;
+  const key="signal:"+id,old=prior?.active?.[key],newer=o&&Date.parse(o.at)>Date.parse(f.at);
+  const title=(f.kind==="sync"?"ENTRY / PAYMENT SYNC":"ENTRY TELEGRAM DELIVERY")+" · "+f.staff+" · "+f.branch;
+  if(!newer)all.push(healthObservation(key,title,f.detail,false));
+  else if(old)all.push(healthObservation(key,title,f.kind==="sync"?"A subsequent non-empty Staff sync was confirmed.":"A newer Telegram delivery was confirmed; earlier unconfirmed delivery was not replayed.",true));
+  else if(f.kind==="telegram"&&Date.parse(f.at)>Date.parse(prior?.checkedAt||HEALTH_START))all.push(healthObservation(key,title,"Earlier notification was unconfirmed. A newer delivery succeeded; earlier notification was not replayed.",false));
+ }
+ return all;
+}
+async function collectHealth(db:any,prior:any,now:number){
+ const observations:any[]=[];
+ const service=async(key:string,title:string,fn:()=>Promise<boolean>)=>{try{const ok=await fn();return healthObservation("service:"+key,title,ok?"Connection check passed.":"Connection check failed.",ok);}catch{return healthObservation("service:"+key,title,"Connection check failed.",false);}};
+ const services=await Promise.all([
+  service("database","DATABASE / ENTRY READ",async()=>{const r=await db.from("app_records").select("record_id",{head:true}).eq("collection","entries").limit(1);return !r.error;}),
+  service("drive","GOOGLE DRIVE",async()=>{const drive=makeBglDrive({env:bglEnv,rootId:bglDriveRoot,checkTimeout:5000});await drive.token();return await drive.checkRoot()==="FOLDER ACCESS OK";}),
+  service("sheets","GOOGLE SHEETS",async()=>{const access=await sheetAccess(5000);return Boolean((await access("?fields=spreadsheetId"))?.spreadsheetId);}),
+  service("telegram","TELEGRAM CONNECTION",()=>verifyTelegramChat({env:bglEnv}))
+ ]);
+ observations.push(...services);
+ if(services[0].ok){
+  try{
+   const since=new Date(Math.max(Date.parse(HEALTH_START),now-7*86400000)).toISOString();
+   const select="record_id,staff_id,bank_name,branch_name,payload_json,created_at";
+   const {data,error}=await db.from("app_records").select(select).eq("collection","entries").eq("record_type","bgl").gte("created_at",since).order("created_at",{ascending:false}).limit(250);
+   if(error||(data||[]).length>=250)throw Error("BGL scan incomplete");
+   const rows=new Map((data||[]).map((r:any)=>[r.record_id,r]));
+   // Recheck unresolved older IDs, avoiding a false recovery from ageing out.
+   const older=Object.values(prior?.active||{}).filter((x:any)=>x.recordId&&!rows.has(x.recordId)).map((x:any)=>String(x.recordId));
+   for(let i=0;i<older.length;i+=50){const r=await db.from("app_records").select(select).eq("collection","entries").eq("record_type","bgl").in("record_id",older.slice(i,i+50));if(r.error)throw r.error;for(const x of r.data||[])rows.set(x.record_id,x);}
+   const eligible=(Array.from(rows.values()) as any[]).filter(row=>waitForBglSlip(row.payload_json||{},BGL_UPLOAD_START)&&now-Date.parse(row.created_at)>=5*60000);
+   const hashes=await Promise.all(eligible.map(row=>sha(String(row.record_id))));
+   const keys=hashes.flatMap(hash=>["bgl.upload.state."+hash,BGL_TELEGRAM_PREFIX+hash]);const meta=new Map<string,any>();
+   for(let i=0;i<keys.length;i+=50){const r=await db.from("app_meta").select(bglTelegramFields).in("meta_key",keys.slice(i,i+50));if(r.error)throw r.error;for(const item of r.data||[])meta.set(item.meta_key,item);}
+   for(const row of eligible){
+    const v=row.payload_json||{},id=String(row.record_id);if(!waitForBglSlip(v,BGL_UPLOAD_START)||now-Date.parse(row.created_at)<5*60000)continue;
+    const key="bgl:"+await sha(id),scope=cleanHealthLabel(v.staffName)+" · "+cleanHealthLabel(row.branch_name||v.branchName),title="BGL PHOTO · "+scope;
+    const hash=await sha(id);const upload=meta.get("bgl.upload.state."+hash);
+    const job=meta.get(BGL_TELEGRAM_PREFIX+hash);
+    const drive=Boolean(v.bglPhotoFileId),telegram=job?.meta_value?.status==="sent";
+    const phase=String(upload?.meta_value?.phase||"");
+    const code=String(upload?.meta_value?.httpStatus||"");
+    const detail="Entry: SAVED\nGoogle Drive: "+(drive?"CONFIRMED":"PENDING / FAILED"+(/^[A-Z_]{1,40}$/.test(phase)?" ("+phase+(/^[0-9]{3}$/.test(code)?" "+code:"")+")":""))+"\nTelegram photo: "+(telegram?"DELIVERED":job?.meta_value?.status==="unknown"||job?.meta_value?.status==="sending"?"UNCONFIRMED — not replayed":drive?"PENDING":"WAITING FOR DRIVE");
+    observations.push(healthObservation(key,title,detail,drive&&telegram,{recordId:id}));
+   }
+   observations.push(healthObservation("scan:bgl","BGL DELIVERY CHECK","BGL delivery metadata checked.",true));
+  }catch{observations.push(healthObservation("scan:bgl","BGL DELIVERY CHECK","Delivery records could not be verified.",false));}
+  try{observations.push(...await healthSignals(db,prior,now));observations.push(healthObservation("scan:sync","SYNC / DELIVERY CHECK","Server sync and delivery signals checked.",true));}
+  catch{observations.push(healthObservation("scan:sync","SYNC / DELIVERY CHECK","Sync or delivery state unavailable.",false));}
+  try{
+   const day=dueSheetBackupDay(now),deadline=Date.parse(day+"T23:00:00+05:30")+60*60000;
+   if(now>=deadline&&day>="2027-01-01"){
+    const job=await healthRead(db,"sheet.entries.daily."+day);
+    observations.push(healthObservation("sheet:daily","DAILY GOOGLE SHEET BACKUP",job?.meta_value?.status==="verified"?"Entry IDs verified for "+day+".":"Backup not verified for "+day+".",job?.meta_value?.status==="verified"));
+   }
+  }catch{observations.push(healthObservation("sheet:daily","DAILY GOOGLE SHEET BACKUP","Backup status could not be verified.",false));}
+ }
+ return observations;
+}
+async function runSystemMonitor(db:any){
+ const now=Date.now();
+ let row=await healthRead(db,HEALTH_KEY);
+ if(!row){const r=await db.from("app_meta").insert({meta_key:HEALTH_KEY,meta_value:{status:"idle",nextAt:"",snapshot:null},updated_at:new Date(now).toISOString()});if(r.error&&r.error.code!=="23505")throw r.error;row=await healthRead(db,HEALTH_KEY);}
+ if(!row||Date.parse(row.meta_value?.nextAt||"")>now)return {skipped:true};
+ let claim=await casBglTelegramJob(db,row,{...row.meta_value,status:"running",nextAt:new Date(now+5*60000).toISOString()});
+ if(!claim)return {skipped:true};
+ try{
+  const prior=claim.meta_value.snapshot;
+  // Existing authorized nightly export catches up even if all phones are closed.
+  try{await scheduleSheetEntryBackup(db);}catch{console.warn("Scheduled Sheet backup check paused");}
+  const observations=await collectHealth(db,prior,now);
+  const snapshot=mergeHealth(prior,observations,now);
+  const pending=pendingNotices(snapshot,now);
+  // Claim the alert attempt before the external send. Uncertain sends back off.
+  for(const [key] of pending)snapshot.notices[key].attemptAt=new Date(now).toISOString();
+  const saved=await casBglTelegramJob(db,claim,{status:"running",nextAt:new Date(now+5*60000).toISOString(),snapshot});
+  if(!saved)throw Error("Health monitor claim changed");claim=saved;
+  if(pending.length&&observations.some(o=>o.key==="service:telegram"&&o.ok)){
+   const delivered=await telegramNotify(alertText(pending,now));
+   if(delivered)for(const [key] of pending)delete snapshot.notices[key];
+  }else if(pending.length){for(const [key] of pending)snapshot.notices[key].attemptAt="";}
+  const result=await casBglTelegramJob(db,claim,{status:"idle",nextAt:new Date(now+HEALTH_INTERVAL-60000).toISOString(),snapshot});
+  if(!result)throw Error("Health monitor could not confirm state");
+  return {state:healthView(snapshot,now).state,issues:Object.keys(snapshot.active).length};
+ }catch(e){try{await casBglTelegramJob(db,claim,{...claim.meta_value,status:"idle",nextAt:new Date(now+60000).toISOString()});}catch{}throw e;}
+}
+
 async function readBglMultipart(req:Request){
   const limit=6*1024*1024;
   const invalid=(reason:string)=>new BglUploadError("BGL multipart "+reason+". Saved photo remains pending.",400);
@@ -348,6 +455,11 @@ async function main(req:Request){
   const action=String(body?.action||"");
   const fail=(e:any)=>json({success:false,message:String(e?.message||e||"Request failed").slice(0,500)},500);
   try{
+    if(action==="systemHealthMonitor"){
+      const jwt=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+      if(req.method!=="POST"||!await verifyMonitorToken(jwt))return json({success:false,message:"Monitor authorization required."},401);
+      return json({success:true,...await runSystemMonitor(db)});
+    }
     if(action==="bootstrapAdmin"){
       const secret=Deno.env.get("ADMIN_BOOTSTRAP_SECRET")||"";
       if(!secret||body.bootstrapSecret!==secret)return json({success:false,message:"Unauthorized."},401);
@@ -702,6 +814,11 @@ async function main(req:Request){
       const checks=await probeStaffDatabase(db,session.account_id);
       const databaseRead=Object.values(checks).every(state=>state==="READ OK");
       return json({success:true,databaseRead,metaRead:checks.meta==="READ OK",metaPermissionDenied:checks.meta==="DENIED",checks,connections});
+    }
+    if(action==="adminSystemHealth"){
+      if(!admin)return requireAdmin();
+      const saved=await healthRead(db,HEALTH_KEY);
+      return json({success:true,data:healthView(saved?.meta_value?.snapshot)});
     }
     if(action==="dataRevision"){
       await scheduleBglTelegramDrain(db);
@@ -1120,16 +1237,18 @@ async function main(req:Request){
                 const value=row.payload_json||{};
                 // New Staff slips have a separate authenticated upload; send
                 // one combined caption + photo after that upload succeeds.
-                if(!waitForBglSlip(value,BGL_UPLOAD_START))await sendEntryNotification(value,user);
+                if(!waitForBglSlip(value,BGL_UPLOAD_START)){const sent=await sendEntryNotification(value,user);await healthSignal(db,user,"telegram",sent,sent?"Telegram accepted the notification.":"Telegram delivery unconfirmed; earlier notification was not replayed.");}
               }
             });
           });
           const {error:auditError}=await db.from("app_audit_log").insert({actor_account_id:user.id,actor_role:"STAFF",action:"STAFF_DATA_SYNC",details_json:totals});
           if(auditError)throw auditError;
+          if(Object.values(totals).some((x:any)=>Number(x.upserted)+Number(x.skipped)>0))await backgroundNotification(()=>healthSignal(db,user,"sync",true,"Non-empty sync confirmed."));
           await scheduleBglTelegramDrain(db);
           await scheduleSheetEntryBackup(db);
           return json({success:true,totals});
         }catch(error){
+          if(!(error instanceof SecurityActionError)&&(!(error instanceof StaffSyncError)||error.status>=500||error.status===409))await backgroundNotification(()=>healthSignal(db,user,"sync",false,"Server could not confirm Staff sync. Pending work retained on device."));
           if(error instanceof StaffSyncError||error instanceof SecurityActionError)return json({success:false,message:error.message,pendingRetained:true},error.status);
           throw error;
         }

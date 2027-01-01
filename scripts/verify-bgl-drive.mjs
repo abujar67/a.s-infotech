@@ -134,7 +134,7 @@ console.log("BGL Drive: raw binary request, owner/branch/cutoff, MIME, idempoten
  const apiSource=readFileSync(new URL("../supabase/functions/app-api/index.ts",import.meta.url),"utf8");
  assert.ok(apiSource.indexOf("const result=await uploadStaffBgl")<apiSource.indexOf("const job=await ensureBglTelegramJob(db,id,result.fileId,receipt)"));
  assert.ok(apiSource.includes("await scheduleBglTelegramDrain(db)")&&apiSource.includes("confirmNewBglDelivery(()=>runBglTelegramJob(db,job,receipt))"));
- assert.ok(apiSource.includes("if(!waitForBglSlip(value,BGL_UPLOAD_START))await sendEntryNotification"));
+ assert.ok(apiSource.includes("if(!waitForBglSlip(value,BGL_UPLOAD_START)){const sent=await sendEntryNotification"));
  const bytes=new Uint8Array(await photo.arrayBuffer()),saved=[],requests=[];
  let claimed=false;
  const base={env:key=>key==="TELEGRAM_BOT_TOKEN"?"fixture-bot":"fixture-chat",bytes,mime:"image/jpeg",name:"fixture.jpg",caption:"BGL amount: ₹100",

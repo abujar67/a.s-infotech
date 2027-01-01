@@ -6,6 +6,7 @@ on:
       - 'supabase/**'
       - 'scripts/verify-bgl-drive.mjs'
       - 'scripts/verify-staff-sync.mjs'
+      - 'scripts/verify-system-health.mjs'
       - 'scripts/verify-admin-security.mjs'
       - 'scripts/verify-login-model.mjs'
       - '.github/workflows/deploy-supabase.yml'
@@ -26,6 +27,7 @@ jobs:
           node scripts/verify-staff-sync.mjs
           node scripts/verify-admin-security.mjs
           node scripts/verify-login-model.mjs
+          node scripts/verify-system-health.mjs
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
