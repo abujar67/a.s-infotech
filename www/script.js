@@ -216,6 +216,11 @@
   const BGL_UPLOAD_START="2026-12-28T10:04:48.000Z";
   function bglQueueIsCurrent(item){const at=Date.parse(item?.queuedAt||"");return Number.isFinite(at)&&at>=Date.parse(BGL_UPLOAD_START);}
   function rememberCurrentBglIds(queue){try{const value=JSON.stringify(queue.filter(bglQueueIsCurrent).map(q=>String(q.id)));if(localStorage.getItem("as_staff_pending_bgl_ids_v1")!==value)localStorage.setItem("as_staff_pending_bgl_ids_v1",value);}catch{/* The original IndexedDB photo is never removed. */}}
+  async function readBglQueueForStatus(){
+    let timer;
+    try{return await Promise.race([getBglQueueItems(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("BGL queue check timed out.")),5000);})]);}
+    finally{clearTimeout(timer);}
+  }
   async function staffSyncSummary(profile=getCurrentStaff()) {
     if(!profile?.id)return {state:"unknown",label:"NOT VERIFIED",entries:0,payments:0,bgl:0,known:false,hasWork:false,reason:"",details:[],last:""};
     const rows=readJSON(STORAGE_KEYS.ENTRIES,[]),confirmed=readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]);
@@ -228,7 +233,7 @@
     // precise zero for old pending data until its entire sync is acknowledged.
     const legacyUnknown=localPending&&!ids.size&&!paymentIds.length;
     let queue=[],known=true,bglReason="",heldBgl=0;
-    try{const all=await getBglQueueItems();queue=all.filter(bglQueueIsCurrent);heldBgl=all.length-queue.length;rememberCurrentBglIds(all);}
+    try{const all=await readBglQueueForStatus();queue=all.filter(bglQueueIsCurrent);heldBgl=all.length-queue.length;rememberCurrentBglIds(all);}
     catch{known=false;bglReason="BGL offline queue could not be checked.";}
     const firstFailed=queue.find(q=>q.lastError&&rows.some(e=>String(e.id)===String(q.id)&&staffOwnsPendingRecord(e,profile)));
     if(firstFailed)bglReason=String(firstFailed.lastError);
@@ -412,6 +417,57 @@
     }
     if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" && navigator.onLine &&
         cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) queueCloudAutoSync(1000);
+  }
+
+
+  // Fresh/new-day sessions with no saved writes still need one authenticated
+  // acknowledgement. Do not manufacture a pending write or replay payments.
+  let idleStaffSyncTimer=null,idleStaffSyncKey="",idleStaffSyncRetryAt=0,idleStaffSyncFailures=0;
+  function staffHasPendingCloudWork(profile){
+    if(!profile?.id)return false;
+    return localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||
+      pendingStaffEntryIds(readJSON(STORAGE_KEYS.ENTRIES,[]),readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS,[]),profile).size>0||
+      scopedPendingPaymentIds(profile).length>0;
+  }
+  function staffNeedsIdleVerification(profile,now=new Date()){
+    if(!profile?.id||String(profile.role||"").toUpperCase()!=="STAFF")return false;
+    if(scopedSyncFailure(profile))return true;
+    const item=readJSON(STAFF_SYNC_LAST_KEY,null);
+    const date=new Date(item?.verifiedAt||"");
+    if(item?.scope!==syncOwnerScope(profile)||!Number.isFinite(date.getTime()))return true;
+    const fmt=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric"});
+    return fmt.format(date)!==fmt.format(now);
+  }
+  function requestAutomaticStaffSync(delay=300){
+    const profile=getCurrentStaff(),token=cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
+    if(APP_MODE!=="staff"||!profile?.id||!token||!navigator.onLine)return;
+    if(staffHasPendingCloudWork(profile)){
+      if(idleStaffSyncTimer!==null){clearTimeout(idleStaffSyncTimer);idleStaffSyncTimer=null;}
+      if(!cloudAutoSyncInFlight)queueCloudAutoSync(delay);
+      return;
+    }
+    const key=syncOwnerScope(profile)+"|"+token;
+    if(idleStaffSyncKey!==key){
+      if(idleStaffSyncTimer!==null){clearTimeout(idleStaffSyncTimer);idleStaffSyncTimer=null;}
+      idleStaffSyncKey=key;idleStaffSyncRetryAt=0;idleStaffSyncFailures=0;
+    }
+    if(!staffNeedsIdleVerification(profile)||idleStaffSyncTimer!==null||activeSyncTask||cloudAutoSyncInFlight)return;
+    idleStaffSyncTimer=setTimeout(async()=>{
+      idleStaffSyncTimer=null;
+      const active=getCurrentStaff();
+      if(!navigator.onLine||document.hidden||!active?.id||cloudSessionStorage.getItem(CLOUD_SESSION_KEY)!==token||syncOwnerScope(active)!==syncOwnerScope(profile))return;
+      if(staffHasPendingCloudWork(active)){queueCloudAutoSync(300);return;}
+      if(!staffNeedsIdleVerification(active)||activeSyncTask||cloudAutoSyncInFlight)return;
+      try{
+        await syncAppData({silent:true,verifyOnly:true});
+        if(idleStaffSyncKey===key){idleStaffSyncRetryAt=0;idleStaffSyncFailures=0;}
+      }catch{
+        if(idleStaffSyncKey===key){
+          idleStaffSyncFailures=Math.min(idleStaffSyncFailures+1,6);
+          idleStaffSyncRetryAt=Date.now()+Math.min(300000,15000*Math.pow(2,idleStaffSyncFailures-1));
+        }
+      }finally{scheduleSyncIndicator();}
+    },Math.max(delay,idleStaffSyncRetryAt-Date.now(),0));
   }
 
   const PERFORMANCE_STORAGE_KEY = "as_performance_metrics_v1";
@@ -2219,7 +2275,7 @@
       button.textContent = "Login";
       if (pinInput) { pinInput.value = ""; pinInput.disabled = false; }
       document.getElementById("loginForm").removeAttribute("aria-busy");
-      if(loginCompleted&&needWorkspaceRefresh) setTimeout(()=>refreshDeskOnOpen(),0);
+      if(loginCompleted){requestAutomaticStaffSync(300);if(needWorkspaceRefresh)setTimeout(()=>refreshDeskOnOpen(),0);}
     }
   }
 
@@ -4682,6 +4738,23 @@ async function handleAgentEntrySubmit(e) {
     const currentUser=getCurrentStaff()||{};
     if(!navigator.onLine)throw Error("Offline — connect and retry.");
     if(!currentUser.id||!cloudSessionStorage.getItem(CLOUD_SESSION_KEY))throw Error("Please log in again to sync.");
+    // Verify an idle session without uploading cached payments or entries.
+    // If local work appeared before the lock was granted, use the normal sync.
+    if(options.verifyOnly&&!staffHasPendingCloudWork(currentUser)){
+      const token=cloudSessionStorage.getItem(CLOUD_SESSION_KEY),scope=syncOwnerScope(currentUser);
+      const stillCurrent=()=>cloudSessionStorage.getItem(CLOUD_SESSION_KEY)===token&&syncOwnerScope(getCurrentStaff())===scope;
+      try{
+        await callCloudApi("sync",{version:3,syncedAt:new Date().toISOString(),entries:[],payments:[]});
+        if(!stillCurrent())throw Error("Staff session changed. Verification discarded.");
+        recordConfirmedStaffSync(currentUser);
+        // An entry saved during the check must keep its own pending/error state.
+        if(!staffHasPendingCloudWork(currentUser))clearScopedSyncFailure(currentUser);
+        return;
+      }catch(error){
+        if(stillCurrent())reportCloudSyncError(error,currentUser);
+        throw error;
+      }finally{scheduleSyncIndicator();}
+    }
     try {
       const syncRevision=localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
       const syncToken=cloudSessionStorage.getItem(CLOUD_SESSION_KEY);
@@ -4853,7 +4926,7 @@ async function handleAgentEntrySubmit(e) {
     scheduleSyncIndicator();
     // Restore the Staff workspace after a page refresh when the cloud session is still valid.
     const startupProfile = getCurrentStaff();
-    if (APP_MODE === "staff" && startupProfile && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) switchMainTab("dashboard");
+    if (APP_MODE === "staff" && startupProfile && cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {requestAutomaticStaffSync(300);switchMainTab("dashboard");}
     // Register already durable pending work whenever the app starts or is minimized.
     queueStaffBackgroundRetry();
     document.addEventListener("visibilitychange",()=>{if(document.hidden)queueStaffBackgroundRetry();});
@@ -4863,21 +4936,21 @@ async function handleAgentEntrySubmit(e) {
     // Resume any offline changes as soon as the connection returns.
     window.addEventListener("online", () => {
       scheduleSyncIndicator();
-      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)||scopedPendingPaymentIds(getCurrentStaff()).length) queueCloudAutoSync(300);
+      requestAutomaticStaffSync(300);
       processBglUploadQueue();
       scheduleResumeRefresh();
     });
     window.addEventListener("offline",scheduleSyncIndicator);
     window.setInterval(() => {
       if (document.hidden || !navigator.onLine || !cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) return;
-      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1"||scopedPendingPaymentIds(getCurrentStaff()).length) queueCloudAutoSync(300);
+      requestAutomaticStaffSync(300);
       processBglUploadQueue();
     }, 20000);
 
     // Automatic two-way shared-data refresh for Admin and every Staff device.
     if (cloudSessionStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => {
-        if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
+        requestAutomaticStaffSync(300);
         processBglUploadQueue();
         scheduleSyncIndicator();
         if(!document.getElementById("tabDashboard")?.classList.contains("hidden"))refreshDeskOnOpen();
@@ -4902,7 +4975,7 @@ async function handleAgentEntrySubmit(e) {
       const refreshAfterResume=async(attempt=0)=>{
         if(document.hidden||!navigator.onLine||!cloudSessionStorage.getItem(CLOUD_SESSION_KEY))return;
         if(attempt===0){
-          if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)==="1"||scopedPendingPaymentIds(getCurrentStaff()).length)queueCloudAutoSync(300);
+          requestAutomaticStaffSync(300);
           processBglUploadQueue();scheduleSyncIndicator();
         }
         const onDesk=!document.getElementById("tabDashboard")?.classList.contains("hidden");
